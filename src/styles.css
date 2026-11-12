@@ -1,0 +1,80 @@
+@import "./styles/tokens.css";
+@import "./styles/editor.css";
+
+/* ============ 全局重置 ============ */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: var(--fs-content);
+  font-weight: var(--fw-body);
+  background: var(--bg-app);
+  color: var(--fg-primary);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============ 应用骨架：纵向 flex，内容为中心 ============ */
+.app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-app);
+}
+
+/* 工作区：横向 flex，左侧 Sidebar + 右侧编辑区 */
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+}
+
+/* 编辑区占据剩余空间，自身滚动 */
+.editor-wrap {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  background: var(--bg-app);
+}
+
+/* 拖拽侧边栏宽度时：全局统一光标并禁止选中文字 */
+body.sidebar-resizing,
+body.sidebar-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* 内容限宽、居中、留白；.milkdown-host 为 Milkdown 组件根 */
+.milkdown-host {
+  max-width: var(--ui-content-max-w);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: var(--ui-content-pad-top) var(--ui-content-gutter)
+    var(--ui-content-pad-bottom);
+}
+
+/* ============ 细滚动条（灰阶，不占内容宽度） ============ */
+.editor-wrap::-webkit-scrollbar {
+  width: 10px;
+}
+.editor-wrap::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: var(--radius-float);
+}
+.editor-wrap::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-muted);
+}
+.editor-wrap::-webkit-scrollbar-track {
+  background: transparent;
+}

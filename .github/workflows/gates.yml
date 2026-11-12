@@ -1,0 +1,72 @@
+name: gates
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  # 文档层门禁：阻断。任何基线漂移、编号缺失、禁用词命中都会让这一步失败。
+  doc-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 校验需求基线（G-01~G-04）
+        run: node scripts/check-gates.mjs --stage=doc
+      - name: 归档门禁报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gates-doc-report
+          path: docs/benchmarks/gates/*.json
+
+  # 构建门禁：阻断。
+  build:
+    runs-on: ubuntu-latest
+    needs: doc-gates
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 启用 pnpm
+        run: corepack enable && corepack prepare pnpm@10 --activate
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+      - name: 类型检查与生产构建
+        run: pnpm build
+      - name: 生成构建证据（G-10）
+        if: success()
+        run: |
+          mkdir -p docs/evidence
+          printf 'BUILD_OK pnpm build succeeded at %s\n' "$(date -u +%FT%TZ)" > "docs/evidence/build-$(date -u +%Y%m%d-%H%M%S).txt"
+
+  # 实现层门禁：当前为「报告态」，不阻断。
+  # 阶段 0 未获人类批准时 G-05 必然 BLOCK，这是真实状态而非缺陷。
+  # CR-09：stability stage 的 G-13～G-15 同样如实输出 FAIL，不因 CI 而放宽。
+  # 待 docs/.gate-state.json 的 stage0.exit 由人类置为 approved 后，
+  # 必须把本 job 的 continue-on-error 去掉，改为真阻断（走 CR 变更评估）。
+  stage-gates:
+    runs-on: ubuntu-latest
+    needs: doc-gates
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 输出阶段闸门、安全基线、稳定性与内存专项的真实状态
+        run: |
+          node scripts/check-gates.mjs --stage=1 || true
+          node scripts/check-gates.mjs --stage=security || true
+          node scripts/check-gates.mjs --stage=stability || true
+      - name: 归档报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gates-stage-report
+          path: docs/benchmarks/gates/*.json

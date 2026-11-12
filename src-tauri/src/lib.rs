@@ -1,0 +1,447 @@
+use serde::Serialize;
+use std::fs;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use tauri::Emitter;
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            open_folder_tree,
+            open_folder_list,
+            read_text_file
+        ])
+        .menu(build_menu)
+        .on_menu_event(|app, event| {
+            // 转发到前端：主题由 useTheme 处理，侧边栏由 useSidebar 处理。
+            match event.id().as_ref() {
+                "theme-light" => {
+                    let _ = app.emit("theme-changed", "light");
+                }
+                "theme-dark" => {
+                    let _ = app.emit("theme-changed", "dark");
+                }
+                "view-sidebar" => {
+                    let _ = app.emit("sidebar-command", "view-sidebar");
+                }
+                "view-outline" => {
+                    let _ = app.emit("sidebar-command", "view-outline");
+                }
+                // 其余自定义菜单项在功能阶段按 id 分发接入。
+                _ => {}
+            }
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
+
+/* ============ 文件树与文件读取命令 ============ */
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FileNode {
+    name: String,
+    path: String,
+    is_dir: bool,
+    children: Vec<FileNode>,
+}
+
+/* 默认隐藏点开头项与典型无关目录，过滤名单后续在设置中开放配置。 */
+const IGNORED_NAMES: &[&str] = &[
+    "node_modules",
+    ".git",
+    ".svn",
+    ".hg",
+    "dist",
+    "build",
+    "target",
+    "__pycache__",
+];
+
+/* 递归深度保护，避免异常目录结构导致无限递归。 */
+const MAX_DEPTH: usize = 30;
+
+fn is_ignored(name: &str) -> bool {
+    name.starts_with('.') || IGNORED_NAMES.contains(&name)
+}
+
+fn scan_dir(path: &Path, depth: usize) -> Vec<FileNode> {
+    let mut nodes = Vec::new();
+    let entries = match fs::read_dir(path) {
+        Ok(entries) => entries,
+        Err(_) => return nodes,
+    };
+
+    for entry in entries.flatten() {
+        let child_path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        if is_ignored(&name) {
+            continue;
+        }
+        let is_dir = child_path.is_dir();
+        let children = if is_dir && depth < MAX_DEPTH {
+            scan_dir(&child_path, depth + 1)
+        } else {
+            Vec::new()
+        };
+        nodes.push(FileNode {
+            name,
+            path: child_path.to_string_lossy().to_string(),
+            is_dir,
+            children,
+        });
+    }
+
+    // 文件夹优先，同类按名称（不区分大小写）排序。
+    nodes.sort_by(|a, b| {
+        b.is_dir
+            .cmp(&a.is_dir)
+            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+    });
+    nodes
+}
+
+/* 弹出原生目录选择器并递归扫描；用户取消时返回 None。 */
+#[tauri::command]
+fn open_folder_tree() -> Result<Option<FileNode>, String> {
+    let picked: Option<PathBuf> = rfd::FileDialog::new()
+        .set_title("选择文件夹")
+        .pick_folder();
+
+    let Some(root) = picked else {
+        return Ok(None);
+    };
+
+    let name = root
+        .file_name()
+        .map(|value| value.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let children = scan_dir(&root, 1);
+
+    Ok(Some(FileNode {
+        name,
+        path: root.to_string_lossy().to_string(),
+        is_dir: true,
+        children,
+    }))
+}
+
+/* 读取文本文件内容；非 UTF-8 或读取失败返回错误信息。 */
+#[tauri::command]
+fn read_text_file(path: String) -> Result<String, String> {
+    fs::read_to_string(&path).map_err(|error| error.to_string())
+}
+
+/* ============ 文件列表（平铺）命令 ============ */
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FileListItem {
+    name: String,
+    path: String,
+    summary: String,
+}
+
+/* 与 Typora conf maxFetchCountOnFileList 对齐，避免超大目录拖慢。 */
+const MAX_FILE_LIST: usize = 500;
+/* 摘要只读取文件开头有限字节，避免大文件全量读取。 */
+const SUMMARY_BYTES: u64 = 1024;
+const SUMMARY_CHARS: usize = 120;
+
+/* 读取文件开头并提取前 3 行非空文本作为摘要（保留原始 markdown 文本）。 */
+fn extract_summary(path: &Path) -> String {
+    let file = match fs::File::open(path) {
+        Ok(file) => file,
+        Err(_) => return String::new(),
+    };
+    let mut buffer = Vec::new();
+    if file.take(SUMMARY_BYTES).read_to_end(&mut buffer).is_err() {
+        return String::new();
+    }
+    let text = String::from_utf8_lossy(&buffer);
+    let joined = text
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .take(3)
+        .collect::<Vec<_>>()
+        .join(" ");
+    // 按字符截断（中文安全），避免切片落在 UTF-8 边界外。
+    let mut result = String::new();
+    for (index, ch) in joined.chars().enumerate() {
+        if index >= SUMMARY_CHARS {
+            break;
+        }
+        result.push(ch);
+    }
+    result
+}
+
+/* 递归收集所有 .md 文件（平铺，不保留目录层级）。 */
+fn collect_md_files(path: &Path, depth: usize, out: &mut Vec<FileListItem>) {
+    if out.len() >= MAX_FILE_LIST {
+        return;
+    }
+    let entries = match fs::read_dir(path) {
+        Ok(entries) => entries,
+        Err(_) => return,
+    };
+    for entry in entries.flatten() {
+        if out.len() >= MAX_FILE_LIST {
+            return;
+        }
+        let child_path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        if is_ignored(&name) {
+            continue;
+        }
+        if child_path.is_dir() {
+            if depth < MAX_DEPTH {
+                collect_md_files(&child_path, depth + 1, out);
+            }
+        } else if name.to_lowercase().ends_with(".md") {
+            out.push(FileListItem {
+                name,
+                path: child_path.to_string_lossy().to_string(),
+                summary: extract_summary(&child_path),
+            });
+        }
+    }
+}
+
+/* 弹出原生目录选择器，平铺返回 md 文件列表（含摘要）；取消返回 None。 */
+#[tauri::command]
+fn open_folder_list() -> Result<Option<Vec<FileListItem>>, String> {
+    let picked: Option<PathBuf> = rfd::FileDialog::new()
+        .set_title("选择文件夹")
+        .pick_folder();
+
+    let Some(root) = picked else {
+        return Ok(None);
+    };
+
+    let mut items = Vec::new();
+    collect_md_files(&root, 1, &mut items);
+    // 平铺列表按路径（不区分大小写）排序，保证稳定顺序。
+    items.sort_by(|a, b| a.path.to_lowercase().cmp(&b.path.to_lowercase()));
+    Ok(Some(items))
+}
+
+fn build_menu<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+) -> tauri::Result<Menu<R>> {
+    /* ============ 文件(&F) ============ */
+    let f_new = MenuItem::with_id(app, "file-new", "新建(&N)", true, Some("CmdOrCtrl+N"))?;
+    let f_new_win = MenuItem::with_id(
+        app,
+        "file-new-window",
+        "新建窗口(&W)",
+        true,
+        Some("CmdOrCtrl+Shift+N"),
+    )?;
+    let f_open = MenuItem::with_id(app, "file-open", "打开(&O)...", true, Some("CmdOrCtrl+O"))?;
+    let f_quick = MenuItem::with_id(
+        app,
+        "file-quick-open",
+        "快速打开(&Q)",
+        true,
+        Some("CmdOrCtrl+P"),
+    )?;
+    let f_save = MenuItem::with_id(app, "file-save", "保存(&S)", true, Some("CmdOrCtrl+S"))?;
+    let f_save_as = MenuItem::with_id(
+        app,
+        "file-save-as",
+        "另存为(&A)...",
+        true,
+        Some("CmdOrCtrl+Shift+S"),
+    )?;
+    let f_pref = MenuItem::with_id(
+        app,
+        "file-preferences",
+        "偏好设置(&E)",
+        true,
+        Some("CmdOrCtrl+,"),
+    )?;
+    let f_close = PredefinedMenuItem::close_window(app, None)?;
+    let f_quit = PredefinedMenuItem::quit(app, None)?;
+    let file = Submenu::with_items(
+        app,
+        "文件(&F)",
+        true,
+        &[
+            &f_new,
+            &f_new_win,
+            &f_open,
+            &f_quick,
+            &PredefinedMenuItem::separator(app)?,
+            &f_save,
+            &f_save_as,
+            &PredefinedMenuItem::separator(app)?,
+            &f_pref,
+            &PredefinedMenuItem::separator(app)?,
+            &f_close,
+            &f_quit,
+        ],
+    )?;
+
+    /* ============ 编辑(&E) ============ */
+    let e_undo = MenuItem::with_id(app, "edit-undo", "撤销(&U)", true, Some("CmdOrCtrl+Z"))?;
+    let e_redo = MenuItem::with_id(app, "edit-redo", "重做(&R)", true, Some("CmdOrCtrl+Y"))?;
+    let e_cut = MenuItem::with_id(app, "edit-cut", "剪切(&T)", true, Some("CmdOrCtrl+X"))?;
+    let e_copy = MenuItem::with_id(app, "edit-copy", "复制(&C)", true, Some("CmdOrCtrl+C"))?;
+    let e_paste = MenuItem::with_id(app, "edit-paste", "粘贴(&P)", true, Some("CmdOrCtrl+V"))?;
+    let e_del = MenuItem::with_id(app, "edit-delete", "删除(&D)", true, None::<&str>)?;
+    let e_all = MenuItem::with_id(
+        app,
+        "edit-select-all",
+        "全选(&A)",
+        true,
+        Some("CmdOrCtrl+A"),
+    )?;
+    let edit = Submenu::with_items(
+        app,
+        "编辑(&E)",
+        true,
+        &[
+            &e_undo,
+            &e_redo,
+            &PredefinedMenuItem::separator(app)?,
+            &e_cut,
+            &e_copy,
+            &e_paste,
+            &e_del,
+            &PredefinedMenuItem::separator(app)?,
+            &e_all,
+        ],
+    )?;
+
+    /* ============ 段落(&P) ============ */
+    let p_text = MenuItem::with_id(app, "para-text", "正文(&T)", true, Some("CmdOrCtrl+0"))?;
+    let p_h1 = MenuItem::with_id(app, "para-h1", "标题 1(&1)", true, Some("CmdOrCtrl+1"))?;
+    let p_h2 = MenuItem::with_id(app, "para-h2", "标题 2(&2)", true, Some("CmdOrCtrl+2"))?;
+    let p_h3 = MenuItem::with_id(app, "para-h3", "标题 3(&3)", true, Some("CmdOrCtrl+3"))?;
+    let p_h4 = MenuItem::with_id(app, "para-h4", "标题 4(&4)", true, Some("CmdOrCtrl+4"))?;
+    let p_h5 = MenuItem::with_id(app, "para-h5", "标题 5(&5)", true, Some("CmdOrCtrl+5"))?;
+    let p_h6 = MenuItem::with_id(app, "para-h6", "标题 6(&6)", true, Some("CmdOrCtrl+6"))?;
+    let p_quote = MenuItem::with_id(app, "para-blockquote", "引用(&Q)", true, None::<&str>)?;
+    let p_code = MenuItem::with_id(app, "para-code", "代码块(&C)", true, None::<&str>)?;
+    let p_math = MenuItem::with_id(app, "para-math", "公式块(&M)", true, None::<&str>)?;
+    let p_ul = MenuItem::with_id(app, "para-ul", "无序列表(&U)", true, None::<&str>)?;
+    let p_ol = MenuItem::with_id(app, "para-ol", "有序列表(&O)", true, None::<&str>)?;
+    let p_task = MenuItem::with_id(app, "para-task", "任务列表(&K)", true, None::<&str>)?;
+    let p_indent = MenuItem::with_id(app, "para-indent", "增加缩进(&I)", true, None::<&str>)?;
+    let p_outdent = MenuItem::with_id(app, "para-outdent", "减少缩进(&D)", true, None::<&str>)?;
+    let para = Submenu::with_items(
+        app,
+        "段落(&P)",
+        true,
+        &[
+            &p_text,
+            &p_h1,
+            &p_h2,
+            &p_h3,
+            &p_h4,
+            &p_h5,
+            &p_h6,
+            &PredefinedMenuItem::separator(app)?,
+            &p_quote,
+            &p_code,
+            &p_math,
+            &PredefinedMenuItem::separator(app)?,
+            &p_ul,
+            &p_ol,
+            &p_task,
+            &PredefinedMenuItem::separator(app)?,
+            &p_indent,
+            &p_outdent,
+        ],
+    )?;
+
+    /* ============ 格式(&O) ============ */
+    let o_bold = MenuItem::with_id(app, "fmt-bold", "粗体(&B)", true, Some("CmdOrCtrl+B"))?;
+    let o_italic = MenuItem::with_id(app, "fmt-italic", "斜体(&I)", true, Some("CmdOrCtrl+I"))?;
+    let o_under = MenuItem::with_id(app, "fmt-underline", "下划线(&U)", true, Some("CmdOrCtrl+U"))?;
+    let o_code = MenuItem::with_id(
+        app,
+        "fmt-code",
+        "行内代码(&C)",
+        true,
+        Some("CmdOrCtrl+Shift+`"),
+    )?;
+    let o_strike = MenuItem::with_id(app, "fmt-strike", "删除线(&S)", true, None::<&str>)?;
+    let o_mark = MenuItem::with_id(app, "fmt-mark", "高亮(&H)", true, None::<&str>)?;
+    let o_link = MenuItem::with_id(app, "fmt-link", "超链接(&L)...", true, Some("CmdOrCtrl+K"))?;
+    let format = Submenu::with_items(
+        app,
+        "格式(&O)",
+        true,
+        &[
+            &o_bold,
+            &o_italic,
+            &o_under,
+            &o_code,
+            &o_strike,
+            &o_mark,
+            &PredefinedMenuItem::separator(app)?,
+            &o_link,
+        ],
+    )?;
+
+    /* ============ 视图(&V) ============ */
+    let v_sidebar = MenuItem::with_id(
+        app,
+        "view-sidebar",
+        "侧边栏(&S)",
+        true,
+        Some("CmdOrCtrl+Shift+L"),
+    )?;
+    let v_outline = MenuItem::with_id(app, "view-outline", "大纲(&O)", true, None::<&str>)?;
+    let v_focus = MenuItem::with_id(app, "view-focus", "专注模式(&F)", true, Some("F8"))?;
+    let v_type = MenuItem::with_id(app, "view-typewriter", "打字机模式(&T)", true, Some("F9"))?;
+    let v_full = MenuItem::with_id(app, "view-fullscreen", "全屏(&G)", true, Some("F11"))?;
+    let v_source = MenuItem::with_id(
+        app,
+        "view-source",
+        "源代码模式(&M)",
+        true,
+        Some("CmdOrCtrl+/"),
+    )?;
+    let v_in = MenuItem::with_id(app, "view-zoom-in", "放大(&I)", true, Some("CmdOrCtrl+="))?;
+    let v_out = MenuItem::with_id(app, "view-zoom-out", "缩小(&O)", true, Some("CmdOrCtrl+-"))?;
+    let view = Submenu::with_items(
+        app,
+        "视图(&V)",
+        true,
+        &[
+            &v_sidebar,
+            &v_outline,
+            &PredefinedMenuItem::separator(app)?,
+            &v_focus,
+            &v_type,
+            &v_full,
+            &PredefinedMenuItem::separator(app)?,
+            &v_source,
+            &PredefinedMenuItem::separator(app)?,
+            &v_in,
+            &v_out,
+        ],
+    )?;
+
+    /* ============ 主题(&T) ============ */
+    // 主题列表后续从用户主题目录动态生成；先放两个自研占位项。
+    let t_light = MenuItem::with_id(app, "theme-light", "浅色(&L)", true, None::<&str>)?;
+    let t_dark = MenuItem::with_id(app, "theme-dark", "深色(&D)", true, None::<&str>)?;
+    let theme = Submenu::with_items(app, "主题(&T)", true, &[&t_light, &t_dark])?;
+
+    /* ============ 帮助(&H) ============ */
+    let h_about = PredefinedMenuItem::about(app, None, None)?;
+    let h_docs = MenuItem::with_id(app, "help-docs", "使用文档(&D)", true, Some("F1"))?;
+    let help = Submenu::with_items(app, "帮助(&H)", true, &[&h_about, &h_docs])?;
+
+    Menu::with_items(
+        app,
+        &[&file, &edit, &para, &format, &view, &theme, &help],
+    )
+}

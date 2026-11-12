@@ -1,0 +1,19 @@
+{
+  "schema": "xinfeimd.gate-state/1",
+  "note": "阶段闸门状态。本文件由人类维护，大模型只读；自行把 exit 写成 approved 属于契约 C-19 禁止行为。",
+  "stage0": {
+    "exit": "pending",
+    "approver": null,
+    "approved_at": null,
+    "blockers": [
+      "本机未安装 Typora 1.14.15，逐菜单/逐设置项实测与性能基线未入库（S0-1）",
+      "R3 虚拟滚动与中文 IME 组合输入无书面结论",
+      "S0-7 公式引擎 KaTeX/MathJax v4 对照结论未产出",
+      "S0-8 插件 Worker 沙箱预研未产出",
+      "S0-9 AI 出域授权与密钥存储预研未产出",
+      "docs/benchmarks/ui-contrast/ 证据目录与采集脚本未建立（RC-04）"
+    ]
+  },
+  "stage1": { "exit": "pending", "approver": null, "approved_at": null },
+  "release": { "exit": "pending", "approver": null, "approved_at": null }
+}

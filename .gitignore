@@ -27,3 +27,6 @@ src-tauri/target
 
 # Local AI tool work logs
 .workbuddy
+
+# Serena local tool cache
+.serena/

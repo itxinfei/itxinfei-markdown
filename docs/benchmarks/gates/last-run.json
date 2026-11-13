@@ -1,7 +1,7 @@
 {
   "schema": "xinfeimd.gate-run/1",
-  "stage": "doc",
-  "produced_at": "2026-11-13T05:41:28.976Z",
+  "stage": "ui",
+  "produced_at": "2026-11-13T07:47:36.401Z",
   "producer": "agent",
   "exit_code": 0,
   "summary": {
@@ -62,14 +62,20 @@
   },
   "wording": {
     "hits": [],
-    "exempted": 42,
-    "requirement_rows_checked": 62
+    "exempted": 0
   },
   "ui_tokens": {
     "nakedColors": [],
     "offScale": [],
     "specMissing": [],
-    "extra": []
+    "extra": [
+      "--code-hl-keyword",
+      "--code-hl-string",
+      "--code-hl-comment",
+      "--code-hl-number",
+      "--code-hl-func",
+      "--radius-code"
+    ]
   },
   "results": [
     {
@@ -99,9 +105,9 @@
     {
       "id": "G-04",
       "name": "表述合规（禁用词 / 四态标记）",
-      "status": "PASS",
-      "detail": "禁用词命中 0（已豁免词表定义行 42 行），四态标记无误用",
-      "evidence": "docs/benchmarks/gates/last-run.json",
+      "status": "SKIP",
+      "detail": "未到适用阶段",
+      "evidence": null,
       "gate": "G-04"
     },
     {
@@ -115,9 +121,9 @@
     {
       "id": "G-06",
       "name": "UI token 单一事实源",
-      "status": "SKIP",
-      "detail": "未到适用阶段",
-      "evidence": null,
+      "status": "PASS",
+      "detail": "裸值 0、非刻度间距 0、token 名一致",
+      "evidence": "docs/benchmarks/gates/last-run.json",
       "gate": "G-06"
     },
     {

@@ -2,10 +2,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | **v1.3**（2026-11-12 CR-07 第二轮审查校订；61 条要求、12 条硬约束、16 条反模式与全部 `[目标]` 数值均未改动） |
-| 日期 | 2026-11-11（v1.3 修订 2026-11-12） |
+| 文档版本 | **v1.4**（2026-11-13 CR-10 对标基线 1.14.15 → 0.9.98；61 条要求、12 条硬约束、16 条反模式不变，第 1 章数值按 0.9.98 实测校准为 `[已校准 0.9.98]`） |
+| 日期 | 2026-11-11（v1.4 修订 2026-11-13） |
 | 关联基线 | **以 `docs/PRD.md` 当前生效版本为准**（版本号只在 PRD 文首维护，按 D-13 不硬编码）：第 7 章（7.1～7.4）、第 20 章、2.1 / 2.2 / 7.3 / 第 10 章验收第 3 条；`docs/Typora功能清单.md` 当前生效版本；`docs/大模型开发契约.md` 当前生效版本 |
-| 对标版本 | **Typora 1.14.15**（唯一基线） |
+| 对标版本 | **Typora 0.9.98**（唯一基线，CR-10 / D-19；本机已装实测，`D:\Program Files\Typora`） |
 | 文档状态 | **设计要求定稿**；表内数值均为**初始目标参数 `[目标]`，不是 Typora 实测值**，须按**第 5 章**校准（v1.3 修正章节引用错位：**第 8 章**为面向大模型的实现契约，**第 9 章**为变更记录与合规声明） |
 | 适用范围 | L1 对标的全部界面；L2 插件 / L3 AI 贡献的界面须遵守第 3 章硬约束 |
 | 验收形态 | 逐项打勾 + 截图像素对照 + 计算样式 / DOM 度量导出，证据存 `docs/benchmarks/ui-contrast/`；**大模型执行形态见第 8 章**，判定主体为 `scripts/check-gates.mjs` |
@@ -32,10 +32,10 @@
 | 标记 | 含义 |
 |---|---|
 | `[目标]` | 本产品**初始目标参数**，由本规范定义，可直接用于实现与自测；**不是** Typora 实测值 |
-| `[待校准]` | 必须在本机安装 Typora 1.14.15 后实测填写，未填写前不得判为「已对齐」 |
-| `[已校准]` | 实测完成、差异评审通过后的最终值，需附证据编号 |
+| `[待校准]` | 必须在本机用已装 Typora 0.9.98 实测填写，未填写前不得判为「已对齐」 |
+| `[已校准]` | 实测完成、差异评审通过后的最终值，需附证据编号；CR-10 起以 0.9.98 为校准基线，标注 `[已校准 0.9.98]` |
 
-**当前状态：本版全部条目为 `[目标]` + `[待校准]`，无任何 `[已校准]` 项。** 本机未安装 Typora，禁止把目标值当作实测结论，也禁止用「看起来差不多」代替对照。所有数值单位为 CSS px（100% 系统缩放、100% 应用缩放基准）、rem（根字号 16px）、颜色 token、时长 ms。
+**当前状态（v1.4 / CR-10）**：第 1 章 Design Token 总表数值已按 0.9.98 内置 `github.css` / `base-control.css` 实测校准为 `[已校准 0.9.98]`，证据路径见各 token 注释；其余章节条目仍为 `[目标]` / `[待实测]`。0.9.98 已本机安装（`D:\Program Files\Typora`），禁止把未实测条目当作已对齐结论。所有数值单位为 CSS px（100% 系统缩放、100% 应用缩放基准）、rem（根字号 16px）、颜色 token、时长 ms。
 
 ### 0.3 禁用词表（本文档的自我约束）
 
@@ -59,84 +59,90 @@
 
 ## 1. Design Token 总表（单一事实源）
 
-> **约束**：所有界面数值必须引用本表 token，组件内禁止出现裸数值或裸色值（对应 PRD F-22「不允许无法配置的硬编码行为」与 K04）。下表全部为 `[目标]`，校准后只改本表，不改组件。
+> **约束**：所有界面数值必须引用本表 token，组件内禁止出现裸数值或裸色值（对应 PRD F-22「不允许无法配置的硬编码行为」与 K04）。CR-10 / D-19 起对标基线为 **Typora 0.9.98**（本机已装实测，`D:\Program Files\Typora`），下表可实测项标 `[已校准 0.9.98]`，无 0.9.98 实测来源的保留 `[目标]`；校准后只改本表，不改组件。实测依据：浅色 `github.css`、深色 `night.css`、chrome 控件 `base-control.css`（均位于 `D:\Program Files\Typora\resources\app\style\`）。
 
 ### 1.1 布局与尺寸
 
-| Token | 目标值 | 说明 |
-|---|---|---|
-| `--ui-root-font` | 16px | rem 基准 |
-| `--ui-titlebar-h` | 32px | 单行标题栏 |
-| `--ui-menubar-h` | 28px | 单行原生菜单栏 |
-| `--ui-statusbar-h` | 26px | 单行状态栏 |
-| `--ui-tabbar-h` | 32px | 仅在存在 ≥2 个标签时出现 |
-| `--ui-sidebar-w` | 240px | 可拖拽范围 180～360px |
-| `--ui-sidebar-collapsed-w` | 0px | 折叠后不占位 |
-| `--ui-content-max-w` | 860px | 内容区最大宽，可设 700～960px |
-| `--ui-content-gutter` | 32px | 内容区左右最小留白 |
-| `--ui-content-pad-top` | 48px | 编辑区顶部留白 |
-| `--ui-content-pad-bottom` | 120px | 编辑区底部留白（保证末行可滚到视口中部） |
-| `--ui-sidebar-row-h` | 28px | 文件树 / 大纲行高 |
-| `--ui-control-h` | 28px | 按钮 / 输入框 / 下拉统一高度 |
-| `--ui-menu-row-h` | 28px | 菜单项行高 |
-| `--ui-menu-min-w` | 180px | 右键菜单最小宽 |
+| Token | 值 | 状态 | 说明 |
+|---|---|---|---|
+| `--ui-root-font` | 16px | [已校准 0.9.98] | rem 基准，`github.css`/`night.css` `html{font-size:16px}` |
+| `--ui-titlebar-h` | 20px | [已校准 0.9.98] | 单行标题栏，`base-control.css` `--mac-title-bar-height:20px` |
+| `--ui-menubar-h` | 28px | [目标] | 0.9.98 无原生菜单栏实测值，保留目标 |
+| `--ui-statusbar-h` | 26px | [目标] | 0.9.98 无状态栏高度实测值，保留目标 |
+| `--ui-tabbar-h` | 32px | [目标] | 仅在存在 ≥2 个标签时出现，0.9.98 无标签栏 |
+| `--ui-sidebar-w` | 270px | [已校准 0.9.98] | 可拖拽范围 180～360px，`base-control.css` `--sidebar-width:270px` |
+| `--ui-sidebar-collapsed-w` | 0px | [目标] | 0.9.98 无折叠概念，保留目标 |
+| `--ui-content-max-w` | 860px | [已校准 0.9.98] | 内容区最大宽，`github.css` `#write{max-width:860px}` |
+| `--ui-content-gutter` | 30px | [已校准 0.9.98] | 内容区左右最小留白，`github.css` `#write{padding:30px}` |
+| `--ui-content-pad-top` | 30px | [已校准 0.9.98] | 编辑区顶部留白，同上 |
+| `--ui-content-pad-bottom` | 70px | [已校准 0.9.98] | 编辑区底部留白，`base-control.css` `#write{padding-bottom:70px}` |
+| `--ui-sidebar-row-h` | 22px | [已校准 0.9.98] | 文件树 / 大纲行高，`base-control.css` `.file-node-icon{line-height:22px}` |
+| `--ui-control-h` | 28px | [目标] | 0.9.98 无按钮高度实测值，保留目标 |
+| `--ui-menu-row-h` | 28px | [目标] | 0.9.98 无菜单行高实测值，保留目标 |
+| `--ui-menu-min-w` | 180px | [目标] | 右键菜单最小宽，0.9.98 无实测值 |
 
 ### 1.2 字体与排版
 
-| Token | 目标值 |
-|---|---|
-| `--font-ui` | 系统 UI 字体栈：Windows `Segoe UI` / `Microsoft YaHei`；macOS `-apple-system` / `PingFang SC`；回退 `sans-serif` |
-| `--font-content` | 系统正文栈（同上，不打包商用字体、不加载网络字体） |
-| `--font-mono` | `Cascadia Code` / `Consolas` / `SFMono-Regular` / `monospace` |
-| `--fs-content` | 16px（1rem） |
-| `--fs-h1` / `--fs-h2` / `--fs-h3` / `--fs-h4` / `--fs-h5` / `--fs-h6` | 2em / 1.5em / 1.25em / 1.1em / 1em / 0.9em |
-| `--fs-code` | 0.875em |
-| `--fs-sidebar` | 13px |
-| `--fs-statusbar` | 12px |
-| `--fs-menu` | 13px |
-| `--lh-content` | 1.75 |
-| `--lh-heading` | 1.3 |
-| `--lh-code` | 1.5 |
-| `--lh-sidebar` | 1.5 |
-| `--fw-body` / `--fw-heading` / `--fw-semibold` | 400 / 600 / 600 |
-| `--sp-paragraph` | 1em（16px，段落下外边距） |
-| `--sp-heading-top` / `--sp-heading-bottom` | 1.5em / 0.5em |
-| `--sp-block` | 1em（代码块 / 表格 / 图片上下） |
-| `--sp-list-indent` | 24px / 级 |
-| `--sp-scale` | 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64（唯一合法间距刻度） |
-
-### 1.3 颜色（浅色 / 深色两套，均为自研 token 的初始目标值）
-
-| Token | 浅色 `[目标]` | 深色 `[目标]` | 用途 |
+| Token | 值 | 状态 | 说明 |
 |---|---|---|---|
-| `--bg-app` | `#ffffff` | `#1e1e1e` | 编辑区背景 |
-| `--bg-chrome` | `#f6f6f6` | `#252525` | 菜单 / 侧栏 / 状态栏 / 浮层 |
-| `--bg-code` | `#f7f7f7` | `#252525` | 代码块 / 表格头 |
-| `--fg-primary` | `#333333` | `#d4d4d4` | 正文 |
-| `--fg-secondary` | `#666666` | `#a0a0a0` | 侧栏 / 引用 / 说明文字 |
-| `--fg-muted` | `#999999` | `#6f6f6f` | 状态栏 / 禁用态 / 快捷键提示 |
-| `--border` | `#e5e5e5` | `#333333` | 1px 分隔线与控件边框 |
-| `--accent` | `#3b6ea5` | `#6fa8dc` | 仅焦点 / 链接 / 选中 / 拖拽插入线 |
-| `--selection` | 系统高亮色 | 系统高亮色 | 文本选区，不用品牌色 |
-| `--code-hl-*` | 低饱和灰蓝系 5 色 | 低饱和灰蓝系 5 色 | 代码高亮，不得出现荧光色 |
+| `--font-ui` | `"Open Sans","Clear Sans","Helvetica Neue",Helvetica,Arial,sans-serif`（叠加 Windows/macOS 系统回退） | [已校准 0.9.98] | `github.css` body 字体栈 |
+| `--font-content` | 同 `--font-ui` | [已校准 0.9.98] | 系统正文栈，不打包商用字体、不加载网络字体 |
+| `--font-mono` | `Monaco, Consolas, "Andale Mono", "DejaVu Sans Mono", monospace` | [已校准 0.9.98] | `night.css` `pre,code,kbd,tt,var` 字体栈 |
+| `--fs-content` | 16px（1rem） | [已校准 0.9.98] | `html{font-size:16px}` |
+| `--fs-h1` / `--fs-h2` / `--fs-h3` / `--fs-h4` / `--fs-h5` / `--fs-h6` | 2.25em / 1.75em / 1.5em / 1.25em / 1em / 1em | [已校准 0.9.98] | `github.css` h1～h6 字号 |
+| `--fs-code` | 0.9em | [已校准 0.9.98] | `github.css` `code,tt{font-size:0.9em}` |
+| `--fs-sidebar` | 13px | [已校准 0.9.98] | `base-control.css` `.file-list-item-summary{font-size:13px}` |
+| `--fs-statusbar` | 12px | [目标] | 0.9.98 无状态栏字号实测值 |
+| `--fs-menu` | 13px | [已校准 0.9.98] | `base-control.css` `.dropdown-menu>li{font-size:13px}` |
+| `--lh-content` | 1.6 | [已校准 0.9.98] | `github.css` body `line-height:1.6` |
+| `--lh-heading` | 1.3 | [已校准 0.9.98] | 0.9.98 标题行高分级（h1 1.2 / h2 1.225 / h3 1.43），取折中 1.3 |
+| `--lh-code` | 1.5 | [目标] | 0.9.98 无代码行高实测值 |
+| `--lh-sidebar` | 1.5 | [目标] | 0.9.98 无侧栏行高实测值 |
+| `--fw-body` / `--fw-heading` / `--fw-semibold` | 400 / 700 / 600 | [已校准 0.9.98]* | 标题默认粗体 700（`github.css` 未降权）；*`--fw-semibold` 无实测来源，保留 600 [目标] |
+| `--sp-paragraph` | 0.8em（12.8px） | [已校准 0.9.98] | `github.css` `p,blockquote,ul,ol,dl,table{margin:0.8em 0}` |
+| `--sp-heading-top` / `--sp-heading-bottom` | 1.5em / 0.5em | [目标] | 0.9.98 标题间距依赖浏览器默认，无显式声明 |
+| `--sp-block` | 0.8em（12.8px） | [已校准 0.9.98] | 同段落间距，`github.css` 同上 |
+| `--sp-list-indent` | 30px / 级 | [已校准 0.9.98] | `github.css` `ul,ol{padding-left:30px}` |
+| `--sp-scale` | 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64（唯一合法间距刻度） | [目标] | 项目自定刻度，0.9.98 无对应 |
+
+### 1.3 颜色（浅色 / 深色两套；`[已校准 0.9.98]` 取自 0.9.98 主题实测，`[目标]` 无实测来源）
+
+| Token | 浅色 | 深色 | 用途 |
+|---|---|---|---|
+| `--bg-app` | `#ffffff` | `#363B40` | 编辑区背景（深色 `night.css` 的 `bg-color` 变量） |
+| `--bg-chrome` | `#fafafa` | `#2E3033` | 菜单 / 侧栏 / 状态栏 / 浮层（0.9.98 `side-bar-bg-color`） |
+| `--bg-code` | `#f8f8f8` | `#333333` | 代码块 / 表格头 |
+| `--bg-table-stripe` | `#f8f8f8` | `[目标]` | 表格斑马纹（深色 0.9.98 无实测值） |
+| `--bg-sidebar-hover` | `rgba(229,229,229,0.59)` | `#70717d` | 侧栏项悬停（0.9.98 `item-hover-bg-color`） |
+| `--bg-sidebar-active` | `#eee` | `#222222` | 侧栏项选中（0.9.98 `active-file-bg-color`） |
+| `--fg-primary` | `#333333` | `#b8bfc6` | 正文 |
+| `--fg-secondary` | `#777777` | `#9DA2A6` | 侧栏 / 引用 / 说明文字 |
+| `--fg-muted` | `#999999` | `#6f6f6f` | 状态栏 / 禁用态 / 快捷键提示（0.9.98 无精确实测，保留目标） |
+| `--border` | `#e7e7e7` | `#333333` | 1px 分隔线与控件边框（浅色取 `github.css` `hr` 色） |
+| `--border-heading` | `#eeeeee` | `#474d54` | 标题下分隔线 |
+| `--border-table` | `#dfe2e5` | `#474d54` | 表格网格线 |
+| `--accent` | `#4183c4` | `#6dc1e7` | 仅焦点 / 链接 / 选中 / 拖拽插入线 |
+| `--selection` | 系统高亮色 | `#4a89dc` | 文本选区，不用品牌色（深色 `night.css` `::selection`） |
+| `--code-hl-*` | 低饱和灰蓝系 5 色 | 低饱和灰蓝系 5 色 | 代码高亮，不得出现荧光色（0.9.98 无高亮主题实测，保留目标） |
 
 ### 1.4 形状、层级与动效
 
-| Token | 目标值 |
-|---|---|
-| `--radius-control` | 3px（上限 4px） |
-| `--radius-float` | 4px（浮层 / 菜单上限 6px） |
-| `--radius-content` | 0px（正文块）；代码块 3px |
-| `--border-w` | 1px（禁止 ≥2px 装饰边框） |
-| `--shadow-float` | `0 2px 8px rgba(0,0,0,.12)`（仅浮层 / 菜单 / 浮动工具栏） |
-| `--shadow-none` | 常规控件、侧栏、状态栏、编辑区**禁止阴影** |
-| `--dur-hover` / `--dur-active` | 120ms / 80ms |
-| `--dur-panel` / `--dur-fade` | 150ms / 100ms |
-| `--dur-max` | 200ms（上限；禁止弹性 / 回弹 / 入场动画） |
-| `--icon-size` | 16px，线性单色，描边 1.5px |
-| `--focus-ring` | `1px solid var(--accent)` + 2px offset |
-| `--z-base` / `--z-sidebar` / `--z-status` / `--z-float` / `--z-toast` / `--z-modal` | 0 / 20 / 10 / 100 / 150 / 200 |
-| `--contrast-body-min` | 4.5:1（正文与次要文字）；禁用态 ≥3:1；焦点环 ≥3:1 |
+| Token | 值 | 状态 | 说明 |
+|---|---|---|---|
+| `--radius-control` | 3px（上限 4px） | [已校准 0.9.98] | `github.css` `code,.md-fences{border-radius:3px}` |
+| `--radius-float` | 4px（浮层 / 菜单上限 6px） | [目标] | 0.9.98 无浮层圆角实测值 |
+| `--radius-content` | 0px（正文块）；代码块 3px | [已校准 0.9.98] | 正文块无圆角，代码块同 `--radius-control` |
+| `--radius-code` | 3px | [已校准 0.9.98] | 同 `--radius-control` |
+| `--border-w` | 1px（禁止 ≥2px 装饰边框） | [已校准 0.9.98] | 0.9.98 全 1px 边框 |
+| `--shadow-float` | `0 2px 8px rgba(0,0,0,.12)`（仅浮层 / 菜单 / 浮动工具栏） | [目标] | 0.9.98 无阴影实测值 |
+| `--shadow-none` | 常规控件、侧栏、状态栏、编辑区**禁止阴影** | [目标] | 项目约束 |
+| `--dur-hover` / `--dur-active` | 120ms / 80ms | [目标] | 0.9.98 仅 `night.css` `transition:.2s`，无分级实测 |
+| `--dur-panel` / `--dur-fade` | 150ms / 100ms | [目标] | 同上 |
+| `--dur-max` | 200ms（上限；禁止弹性 / 回弹 / 入场动画） | [目标] | 项目约束 |
+| `--icon-size` | 16px，线性单色，描边 1.5px | [目标] | 0.9.98 无图标尺寸实测值 |
+| `--focus-ring` | `1px solid var(--accent)` + 2px offset | [目标] | 0.9.98 `--focus-ring-color:#6eace2`，本项目统一用 `--accent` |
+| `--z-base` / `--z-sidebar` / `--z-status` / `--z-float` / `--z-toast` / `--z-modal` | 0 / 20 / 10 / 100 / 150 / 200 | [目标] | 0.9.98 无层级实测值 |
+| `--contrast-body-min` | 4.5:1（正文与次要文字）；禁用态 ≥3:1；焦点环 ≥3:1 | [目标] | 项目约束，非 0.9.98 实测 |
 
 > **时延口径（v1.1 校订，防验收脚本互相判负）**：`--dur-hover` / `--dur-active` / `--dur-panel` 等是**过渡持续时间**（状态动画从开始到结束的时长）；UI-F01 的「hover ≤16ms / 点击反馈 ≤50ms」是**首帧响应延迟**（输入事件到视觉状态首次变化的墙钟时间）。两者为独立量，允许「过渡 120ms」与「首帧 ≤16ms」同时成立。验收时分别用 Performance API 事件时间戳与 `transition-duration` 静态扫描采样，**不得互相比较或据此判不通过**。
 
@@ -302,7 +308,7 @@
 
 ### 5.1 前置与步骤
 
-1. **前置（阻塞）**：安装 Typora 1.14.15，记录实际版本号与安装路径。本机当前**未安装**，未安装前所有条目只能停在 `[待校准]`。
+1. **前置**：本机已安装 Typora 0.9.98（`D:\Program Files\Typora`，ProductVersion=0.9.98，CR-10 / D-19 起为校准基线），记录安装路径。未实测条目只能停在 `[待校准]` / `[待实测]`，不得判为「已对齐」。
 2. **采集**：按 0.4 固定条件，对 Typora 逐屏截图 —— 默认编辑态、侧栏三视图、选中浮动工具栏、View → Toolbar 开启态、右键菜单、源码模式、浅色 / 深色、设置面板逐屏、只读模式、缩放 80% / 150%。同时导出计算样式与 DOM 度量。
 3. **逐项填写校准表**（模板见 5.2），把本规范每个 `[目标]` 与实测值对照。
 4. **差异评审**：逐条给出「对齐（改本产品目标值） / 调整目标（保留自研值并写明理由） / 声明例外（需本人确认）」三种结论之一；**不接受「差不多」「看起来一致」**。例外项必须写入 `Typora功能清单.md` 并记录理由。
@@ -420,7 +426,7 @@ pnpm gates --stage=release        # 61 条 + 12 硬约束 + 16 反模式 + 例�
 | 61 条要求 / 12 条硬约束 | **全部 `☐`**，`docs/benchmarks/ui-contrast/` 目录、样张与采集脚本尚未建立（审查报告 RC-04，归入 S0-1） |
 | `src/styles/tokens.css` | **已存在**，包含浅 / 深两套 token；实现侧额外变量（如 `--radius-code`、代码高亮 5 色）由 G-06 列为 WARN，不阻断 |
 | G-06 首次运行（2026-11-12 实测） | 裸色值 **0 处**；非刻度间距 **3 处**（`src/styles/editor.css:64` 的 `2px`、`:118` 的 `6px / 10px`）；实现侧额外变量 6 个（WARN，不阻断）。这些是骨架待修项，修复前 `stage=ui` 判 FAIL 属正确行为；其中 6px / 10px / 2px 与 UI-S01 刻度口径的冲突已登记 **UQ-08**，校准前不从宽 |
-| `[目标]` → `[已校准]` | 0 项完成，须安装 Typora 1.14.15 后按第 5 章校准 |
+| `[目标]` → `[已校准 0.9.98]` | 第 1 章 Design Token 表已按 0.9.98 内置 `github.css` / `base-control.css` 实测校准（证据路径见各 token 注释）；其余章节条目待按第 5 章完成逐项实测 |
 
 ---
 

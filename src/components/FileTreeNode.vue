@@ -94,9 +94,9 @@ const emit = defineEmits<{
   display: flex;
   align-items: center;
   min-height: var(--ui-sidebar-row-h);
-  padding-top: 2px;
+  padding-top: var(--sp-row-pad-y);
   padding-right: 8px;
-  padding-bottom: 2px;
+  padding-bottom: var(--sp-row-pad-y);
   font-size: var(--fs-sidebar);
   line-height: var(--lh-sidebar);
   color: var(--fg-secondary);
@@ -119,7 +119,7 @@ const emit = defineEmits<{
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-right: 2px;
+  margin-right: var(--sp-arrow-margin-x);
   color: var(--fg-muted);
   transition: transform var(--dur-hover);
 }

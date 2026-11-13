@@ -199,8 +199,8 @@ function onResizeEnd(): void {
 .sidebar-actions {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 0 6px;
+  gap: var(--sp-actions-gap);
+  padding: 0 var(--sp-actions-pad-x);
 }
 
 .style-switch,

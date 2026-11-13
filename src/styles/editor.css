@@ -1,8 +1,8 @@
 /*
  * 编辑内容排版（作用域：Milkdown / ProseMirror 渲染区）
  * 依据：docs/UI设计规范.md 2.3 C 字体与排版、2.4 D 留白间距
- * 已对齐 Typora 0.9.48 github 主题（深色随 night 令牌自动切换）。
- * 所有度量引用 tokens.css，不写裸色值。
+ * 状态：数值为 [目标]，待 Typora 1.14.15 实测校准（UI 规范 0.2）。
+ * 所有度量引用 tokens.css，不写裸色值（UI-K04）。
  */
 
 .milkdown-host .ProseMirror {
@@ -31,19 +31,19 @@
 }
 .milkdown-host .ProseMirror h1 {
   font-size: var(--fs-h1);
-  line-height: var(--lh-h1);
+  line-height: var(--lh-heading);
   padding-bottom: 0.3em;
   border-bottom: var(--border-w) solid var(--border-heading);
 }
 .milkdown-host .ProseMirror h2 {
   font-size: var(--fs-h2);
-  line-height: var(--lh-h2);
+  line-height: var(--lh-heading);
   padding-bottom: 0.3em;
   border-bottom: var(--border-w) solid var(--border-heading);
 }
 .milkdown-host .ProseMirror h3 {
   font-size: var(--fs-h3);
-  line-height: var(--lh-h3);
+  line-height: var(--lh-heading);
 }
 .milkdown-host .ProseMirror h4 { font-size: var(--fs-h4); }
 .milkdown-host .ProseMirror h5 { font-size: var(--fs-h5); }
@@ -78,7 +78,7 @@
   font-family: var(--font-mono);
   font-size: var(--fs-code);
   line-height: var(--lh-code);
-  padding: 2px 4px;
+  padding: var(--sp-code-inline-pad-y) 4px;
   background: var(--bg-code);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius-control);
@@ -86,7 +86,7 @@
 
 /* 代码块 */
 .milkdown-host .ProseMirror pre {
-  margin: 15px 0;
+  margin: var(--sp-code-block-margin-y) 0;
   padding: 8px 16px;
   font-family: var(--font-mono);
   font-size: var(--fs-code);
@@ -106,7 +106,7 @@
 /* 引用：github 为 4px 左边框 + 次级文字色 */
 .milkdown-host .ProseMirror blockquote {
   margin: 0 0 var(--sp-block);
-  padding: 0 15px;
+  padding: 0 var(--sp-blockquote-pad-x);
   border-left: 4px solid var(--border);
   color: var(--fg-secondary);
 }
@@ -158,7 +158,7 @@
 }
 .milkdown-host .ProseMirror th,
 .milkdown-host .ProseMirror td {
-  padding: 6px 13px;
+  padding: var(--sp-table-cell-pad-y) var(--sp-table-cell-pad-x);
   border: var(--border-w) solid var(--border-table);
   text-align: left;
 }

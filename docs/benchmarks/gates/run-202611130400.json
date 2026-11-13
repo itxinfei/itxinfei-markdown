@@ -1,0 +1,231 @@
+{
+  "schema": "xinfeimd.gate-run/1",
+  "stage": "release",
+  "produced_at": "2026-11-13T04:00:55.585Z",
+  "producer": "agent",
+  "exit_code": 2,
+  "summary": {
+    "PASS": 3,
+    "FAIL": 9,
+    "BLOCK": 3,
+    "SKIP": 0
+  },
+  "baseline_drift": [
+    "CLAUDE.md",
+    "docs/PRD.md",
+    "docs/UI设计规范.md",
+    "docs/Typora功能清单.md",
+    "docs/大模型开发契约.md",
+    "docs/稳定性与内存优化方案.md",
+    "scripts/check-gates.mjs"
+  ],
+  "numbering": {
+    "F 卡": {
+      "count": 31,
+      "expected": 31,
+      "check": "连续 1-31"
+    },
+    "M 机制": {
+      "count": 10,
+      "expected": 10,
+      "check": "连续 1-10"
+    },
+    "C 约束": {
+      "count": 22,
+      "expected": 22,
+      "check": "连续 1-22"
+    },
+    "G 门禁": {
+      "count": 15,
+      "expected": 15,
+      "check": "连续 1-15"
+    },
+    "UI-K 硬约束": {
+      "count": 12,
+      "expected": 12,
+      "check": "连续 1-12"
+    },
+    "AP 反模式": {
+      "count": 16,
+      "expected": 16,
+      "check": "连续 1-16"
+    },
+    "UI 要求": {
+      "count": 61,
+      "expected": 61,
+      "groups": {
+        "L": 8,
+        "H": 6,
+        "T": 10,
+        "S": 8,
+        "C": 9,
+        "W": 10,
+        "F": 10
+      }
+    },
+    "全局验收": {
+      "count": 11,
+      "expected": 11
+    }
+  },
+  "wording": {
+    "hits": [],
+    "exempted": 42,
+    "requirement_rows_checked": 62
+  },
+  "ui_tokens": {
+    "nakedColors": [],
+    "offScale": [
+      "src/components/FileListPanel.vue:121 6px",
+      "src/components/FileListPanel.vue:123 10px",
+      "src/components/FileListPanel.vue:170 3px",
+      "src/components/FileTreeNode.vue:97 2px",
+      "src/components/FileTreeNode.vue:99 2px",
+      "src/components/FileTreeNode.vue:122 2px",
+      "src/components/FileTreePanel.vue:121 6px",
+      "src/components/FileTreePanel.vue:123 10px",
+      "src/components/FileTreePanel.vue:147 6px",
+      "src/components/OutlinePanel.vue:170 6px",
+      "src/components/OutlinePanel.vue:183 2px",
+      "src/components/OutlinePanel.vue:185 2px",
+      "src/components/Sidebar.vue:202 2px",
+      "src/components/Sidebar.vue:203 6px",
+      "src/styles/editor.css:81 2px",
+      "src/styles/editor.css:89 15px",
+      "src/styles/editor.css:109 15px",
+      "src/styles/editor.css:161 6px",
+      "src/styles/editor.css:161 13px"
+    ],
+    "specMissing": [],
+    "extra": [
+      "--code-hl-keyword",
+      "--code-hl-string",
+      "--code-hl-comment",
+      "--code-hl-number",
+      "--code-hl-func",
+      "--radius-code"
+    ]
+  },
+  "results": [
+    {
+      "id": "G-01",
+      "name": "文档加载完整性",
+      "status": "PASS",
+      "detail": "5 份基线文档齐全，入口引用有效",
+      "evidence": "docs/benchmarks/gates/last-run.json",
+      "gate": "G-01"
+    },
+    {
+      "id": "G-02",
+      "name": "需求基线未漂移",
+      "status": "FAIL",
+      "detail": "未授权改动: CLAUDE.md, docs/PRD.md, docs/UI设计规范.md, docs/Typora功能清单.md, docs/大模型开发契约.md, docs/稳定性与内存优化方案.md, scripts/check-gates.mjs；须提供 CR-xx 编号并走 7.3 流程",
+      "evidence": "docs/.gate-baseline.json",
+      "gate": "G-02"
+    },
+    {
+      "id": "G-03",
+      "name": "编号连续性与条目数",
+      "status": "PASS",
+      "detail": "31 F / 10 M / 61 UI(8-6-10-8-9-10-10) / 12 UI-K / 16 AP / 22 C / 15 G / 11 验收",
+      "evidence": "docs/benchmarks/gates/last-run.json",
+      "gate": "G-03"
+    },
+    {
+      "id": "G-04",
+      "name": "表述合规（禁用词 / 四态标记）",
+      "status": "PASS",
+      "detail": "禁用词命中 0（已豁免词表定义行 42 行），四态标记无误用",
+      "evidence": "docs/benchmarks/gates/last-run.json",
+      "gate": "G-04"
+    },
+    {
+      "id": "G-05",
+      "name": "阶段 0 退出闸门（D-4）",
+      "status": "BLOCK",
+      "detail": "stage0.exit 未由人类批准（当前 pending）；R3 与 S0-1～S0-9 结论未齐，禁止启动阶段 1 全量开发",
+      "evidence": "docs/.gate-state.json",
+      "gate": "G-05"
+    },
+    {
+      "id": "G-06",
+      "name": "UI token 单一事实源",
+      "status": "FAIL",
+      "detail": "非刻度间距 19 处（例: src/components/FileListPanel.vue:121 6px）；实现侧额外变量 6 个（WARN，不阻断）",
+      "evidence": "src/styles/tokens.css",
+      "gate": "G-06"
+    },
+    {
+      "id": "G-07",
+      "name": "UI 证据链完整性",
+      "status": "FAIL",
+      "detail": "缺 sample.md, computed-styles.json, dom-metrics.json；61 条当前 0 条可打勾（审查报告 RC-04，归入 S0-1）",
+      "evidence": "docs/benchmarks/ui-contrast/computed-styles.json",
+      "gate": "G-07"
+    },
+    {
+      "id": "G-08",
+      "name": "UI 61 条 + 12 硬约束 + 16 反模式",
+      "status": "BLOCK",
+      "detail": "打勾 0/73；发布验收不得开始",
+      "evidence": "docs/benchmarks/ui-contrast/",
+      "gate": "G-08"
+    },
+    {
+      "id": "G-09",
+      "name": "Round-Trip 100+ 样本",
+      "status": "FAIL",
+      "detail": "样本 0/100",
+      "evidence": "tests/roundtrip/report.json",
+      "gate": "G-09"
+    },
+    {
+      "id": "G-10",
+      "name": "构建与真实窗口证据",
+      "status": "FAIL",
+      "detail": "缺含 BUILD_OK 的构建证据（CI 执行 pnpm build / pnpm tauri build 后写入 docs/evidence/build-*.txt）",
+      "evidence": "docs/evidence/",
+      "gate": "G-10"
+    },
+    {
+      "id": "G-11",
+      "name": "安全与 Release 基线",
+      "status": "FAIL",
+      "detail": "csp 为 null / 未配置；Cargo.toml 缺 [profile.release]",
+      "evidence": "src-tauri/tauri.conf.json",
+      "gate": "G-11"
+    },
+    {
+      "id": "G-13",
+      "name": "稳定性机制与注入演练",
+      "status": "FAIL",
+      "detail": "S-01 证据缺失；S-02 证据缺失；S-03 证据缺失；S-04 证据缺失；S-05 证据缺失；S-06 证据缺失；S-07 证据缺失；S-08 证据缺失",
+      "evidence": "docs/evidence/stability/",
+      "gate": "G-13"
+    },
+    {
+      "id": "G-14",
+      "name": "内存预算与生命周期台账",
+      "status": "FAIL",
+      "detail": "src/core/lifecycle.ts 未实现",
+      "evidence": "docs/benchmarks/memory/budget.json",
+      "gate": "G-14"
+    },
+    {
+      "id": "G-15",
+      "name": "内存采集与性能回归",
+      "status": "FAIL",
+      "detail": "large_doc 无有效实测样本",
+      "evidence": "docs/benchmarks/memory/",
+      "gate": "G-15"
+    },
+    {
+      "id": "G-12",
+      "name": "V1.0 发布总闸",
+      "status": "BLOCK",
+      "detail": "前置门禁未全绿: G-02=FAIL, G-05=BLOCK, G-06=FAIL, G-07=FAIL, G-08=BLOCK, G-09=FAIL, G-10=FAIL, G-11=FAIL, G-13=FAIL, G-14=FAIL, G-15=FAIL；功能清单关闭 0/69（不复制 4 条不计入分母）；RC-01 书面确认记录缺失；不发版",
+      "evidence": "docs/evidence/release-checklist.md",
+      "gate": "G-12"
+    }
+  ]
+}

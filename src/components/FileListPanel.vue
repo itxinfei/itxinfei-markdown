@@ -118,9 +118,9 @@ defineExpose({ openFolder });
 .open-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-btn-gap);
   height: var(--ui-control-h);
-  padding: 0 10px;
+  padding: 0 var(--sp-btn-pad-x);
   font-family: var(--font-ui);
   font-size: var(--fs-sidebar);
   color: var(--fg-secondary);
@@ -167,7 +167,7 @@ defineExpose({ openFolder });
 }
 
 .file-list-item-file-name {
-  margin: 0 0 3px;
+  margin: 0 0 var(--sp-file-name-margin-y);
   font-size: var(--fs-sidebar);
   font-weight: var(--fw-heading);
   line-height: 20px;

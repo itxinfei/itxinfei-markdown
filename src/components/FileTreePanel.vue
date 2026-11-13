@@ -118,9 +118,9 @@ async function selectFile(node: FileNodeData): Promise<void> {
 .open-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-btn-gap);
   height: var(--ui-control-h);
-  padding: 0 10px;
+  padding: 0 var(--sp-btn-pad-x);
   font-family: var(--font-ui);
   font-size: var(--fs-sidebar);
   color: var(--fg-secondary);
@@ -144,7 +144,7 @@ async function selectFile(node: FileNodeData): Promise<void> {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 6px 4px;
+  padding: var(--sp-panel-pad-y) 4px;
 }
 
 .file-notice {

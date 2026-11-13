@@ -167,7 +167,7 @@ onBeforeUnmount(() => {
 .outline-panel {
   height: 100%;
   overflow-y: auto;
-  padding: 6px 0;
+  padding: var(--sp-panel-pad-y) 0;
 }
 
 .outline-list {
@@ -180,9 +180,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   min-height: var(--ui-sidebar-row-h);
-  padding-top: 2px;
+  padding-top: var(--sp-row-pad-y);
   padding-right: 8px;
-  padding-bottom: 2px;
+  padding-bottom: var(--sp-row-pad-y);
   font-size: var(--fs-sidebar);
   line-height: var(--lh-sidebar);
   color: var(--fg-secondary);

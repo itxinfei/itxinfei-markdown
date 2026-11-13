@@ -1,0 +1,7 @@
+# 基线文件与门禁脚本强制 LF 行尾
+# core.autocrlf=true 下，若不固定，工作区会被转为 CRLF，与
+# docs/.gate-baseline.json（LF 生成）字节不一致，致 G-02 误报
+# 需求基线漂移。固定 eol=lf 保证工作区始终为 LF，与 baseline 一致。
+CLAUDE.md text eol=lf
+docs/*.md text eol=lf
+scripts/*.mjs text eol=lf

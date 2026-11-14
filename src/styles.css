@@ -38,6 +38,8 @@ body {
   min-height: 0;
   display: flex;
   flex-direction: row;
+  /* 浮层（查找替换条）以工作区为定位基准，不遮挡原生菜单与状态栏 */
+  position: relative;
 }
 
 /* 编辑区占据剩余空间，自身滚动 */
@@ -115,4 +117,183 @@ body.sidebar-resizing * {
    留白量由 token 派生，不写裸数值。 */
 .app.is-typewriter .milkdown-host {
   padding-bottom: calc(var(--ui-content-pad-bottom) * 8);
+}
+
+/* ============ 查找 / 替换浮层（T-028） ============ */
+/* UI-L03 / UI-K04 / UI-W01：浮层不改常驻布局，尺寸、颜色、间距全部引用
+   design token，组件内不写裸数值。相关条目尚无真实窗口度量证据，未打勾。 */
+.find-bar {
+  position: absolute;
+  top: var(--sp-panel-pad-y);
+  right: var(--sp-panel-pad-y);
+  z-index: var(--z-float);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-btn-gap);
+  padding: var(--sp-btn-gap);
+  background: var(--bg-chrome);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-float);
+  box-shadow: var(--shadow-float);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sidebar);
+}
+
+.find-row,
+.quick-open-input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-actions-gap);
+}
+
+.find-input,
+.quick-open-input {
+  flex: 1;
+  min-width: 0;
+  height: var(--ui-control-h);
+  padding: 0 var(--sp-btn-pad-x);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
+  outline: none;
+  background: var(--bg-app);
+  color: var(--fg-primary);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sidebar);
+}
+
+.find-input:focus,
+.quick-open-input:focus {
+  border-color: var(--accent);
+}
+
+.find-count {
+  padding: 0 var(--sp-btn-gap);
+  color: var(--fg-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.find-btn,
+.find-opt,
+.find-text-btn,
+.quick-open-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--ui-control-h);
+  min-width: var(--ui-control-h);
+  padding: 0 var(--sp-btn-gap);
+  border: var(--border-w) solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--fg-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sidebar);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.find-btn:hover,
+.find-opt:hover,
+.find-text-btn:hover,
+.quick-open-btn:hover {
+  background: var(--bg-sidebar-hover);
+  color: var(--fg-primary);
+}
+
+.find-opt {
+  font-family: var(--font-mono);
+}
+
+.find-opt.active {
+  background: var(--bg-sidebar-active);
+  color: var(--accent);
+}
+
+.find-divider {
+  width: var(--border-w);
+  height: var(--ui-control-h);
+  margin: 0 var(--sp-actions-gap);
+  background: var(--border);
+}
+
+.find-hint,
+.quick-open-notice {
+  padding: 0 var(--sp-btn-gap);
+  color: var(--fg-muted);
+}
+
+/* ============ 快速打开浮层（T-004） ============ */
+.quick-open-mask {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: var(--ui-content-pad-top);
+  background: transparent;
+}
+
+.quick-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-btn-gap);
+  width: var(--ui-content-max-w);
+  max-width: calc(100% - var(--ui-content-gutter));
+  padding: var(--sp-btn-gap);
+  background: var(--bg-chrome);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-float);
+  box-shadow: var(--shadow-float);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sidebar);
+}
+
+.quick-open-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: calc(var(--ui-content-pad-bottom) * 6);
+  overflow-y: auto;
+}
+
+.quick-open-item {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.quick-open-item.active {
+  background: var(--bg-sidebar-active);
+}
+
+.quick-open-name {
+  color: var(--fg-primary);
+}
+
+.quick-open-path,
+.quick-open-summary {
+  color: var(--fg-secondary);
+}
+
+.quick-open-summary,
+.quick-open-root {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-open-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-btn-gap);
+  padding: 0 var(--sp-btn-gap);
+  color: var(--fg-muted);
+}
+
+.quick-open-root {
+  min-width: 0;
 }

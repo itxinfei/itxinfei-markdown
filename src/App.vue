@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import MilkdownEditor from "./components/MilkdownEditor.vue";
 import StatusBar from "./components/StatusBar.vue";
 import Sidebar from "./components/Sidebar.vue";
+import FindReplaceBar from "./components/FindReplaceBar.vue";
+import QuickOpen from "./components/QuickOpen.vue";
 import { initTheme, bindThemeMenu } from "./composables/useTheme";
 import {
   bindSidebarMenu,
@@ -13,6 +15,8 @@ import {
 import { useDocument } from "./composables/useDocument";
 import { useEditorCommands } from "./composables/useEditorCommands";
 import { useViewMode } from "./composables/useViewMode";
+import { useFindReplace } from "./composables/useFindReplace";
+import { useQuickOpen } from "./composables/useQuickOpen";
 
 /* 恢复主题、绑定原生菜单事件（主题 + 侧边栏 + 全量命令）。 */
 initTheme();
@@ -45,6 +49,7 @@ const hello = "world";
 `;
 
 const editorRef = ref<InstanceType<typeof MilkdownEditor> | null>(null);
+const editorWrapRef = ref<HTMLElement | null>(null);
 const currentDoc = ref<string>(initial);
 
 /* UI-L07 / UI-L08 / UI-L03 / UI-K11 / UI-F05 / UI-H04：
@@ -70,23 +75,55 @@ const documentManager = useDocument(
 );
 const { fileName, dirty, externalChanged } = documentManager;
 
-/* 供侧边栏大纲与编辑器命令共用同一个 ProseMirror 视图。 */
+/* 供侧边栏大纲、编辑器命令与查找替换共用同一个 ProseMirror 视图。 */
 function getEditorView() {
   return editorRef.value?.getView() ?? null;
 }
 const commands = useEditorCommands(getEditorView);
+
+/* UI-L03 / UI-K04 / UI-W01 / UI-K11：查找替换条与快速打开均为编辑区浮层，
+   不新增常驻面板；样式全部引用 design token。相关 UI 条目尚未采集真实窗口
+   截图与度量证据，保持未打勾状态。 */
+const findReplace = useFindReplace(getEditorView, () => source.value);
+
+function onOpenFile(path: string, content: string): void {
+  documentManager.openPath(path, content);
+  /* 快速打开的候选目录跟随当前文件所在文件夹。 */
+  quickOpen.setRootFromPath(path);
+}
+const quickOpen = useQuickOpen((path, content) => onOpenFile(path, content));
 
 function onContentChange(markdown: string): void {
   currentDoc.value = markdown;
   documentManager.markDirty();
 }
 
+/* ===== 源码模式与滚动位置（T-052）=====
+   .editor-wrap 是唯一的滚动容器，进入/退出源码模式前后按可滚动高度
+   的比例换算 scrollTop，长文档切换后视口位置保持一致。 */
+function scrollRatio(): number {
+  const element = editorWrapRef.value;
+  if (!element) return 0;
+  const max = element.scrollHeight - element.clientHeight;
+  return max > 0 ? element.scrollTop / max : 0;
+}
+
+function restoreScroll(ratio: number): void {
+  void nextTick(() => {
+    const element = editorWrapRef.value;
+    if (!element) return;
+    element.scrollTop = ratio * (element.scrollHeight - element.clientHeight);
+  });
+}
+
 /* 源码模式切换：Milkdown 实例常驻（仅用 CSS 隐藏渲染层），不销毁重建。
    进入时把编辑器 Markdown 灌入 textarea；退出时内容有变化才写回并标脏。 */
 function toggleSourceMode(): void {
+  const ratio = scrollRatio();
   if (!source.value) {
     sourceText.value = editorRef.value?.readMarkdown() ?? currentDoc.value;
     source.value = true;
+    restoreScroll(ratio);
     return;
   }
   const next = sourceText.value;
@@ -97,6 +134,7 @@ function toggleSourceMode(): void {
     documentManager.markDirty();
   }
   source.value = false;
+  restoreScroll(ratio);
 }
 
 function onSourceInputEvent(event: Event): void {
@@ -104,10 +142,6 @@ function onSourceInputEvent(event: Event): void {
   sourceText.value = value;
   currentDoc.value = value;
   documentManager.markDirty();
-}
-
-function onOpenFile(path: string, content: string): void {
-  documentManager.openPath(path, content);
 }
 
 /* ===== 原生菜单分发 =====
@@ -121,6 +155,9 @@ function dispatchMenu(id: string): void {
       break;
     case "file-open":
       void documentManager.openFile();
+      break;
+    case "file-quick-open":
+      void quickOpen.open();
       break;
     case "file-save":
       void documentManager.saveFile();
@@ -149,6 +186,12 @@ function dispatchMenu(id: string): void {
       break;
     case "edit-select-all":
       commands.selectAll();
+      break;
+    case "edit-find":
+      findReplace.open(false);
+      break;
+    case "edit-replace":
+      findReplace.open(true);
       break;
     /* 段落 */
     case "para-text":
@@ -270,6 +313,59 @@ async function bindMenus(): Promise<void> {
 }
 void bindMenus();
 
+/* ===== 全局键盘与滚轮 =====
+   原生菜单已带加速器，前端同时监听以便 headless 浏览器也能驱动；
+   open() 幂等（已打开只刷新结果），两条路径同时触发不产生重复动作。
+   F3 / Shift+F3 / Escape 没有对应菜单项，只在这里处理。 */
+function onGlobalKeydown(event: KeyboardEvent): void {
+  const mod = event.ctrlKey || event.metaKey;
+  const key = event.key.toLowerCase();
+
+  if (event.key === "Escape") {
+    if (quickOpen.visible.value) quickOpen.close();
+    else if (findReplace.visible.value) findReplace.close();
+    return;
+  }
+  if (event.key === "F3" && findReplace.visible.value) {
+    event.preventDefault();
+    if (event.shiftKey) findReplace.findPrev();
+    else findReplace.findNext();
+    return;
+  }
+  if (mod && key === "f") {
+    event.preventDefault();
+    findReplace.open(false);
+    return;
+  }
+  if (mod && key === "h") {
+    event.preventDefault();
+    findReplace.open(true);
+    return;
+  }
+  /* Ctrl+P 已由原生菜单加速器转发；非 Tauri 环境由前端兜底。 */
+  if (mod && key === "p" && !isTauri()) {
+    event.preventDefault();
+    void quickOpen.open();
+  }
+}
+
+/* T-054：Ctrl + 滚轮缩放编辑区，阻止 WebView2 自身的页面缩放。 */
+function onGlobalWheel(event: WheelEvent): void {
+  if (!event.ctrlKey) return;
+  event.preventDefault();
+  if (event.deltaY < 0) view.zoomIn();
+  else if (event.deltaY > 0) view.zoomOut();
+}
+
+onMounted(() => {
+  window.addEventListener("keydown", onGlobalKeydown);
+  window.addEventListener("wheel", onGlobalWheel, { passive: false });
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onGlobalKeydown);
+  window.removeEventListener("wheel", onGlobalWheel);
+});
+
 /* 自动保存：PRD 口径 30 秒防抖。仅已保存过的文档参与，避免自动弹另存对话框；
    写盘前的外部变更检测由 useDocument.saveFile 承担（C-12）。 */
 const AUTOSAVE_DELAY = 30_000;
@@ -305,6 +401,7 @@ const zoomStyle = computed(() => String(zoom.value));
     <div class="workspace">
       <Sidebar :get-editor-view="getEditorView" @open-file="onOpenFile" />
       <div
+        ref="editorWrapRef"
         class="editor-wrap"
         :class="{ 'is-source': source }"
         :style="{ zoom: zoomStyle }"
@@ -322,6 +419,13 @@ const zoomStyle = computed(() => String(zoom.value));
           @input="onSourceInputEvent"
         ></textarea>
       </div>
+
+      <FindReplaceBar
+        :model="findReplace"
+        :source-mode="source"
+        @close="findReplace.close()"
+      />
+      <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
     </div>
     <StatusBar
       :word-count="wordCount"

@@ -11,6 +11,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             open_folder_tree,
             open_folder_list,
+            quick_open_scan,
             read_text_file,
             pick_file_path,
             pick_save_path,
@@ -297,6 +298,44 @@ fn open_folder_list() -> Result<Option<Vec<FileListItem>>, String> {
     Ok(Some(items))
 }
 
+/* ============ 快速打开（Ctrl+P）命令 ============ */
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct QuickOpenResult {
+    root: String,
+    files: Vec<FileListItem>,
+}
+
+/* T-004 快速打开：传入已记住的根目录时直接扫描，不再弹选择器；
+   传 None 时弹原生目录选择器，取消返回 None，由前端给出提示。
+   与文件列表面板共用 collect_md_files，保证两处的文件集合与过滤口径一致。 */
+#[tauri::command]
+fn quick_open_scan(root: Option<String>) -> Result<Option<QuickOpenResult>, String> {
+    let picked: PathBuf = match root {
+        Some(dir) if !dir.is_empty() => PathBuf::from(dir),
+        _ => match rfd::FileDialog::new()
+            .set_title("选择文件夹")
+            .pick_folder()
+        {
+            Some(dir) => dir,
+            None => return Ok(None),
+        },
+    };
+
+    if !picked.is_dir() {
+        return Err(format!("目录不存在或不可访问: {}", picked.display()));
+    }
+
+    let mut files = Vec::new();
+    collect_md_files(&picked, 1, &mut files);
+    files.sort_by(|a, b| a.path.to_lowercase().cmp(&b.path.to_lowercase()));
+    Ok(Some(QuickOpenResult {
+        root: picked.to_string_lossy().to_string(),
+        files,
+    }))
+}
+
 fn build_menu<R: tauri::Runtime>(
     app: &tauri::AppHandle<R>,
 ) -> tauri::Result<Menu<R>> {
@@ -368,6 +407,16 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+A"),
     )?;
+    /* T-028：文档内查找 / 替换。F3 / Shift+F3 由前端键盘监听处理，
+       不占用菜单加速器，避免一次按键触发两次跳转。 */
+    let e_find = MenuItem::with_id(app, "edit-find", "查找(&F)...", true, Some("CmdOrCtrl+F"))?;
+    let e_replace = MenuItem::with_id(
+        app,
+        "edit-replace",
+        "替换(&R)...",
+        true,
+        Some("CmdOrCtrl+H"),
+    )?;
     let edit = Submenu::with_items(
         app,
         "编辑(&E)",
@@ -382,6 +431,9 @@ fn build_menu<R: tauri::Runtime>(
             &e_del,
             &PredefinedMenuItem::separator(app)?,
             &e_all,
+            &PredefinedMenuItem::separator(app)?,
+            &e_find,
+            &e_replace,
         ],
     )?;
 

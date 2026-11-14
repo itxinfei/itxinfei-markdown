@@ -1,12 +1,20 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { listen } from "@tauri-apps/api/event";
 import MilkdownEditor from "./components/MilkdownEditor.vue";
 import StatusBar from "./components/StatusBar.vue";
 import Sidebar from "./components/Sidebar.vue";
 import { initTheme, bindThemeMenu } from "./composables/useTheme";
-import { bindSidebarMenu } from "./composables/useSidebar";
+import {
+  bindSidebarMenu,
+  toggleSidebar,
+  setSidebarView,
+} from "./composables/useSidebar";
+import { useDocument } from "./composables/useDocument";
+import { useEditorCommands } from "./composables/useEditorCommands";
+import { useViewMode } from "./composables/useViewMode";
 
-/* 恢复主题、绑定原生菜单事件（主题 + 侧边栏）。 */
+/* 恢复主题、绑定原生菜单事件（主题 + 侧边栏 + 全量命令）。 */
 initTheme();
 void bindThemeMenu();
 void bindSidebarMenu();
@@ -39,16 +47,246 @@ const hello = "world";
 const editorRef = ref<InstanceType<typeof MilkdownEditor> | null>(null);
 const currentDoc = ref<string>(initial);
 
-/* 供侧边栏大纲获取原生 ProseMirror 视图。 */
+/* UI-L07 / UI-L08 / UI-L03 / UI-K11 / UI-F05 / UI-H04：
+   视图模式（专注 / 打字机 / 全屏 / 缩放 / 源码）只改内容呈现，不新增面板、
+   不改排版 token、不写磁盘 .md；保存类反馈统一落在状态栏文字。
+   上述条目尚未采集真实窗口证据，保持未打勾状态。 */
+const view = useViewMode();
+const { source, focus, typewriter, fullscreen, zoom } = view;
+const sourceText = ref(initial);
+
+/* 文档管理统一出口：源码模式下取 textarea 内容，否则取编辑器 Markdown。
+   写盘内容的反向同步同时覆盖两种视图，保证磁盘永远是标准 .md。 */
+const documentManager = useDocument(
+  () =>
+    source.value
+      ? sourceText.value
+      : editorRef.value?.readMarkdown() ?? currentDoc.value,
+  (markdown: string) => {
+    currentDoc.value = markdown;
+    sourceText.value = markdown;
+    editorRef.value?.writeMarkdown(markdown);
+  }
+);
+const { fileName, dirty, externalChanged } = documentManager;
+
+/* 供侧边栏大纲与编辑器命令共用同一个 ProseMirror 视图。 */
 function getEditorView() {
   return editorRef.value?.getView() ?? null;
 }
+const commands = useEditorCommands(getEditorView);
 
-/* 文件树打开 .md：经编辑器替换内容，并同步当前文档与字数。 */
-function onOpenFile(_path: string, content: string): void {
-  currentDoc.value = content;
-  editorRef.value?.writeMarkdown(content);
+function onContentChange(markdown: string): void {
+  currentDoc.value = markdown;
+  documentManager.markDirty();
 }
+
+/* 源码模式切换：Milkdown 实例常驻（仅用 CSS 隐藏渲染层），不销毁重建。
+   进入时把编辑器 Markdown 灌入 textarea；退出时内容有变化才写回并标脏。 */
+function toggleSourceMode(): void {
+  if (!source.value) {
+    sourceText.value = editorRef.value?.readMarkdown() ?? currentDoc.value;
+    source.value = true;
+    return;
+  }
+  const next = sourceText.value;
+  const previous = editorRef.value?.readMarkdown() ?? currentDoc.value;
+  if (next !== previous) {
+    editorRef.value?.writeMarkdown(next);
+    currentDoc.value = next;
+    documentManager.markDirty();
+  }
+  source.value = false;
+}
+
+function onSourceInputEvent(event: Event): void {
+  const value = (event.target as HTMLTextAreaElement).value;
+  sourceText.value = value;
+  currentDoc.value = value;
+  documentManager.markDirty();
+}
+
+function onOpenFile(path: string, content: string): void {
+  documentManager.openPath(path, content);
+}
+
+/* ===== 原生菜单分发 =====
+   Rust 把除主题/侧边栏/文件外的所有菜单 id 以 menu-command 原始 id 转发；
+   file-command 是上一版为文件菜单建立的短命令，映射到同一分发器。 */
+function dispatchMenu(id: string): void {
+  switch (id) {
+    /* 文件 */
+    case "file-new":
+      documentManager.newFile();
+      break;
+    case "file-open":
+      void documentManager.openFile();
+      break;
+    case "file-save":
+      void documentManager.saveFile();
+      break;
+    case "file-save-as":
+      void documentManager.saveFileAs();
+      break;
+    /* 编辑 */
+    case "edit-undo":
+      commands.undo();
+      break;
+    case "edit-redo":
+      commands.redo();
+      break;
+    case "edit-cut":
+      void commands.cut();
+      break;
+    case "edit-copy":
+      void commands.copy();
+      break;
+    case "edit-paste":
+      void commands.paste();
+      break;
+    case "edit-delete":
+      commands.remove();
+      break;
+    case "edit-select-all":
+      commands.selectAll();
+      break;
+    /* 段落 */
+    case "para-text":
+      commands.text();
+      break;
+    case "para-h1":
+      commands.heading(1);
+      break;
+    case "para-h2":
+      commands.heading(2);
+      break;
+    case "para-h3":
+      commands.heading(3);
+      break;
+    case "para-h4":
+      commands.heading(4);
+      break;
+    case "para-h5":
+      commands.heading(5);
+      break;
+    case "para-h6":
+      commands.heading(6);
+      break;
+    case "para-blockquote":
+      commands.blockquote();
+      break;
+    case "para-code":
+      commands.codeBlock();
+      break;
+    case "para-math":
+      commands.mathBlock();
+      break;
+    case "para-ul":
+      commands.bulletList();
+      break;
+    case "para-ol":
+      commands.orderedList();
+      break;
+    case "para-task":
+      commands.taskList();
+      break;
+    case "para-indent":
+      commands.indent();
+      break;
+    case "para-outdent":
+      commands.outdent();
+      break;
+    /* 格式 */
+    case "fmt-bold":
+      commands.bold();
+      break;
+    case "fmt-italic":
+      commands.italic();
+      break;
+    case "fmt-underline":
+      commands.underline();
+      break;
+    case "fmt-code":
+      commands.inlineCode();
+      break;
+    case "fmt-strike":
+      commands.strike();
+      break;
+    case "fmt-mark":
+      commands.highlight();
+      break;
+    case "fmt-link":
+      commands.link();
+      break;
+    /* 视图 */
+    case "view-sidebar":
+      toggleSidebar();
+      break;
+    case "view-outline":
+      setSidebarView("outline");
+      break;
+    case "view-focus":
+      view.toggleFocus();
+      break;
+    case "view-typewriter":
+      view.toggleTypewriter();
+      break;
+    case "view-fullscreen":
+      void view.toggleFullscreen();
+      break;
+    case "view-source":
+      toggleSourceMode();
+      break;
+    case "view-zoom-in":
+      view.zoomIn();
+      break;
+    case "view-zoom-out":
+      view.zoomOut();
+      break;
+    default:
+      /* 未接线的菜单项显式留痕，不静默吞掉（C-02）。 */
+      console.warn("未接线的菜单项:", id);
+  }
+}
+
+const FILE_EVENT = "file-command";
+const MENU_EVENT = "menu-command";
+function isTauri(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+async function bindMenus(): Promise<void> {
+  if (!isTauri()) return;
+  await listen<string>(MENU_EVENT, (event) => dispatchMenu(event.payload));
+  const fileIds: Record<string, string> = {
+    new: "file-new",
+    open: "file-open",
+    save: "file-save",
+    "save-as": "file-save-as",
+  };
+  await listen<string>(FILE_EVENT, (event) => {
+    const id = fileIds[event.payload];
+    if (id) dispatchMenu(id);
+  });
+}
+void bindMenus();
+
+/* 自动保存：PRD 口径 30 秒防抖。仅已保存过的文档参与，避免自动弹另存对话框；
+   写盘前的外部变更检测由 useDocument.saveFile 承担（C-12）。 */
+const AUTOSAVE_DELAY = 30_000;
+let autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
+/* 监听内容而非 dirty 布尔值：持续输入时 dirty 恒为 true，
+   只 watch(dirty) 会导致定时器无法重置、防抖失效。 */
+watch(currentDoc, () => {
+  if (autoSaveTimer) {
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = null;
+  }
+  if (!dirty.value || !documentManager.filePath.value || externalChanged.value) return;
+  autoSaveTimer = setTimeout(() => {
+    autoSaveTimer = null;
+    void documentManager.saveFile();
+  }, AUTOSAVE_DELAY);
+});
 
 /* 字数口径：中文字符各计 1，连续英文/数字串各计 1。 */
 function countWords(md: string): number {
@@ -58,16 +296,41 @@ function countWords(md: string): number {
 }
 
 const wordCount = computed(() => countWords(currentDoc.value));
+/* zoom 是无单位 CSS 数值，必须以字符串传给 :style，避免被补 px 后缀。 */
+const zoomStyle = computed(() => String(zoom.value));
 </script>
 
 <template>
-  <main class="app">
+  <main class="app" :class="{ 'is-focus': focus, 'is-typewriter': typewriter }">
     <div class="workspace">
       <Sidebar :get-editor-view="getEditorView" @open-file="onOpenFile" />
-      <div class="editor-wrap">
-        <MilkdownEditor ref="editorRef" :model-value="initial" />
+      <div
+        class="editor-wrap"
+        :class="{ 'is-source': source }"
+        :style="{ zoom: zoomStyle }"
+      >
+        <MilkdownEditor
+          ref="editorRef"
+          :model-value="currentDoc"
+          @update:model-value="onContentChange"
+        />
+        <textarea
+          v-if="source"
+          class="source-editor"
+          :value="sourceText"
+          spellcheck="false"
+          @input="onSourceInputEvent"
+        ></textarea>
       </div>
     </div>
-    <StatusBar :word-count="wordCount" />
+    <StatusBar
+      :word-count="wordCount"
+      :file-name="fileName"
+      :dirty="dirty"
+      :external-changed="externalChanged"
+      :zoom="zoom"
+      :source-mode="source"
+      :fullscreen="fullscreen"
+    />
   </main>
 </template>

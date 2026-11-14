@@ -78,3 +78,41 @@ body.sidebar-resizing * {
 .editor-wrap::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* ============ 源码模式：纯 Markdown 文本编辑 ============ */
+/* UI-L03 / UI-S03 / UI-C02 / UI-K04：沿用编辑区限宽与留白 token，
+   颜色、字号、行高一律引用 var(--xxx)，不引入裸值。
+   Milkdown 实例常驻，仅隐藏渲染层，避免切换时重建编辑器丢历史栈。 */
+.editor-wrap.is-source .milkdown-host {
+  display: none;
+}
+
+.source-editor {
+  display: block;
+  width: 100%;
+  min-height: 100%;
+  max-width: var(--ui-content-max-w);
+  margin: 0 auto;
+  padding: var(--ui-content-pad-top) var(--ui-content-gutter)
+    var(--ui-content-pad-bottom);
+  border: none;
+  outline: none;
+  resize: none;
+  background: var(--bg-app);
+  color: var(--fg-primary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-content);
+  line-height: var(--lh-content);
+}
+
+/* UI-L07：专注模式只减少 chrome 元素，不新增面板、不改排版 token。 */
+.app.is-focus .sidebar,
+.app.is-focus .status-bar {
+  display: none;
+}
+
+/* UI-L07 / UI-S02：打字机模式以底部留白使光标可保持在视口中段，
+   留白量由 token 派生，不写裸数值。 */
+.app.is-typewriter .milkdown-host {
+  padding-bottom: calc(var(--ui-content-pad-bottom) * 8);
+}

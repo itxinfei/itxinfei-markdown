@@ -6,6 +6,9 @@ import MilkdownInner from "./MilkdownInner.vue";
 
 defineProps<{ modelValue: string }>();
 
+/* UI-F05 / UI-L04：内容变更事件向上透传，驱动自动保存与状态栏脏标记。 */
+const emit = defineEmits<{ (e: "update:modelValue", value: string): void }>();
+
 const inner = ref<InstanceType<typeof MilkdownInner> | null>(null);
 
 function readMarkdown(): string {
@@ -25,6 +28,10 @@ defineExpose({ readMarkdown, writeMarkdown, getView });
 
 <template>
   <MilkdownProvider>
-    <MilkdownInner ref="inner" :model-value="modelValue" />
+    <MilkdownInner
+      ref="inner"
+      :model-value="modelValue"
+      @update:model-value="emit('update:modelValue', $event)"
+    />
   </MilkdownProvider>
 </template>

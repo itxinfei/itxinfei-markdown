@@ -11,11 +11,16 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             open_folder_tree,
             open_folder_list,
-            read_text_file
+            read_text_file,
+            pick_file_path,
+            pick_save_path,
+            save_text_file
         ])
         .menu(build_menu)
         .on_menu_event(|app, event| {
-            // 转发到前端：主题由 useTheme 处理，侧边栏由 useSidebar 处理。
+            // UI-K03 / UI-W01：菜单保持 Tauri 原生实现，Rust 侧只转发事件，
+            // 不在网页内重建菜单或工具条。主题由 useTheme 处理，侧边栏由
+            // useSidebar 处理，文件操作由 useDocument 处理。
             match event.id().as_ref() {
                 "theme-light" => {
                     let _ = app.emit("theme-changed", "light");
@@ -29,8 +34,23 @@ pub fn run() {
                 "view-outline" => {
                     let _ = app.emit("sidebar-command", "view-outline");
                 }
-                // 其余自定义菜单项在功能阶段按 id 分发接入。
-                _ => {}
+                "file-new" => {
+                    let _ = app.emit("file-command", "new");
+                }
+                "file-open" => {
+                    let _ = app.emit("file-command", "open");
+                }
+                "file-save" => {
+                    let _ = app.emit("file-command", "save");
+                }
+                "file-save-as" => {
+                    let _ = app.emit("file-command", "save-as");
+                }
+                // 其余菜单项统一以原始 id 转发到前端，由前端按 id 分发到
+                // 编辑器命令、视图模式或文档操作；后续新增菜单项无需再改 Rust。
+                other => {
+                    let _ = app.emit("menu-command", other);
+                }
             }
         })
         .run(tauri::generate_context!())
@@ -132,6 +152,54 @@ fn open_folder_tree() -> Result<Option<FileNode>, String> {
 #[tauri::command]
 fn read_text_file(path: String) -> Result<String, String> {
     fs::read_to_string(&path).map_err(|error| error.to_string())
+}
+
+/* ============ 文件打开 / 保存命令 ============ */
+
+/* 弹出原生文件选择器（仅 .md），用户取消时返回 None。 */
+#[tauri::command]
+fn pick_file_path() -> Result<Option<String>, String> {
+    let picked: Option<PathBuf> = rfd::FileDialog::new()
+        .set_title("打开文件")
+        .add_filter("Markdown", &["md", "markdown"])
+        .pick_file();
+
+    Ok(picked.map(|path| path.to_string_lossy().to_string()))
+}
+
+/* 弹出原生保存对话框（默认文件名 untitled.md），用户取消时返回 None。 */
+#[tauri::command]
+fn pick_save_path() -> Result<Option<String>, String> {
+    let picked: Option<PathBuf> = rfd::FileDialog::new()
+        .set_title("保存文件")
+        .add_filter("Markdown", &["md", "markdown"])
+        .set_file_name("untitled.md")
+        .pick_file();
+
+    Ok(picked.map(|path| path.to_string_lossy().to_string()))
+}
+
+/*
+ * 原子写入：先写同目录临时文件，再 rename 替换目标文件。
+ * 对齐 C-10 唯一写盘出口——事务 → 原子写入，保证原文件不会因写入中断而处于半写状态。
+ */
+#[tauri::command]
+fn save_text_file(path: String, content: String) -> Result<(), String> {
+    let target = Path::new(&path);
+    let dir = target
+        .parent()
+        .ok_or_else(|| "无效路径：无父目录".to_string())?;
+    let file_name = target
+        .file_name()
+        .ok_or_else(|| "无效路径：无文件名".to_string())?
+        .to_string_lossy()
+        .to_string();
+    let tmp_path = dir.join(format!(".{}.tmp", file_name));
+
+    fs::write(&tmp_path, &content).map_err(|error| format!("写入临时文件失败: {}", error))?;
+    fs::rename(&tmp_path, target).map_err(|error| format!("替换目标文件失败: {}", error))?;
+
+    Ok(())
 }
 
 /* ============ 文件列表（平铺）命令 ============ */

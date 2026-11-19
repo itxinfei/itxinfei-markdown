@@ -1,16 +1,39 @@
-# xinfeimd
+<h1 align="center">xinfeimd · 心飞 Markdown</h1>
 
-[![star](https://gitee.com/itxinfei/xfmd/badge/star.svg?theme=dark)](https://gitee.com/itxinfei/xfmd/stargazers) [![fork](https://gitee.com/itxinfei/xfmd/badge/fork.svg?theme=dark)](https://gitee.com/itxinfei/xfmd/members)
+<h4 align="center">本地优先的 Markdown 编辑器 —— 装上就写，落盘就是纯文本，断网不缩水</h4>
 
-**简体中文** · [English](README.en.md)
+<p align="center">
+  <a href="https://gitee.com/itxinfei/xfmd/stargazers"><img src="https://gitee.com/itxinfei/xfmd/badge/star.svg?theme=gvp" alt="star"></a>
+  <a href="https://gitee.com/itxinfei/xfmd/members"><img src="https://gitee.com/itxinfei/xfmd/badge/fork.svg?theme=gvp" alt="fork"></a>
+  <img src="https://img.shields.io/badge/version-v0.1.0-brightgreen.svg" alt="version">
+  <img src="https://img.shields.io/badge/Tauri-2-FFC131.svg?logo=tauri&logoColor=white" alt="tauri">
+  <img src="https://img.shields.io/badge/Vue-3-42b883.svg?logo=vue.js&logoColor=white" alt="vue">
+  <img src="https://img.shields.io/badge/TypeScript-5-3178C6.svg?logo=typescript&logoColor=white" alt="ts">
+  <img src="https://img.shields.io/badge/Rust-stable-000000.svg?logo=rust&logoColor=white" alt="rust">
+  <img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="license">
+  <img src="https://img.shields.io/badge/platform-Windows-lightgrey.svg" alt="platform">
+</p>
 
-本地优先的 Markdown 编辑器。Tauri 2 + Vue 3 + Milkdown，Windows 桌面端。
+<p align="center">
+  <b>简体中文</b> · <a href="README.en.md">English</a>
+</p>
 
-对标版本锁死在 Typora 1.14.15。目标是把它的**用法**搬过来，不是把它的**壳**做出来。
+<p align="center">
+  <a href="#-这是什么">这是什么</a> ·
+  <a href="#-三条不妥协的规矩">设计规矩</a> ·
+  <a href="#-现在做到哪了">功能进度</a> ·
+  <a href="#-快速开始">快速开始</a> ·
+  <a href="#-常见问题">常见问题</a> ·
+  <a href="https://gitee.com/itxinfei/xfmd/releases">版本发布</a>
+</p>
 
 ---
 
-## 为什么又做一个 Markdown 编辑器
+## 📖 这是什么
+
+一个 Windows 桌面端的 Markdown 编辑器，Tauri 2 + Vue 3 + Milkdown 写的。
+
+对标版本锁死在 Typora 1.14.15。目标是把它的**用法**搬过来，不是把它的**壳**做出来。
 
 市面上的选择其实不缺，缺的是符合下面这几条的东西：
 
@@ -23,25 +46,23 @@ Typora 在这四条上前两条勉强、后两条不行。Obsidian 反过来了�
 
 窄的代价是功能取舍很难看。取舍写在这里，不藏在 PRD 里。
 
-## 三条不妥协的规矩
+## ✨ 三条不妥协的规矩
 
-**1. 磁盘是唯一真相。**
+**1. 磁盘是唯一真相**
 
 编辑器内存里的状态再漂亮，落盘只走一个出口：事务 → 原子写入 → 撤销栈。写到一半断电，文件要么是旧版本、要么是新版本，不会出现半截内容。外部有程序改了同一个文件，编辑器不静默覆盖，先提示再决定。
 
-**2. 没有账号，没有云。**
+**2. 没有账号，没有云**
 
 不注册、不登录、不上传。想做跨设备同步，用 Syncthing、用 Git、用网盘，那是你的事，编辑器不掺和。这条换来的好处很实际：你写的每个字最终落在哪个路径、以什么权限存在，你完全清楚。
 
-**3. AI 是插件，不是底座。**
+**3. AI 是插件，不是底座**
 
 离线优先。插件跑在隔离环境里，崩了不影响输入、不影响已保存的文件。不接任何默认开启的联网能力。
 
-## 现在做到哪了
+## 📊 现在做到哪了
 
-项目还在 L1 阶段（Typora 已有功能覆盖是发布硬门槛），完成度按 `docs/Typora功能清单.md` 的 77 条 T-xxx 逐条推进，不按"大概做完了"算。
-
-已经接通的部分：
+项目还在 L1 阶段（Typora 已有功能覆盖是发布硬门槛），完成度按 [`docs/Typora功能清单.md`](docs/Typora功能清单.md) 的 77 条 `T-xxx` 逐条推进，不按"大概做完了"算。
 
 | 能力 | 状态 |
 |---|---|
@@ -58,14 +79,14 @@ Typora 在这四条上前两条勉强、后两条不行。Obsidian 反过来了�
 
 规模：前端 34 个文件 4831 行，Rust 侧 2 个文件 648 行。
 
-## 架构
+## 🏗️ 技术架构
 
 ```
 src/                     前端
 ├── components/          17 个组件：编辑器容器、文件树、大纲、查找栏、各类对话框
-├── composables/         状态与命令
-├── plugins/             扩展点
-└── styles/              tokens.css 是设计变量唯一事实源
+├── composables/          状态与命令
+├── plugins/              扩展点
+└── styles/               tokens.css 是设计变量唯一事实源
 
 src-tauri/src/           本地能力：文件读写、原子落盘、窗口与菜单
 ```
@@ -77,20 +98,22 @@ src-tauri/src/           本地能力：文件读写、原子落盘、窗口与�
 | 框架 | Vue 3 + TypeScript | 组件粒度细，适合面板多的界面 |
 | 构建 | Vite 8 | — |
 
-## 质量门禁
+## 🛡️ 质量门禁
 
 这个项目有个不太常见的地方：**开发主要由 AI 编码 Agent 执行，人只保留范围变更批准、需求口径确认和发布放行**。听起来风险很大，所以配了一整套约束：
 
-- `docs/大模型开发契约.md`：22 条硬约束 C-01～C-22，覆盖基线只读、禁止静默删减、唯一写盘出口、插件零权限、禁止自证
-- `pnpm gates`：9 个阶段的门禁脚本（doc / ui / ui-evidence / stage1 / merge / security / release / baseline）
-- 证据先于状态：说"已通过"必须附门禁输出和 `docs/benchmarks/gates/last-run.json` 路径
-- 基线文档改动必须走 CR 并重新生成 hash；改门禁脚本、改证据、改白名单是最严重的违规
+- **开发契约** —— [`docs/大模型开发契约.md`](docs/大模型开发契约.md) 定义 22 条硬约束 C-01～C-22，覆盖基线只读、禁止静默删减、唯一写盘出口、插件零权限、禁止自证
+- **九段门禁** —— `pnpm gates` 跑 doc / ui / ui-evidence / stage1 / merge / security / release / baseline 九阶段
+- **证据先于状态** —— 说"已通过"必须附门禁输出和 `docs/benchmarks/gates/last-run.json` 路径
+- **基线锁定** —— 基线文档改动必须走 CR 并重新生成 hash；改门禁脚本、改证据、改白名单是最严重的违规
 
 这套东西解决的是 AI 开发最容易失控的地方——**自己宣布自己做完了**。门禁不过，说什么都没用。
 
-## 跑起来
+## 🚀 快速开始
 
-环境：Node 20+、pnpm、Rust stable 工具链、Windows 上的 MSVC 构建工具。
+1. 准备环境：Node 20+、pnpm、Rust stable 工具链、Windows 上的 MSVC 构建工具
+2. 装依赖
+3. 起开发服务
 
 ```bash
 pnpm install
@@ -98,7 +121,7 @@ pnpm dev          # Vite 热更新
 pnpm tauri dev    # 桌面端
 ```
 
-打包：
+打包发行版：
 
 ```bash
 pnpm build
@@ -107,38 +130,49 @@ pnpm tauri build
 
 开发和文档加载顺序先看 [`CLAUDE.md`](CLAUDE.md)，基线在 [`docs/`](docs/)：PRD、UI 设计规范、Typora 功能清单、稳定性与内存优化方案、大模型开发契约。
 
-## 常见问题
+## ❓ 常见问题
 
-**第一次 `pnpm tauri dev` 编译很久，还报链接错误**
+**1、第一次 `pnpm tauri dev` 编译很久，还报链接错误**
 
 Rust 首次编译本来就要几分钟，之后走增量。链接报错通常是缺 MSVC 构建工具或没装 WebView2 运行时——Windows 10/11 一般自带，旧系统要手动装。
 
-**`pnpm gates` 过不去**
+**2、`pnpm gates` 过不去**
 
 先看退出码，它是有语义的：`0` 继续、`1` 修完重跑、`2` 停下申请人类放行、`3` 报告错误。不要改判定脚本来让它变绿，也不要加 `--force`——这是项目最不能破的一条规矩。
 
-**为什么不做云同步、不做账号**
+**3、为什么不做云同步、不做账号**
 
 这是设计选择，不是还没做。加了账号就有了服务端、有了数据归属、有了隐私边界问题。想要跨设备，用 Syncthing 或 Git，都比内置一套同步更可靠，也更透明。
 
-**支持 macOS / Linux 吗**
+**4、支持 macOS / Linux 吗**
 
 Tauri 本身跨平台，代码层面没有 Windows 专有依赖。但主平台定的是 Windows，其他平台没做过验证——安装包、快捷键、字体渲染都可能出问题。要用的话按已知风险自担。
 
-**和 Typora 是什么关系**
+**5、和 Typora 是什么关系**
 
 对标它的功能和用法，不抄它的界面和代码。功能清单锁在 1.14.15 版本，是为了有个确定的验收基线，不是为了复刻。
 
-## 路线图
+## 🗺️ 路线图
 
-- **L1**（进行中）：Typora 1.14.15 已有功能 100% 覆盖，按 T-xxx 逐条验收
+- **L1**（进行中）：Typora 1.14.15 已有功能 100% 覆盖，按 `T-xxx` 逐条验收
 - **L2**：插件体系，零权限沙箱
 - **L3**：AI 能力，默认离线，显式开启
 
 L1 没走完之前不插 L2/L3，这条也是硬约束（C-03）。
 
-## 许可证
+## 🤝 参与贡献
+
+欢迎提 Issue 和 PR，规则见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全策略见 [SECURITY.md](SECURITY.md)，版本变更见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 📄 开源协议
 
 Apache-2.0，见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
 
+## 💬 交流
+
 作者：心飞为你飞（itxinfei）
+
+<p align="center">
+  <a href="https://qm.qq.com/cgi-bin/qm/qr?k=0&group_code=661543188"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-661543188-blue.svg?logo=tencentqq&logoColor=white" alt="QQ群"></a>
+  <a href="mailto:747011882@qq.com"><img src="https://img.shields.io/badge/email-747011882%40qq.com-orange.svg" alt="email"></a>
+</p>

@@ -1,5 +1,7 @@
 # xinfeimd
 
+[![star](https://gitee.com/itxinfei/xfmd/badge/star.svg?theme=dark)](https://gitee.com/itxinfei/xfmd/stargazers) [![fork](https://gitee.com/itxinfei/xfmd/badge/fork.svg?theme=dark)](https://gitee.com/itxinfei/xfmd/members)
+
 **简体中文** · [English](README.en.md)
 
 本地优先的 Markdown 编辑器。Tauri 2 + Vue 3 + Milkdown，Windows 桌面端。

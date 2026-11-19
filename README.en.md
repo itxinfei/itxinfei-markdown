@@ -1,12 +1,29 @@
 # xinfeimd
 
+[简体中文](README.md) · **English**
+
+<p>
+  <a href="https://gitee.com/itxinfei/xfmd/stargazers"><img src="https://gitee.com/itxinfei/xfmd/badge/star.svg?theme=gvp" alt="star"></a>
+  <a href="https://gitee.com/itxinfei/xfmd/members"><img src="https://gitee.com/itxinfei/xfmd/badge/fork.svg?theme=gvp" alt="fork"></a>
+  <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License">
+  <img src="https://img.shields.io/badge/status-L1%20in%20progress-yellow" alt="Status">
+  <img src="https://img.shields.io/badge/local--first-offline-success" alt="Local first">
+  <br>
+  <img src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" alt="Tauri 2">
+  <img src="https://img.shields.io/badge/Vue-3.5-42b883?logo=vue.js&logoColor=white" alt="Vue">
+  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Rust-stable-000000?logo=rust&logoColor=white" alt="Rust">
+  <img src="https://img.shields.io/badge/Milkdown-7-8B5CF6" alt="Milkdown">
+  <img src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white" alt="Vite">
+</p>
+
 A local-first Markdown editor. Tauri 2 + Vue 3 + Milkdown, Windows desktop.
 
 The reference point is pinned to Typora 1.14.15. The goal is to carry over how it *works*, not to reproduce how it *looks*.
 
 ---
 
-## Why build another Markdown editor
+## 1. Why build another Markdown editor
 
 There is no shortage of options. What is scarce is something that satisfies all of the following:
 
@@ -19,7 +36,7 @@ Typora half-satisfies the first two and fails the last two. Obsidian goes the ot
 
 Narrow scope makes the trade-offs ugly. They are written down here instead of buried in a PRD.
 
-## Three rules that don't bend
+## 2. Three rules that don't bend
 
 **1. The disk is the only truth.**
 
@@ -33,7 +50,7 @@ No registration, no login, no upload. Want cross-device sync? Use Syncthing, Git
 
 Offline first. Plugins run sandboxed; a crash there does not affect typing or saved files. No default-on network capability.
 
-## Current state
+## 3. Current state
 
 Still in L1 — full coverage of Typora's existing feature set is the hard gate for release. Progress is tracked against the 77 `T-xxx` items in `docs/Typora功能清单.md`, not against a vague "mostly done".
 
@@ -54,7 +71,7 @@ Items not yet done are marked `BLOCKED` in the checklist rather than quietly del
 
 Size: 34 frontend files / 4,831 lines; 2 Rust files / 648 lines.
 
-## Architecture
+## 4. Architecture
 
 ```
 src/                     frontend
@@ -73,7 +90,7 @@ src-tauri/src/           native side: file IO, atomic writes, window and menus
 | Framework | Vue 3 + TypeScript | Fine-grained components suit a panel-heavy UI |
 | Build | Vite 8 | — |
 
-## Quality gates
+## 5. Quality gates
 
 One unusual thing about this project: **development is driven mainly by AI coding agents; humans keep only scope approval, requirement sign-off, and release authorization**. That sounds risky, so it ships with a full constraint system:
 
@@ -84,7 +101,7 @@ One unusual thing about this project: **development is driven mainly by AI codin
 
 This exists to solve the failure mode AI development is worst at: **declaring its own work finished**. If the gate fails, nothing else matters.
 
-## Getting started
+## 6. Getting started
 
 Requirements: Node 20+, pnpm, Rust stable, MSVC build tools on Windows.
 
@@ -103,7 +120,7 @@ pnpm tauri build
 
 Read [`CLAUDE.md`](CLAUDE.md) first for the document loading order and dev constraints. Baselines live in [`docs/`](docs/): PRD, UI spec, Typora feature checklist, stability and memory plan, AI development contract.
 
-## Roadmap
+## 7. Roadmap
 
 - **L1** (in progress): 100% coverage of Typora 1.14.15, verified item by item
 - **L2**: plugin system with zero-permission sandboxing
@@ -111,7 +128,7 @@ Read [`CLAUDE.md`](CLAUDE.md) first for the document loading order and dev const
 
 Nothing from L2 or L3 goes in before L1 is done (C-03).
 
-## License
+## 8. License
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 

@@ -6,10 +6,19 @@
   <a href="https://gitee.com/itxinfei/xfmd/stargazers"><img src="https://gitee.com/itxinfei/xfmd/badge/star.svg?theme=gvp" alt="star"></a>
   <a href="https://gitee.com/itxinfei/xfmd/members"><img src="https://gitee.com/itxinfei/xfmd/badge/fork.svg?theme=gvp" alt="fork"></a>
   <img src="https://img.shields.io/badge/version-v0.1.0-brightgreen.svg" alt="version">
+  <img src="https://img.shields.io/badge/status-L1%20开发中-yellow.svg" alt="status">
+  <img src="https://img.shields.io/badge/local--first-离线优先-important.svg" alt="local first">
+  <img src="https://img.shields.io/badge/no%20account-免登录-success.svg" alt="no account">
+  <img src="https://img.shields.io/badge/plain-.md-纯文本-9cf.svg" alt="plain markdown">
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Tauri-2-FFC131.svg?logo=tauri&logoColor=white" alt="tauri">
   <img src="https://img.shields.io/badge/Vue-3-42b883.svg?logo=vue.js&logoColor=white" alt="vue">
   <img src="https://img.shields.io/badge/TypeScript-5-3178C6.svg?logo=typescript&logoColor=white" alt="ts">
   <img src="https://img.shields.io/badge/Rust-stable-000000.svg?logo=rust&logoColor=white" alt="rust">
+  <img src="https://img.shields.io/badge/Milkdown-7-2E7D32.svg" alt="milkdown">
+  <img src="https://img.shields.io/badge/Vite-8-646CFF.svg?logo=vite&logoColor=white" alt="vite">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="license">
   <img src="https://img.shields.io/badge/platform-Windows-lightgrey.svg" alt="platform">
 </p>
@@ -19,21 +28,21 @@
 </p>
 
 <p align="center">
-  <a href="#-这是什么">这是什么</a> ·
-  <a href="#-三条不妥协的规矩">设计规矩</a> ·
-  <a href="#-现在做到哪了">功能进度</a> ·
-  <a href="#-快速开始">快速开始</a> ·
-  <a href="#-常见问题">常见问题</a> ·
+  <a href="#一这是什么">这是什么</a> ·
+  <a href="#二三条不妥协的规矩">设计规矩</a> ·
+  <a href="#三现在做到哪了">功能进度</a> ·
+  <a href="#六快速开始">快速开始</a> ·
+  <a href="#七常见问题">常见问题</a> ·
   <a href="https://gitee.com/itxinfei/xfmd/releases">版本发布</a>
 </p>
 
 ---
 
-## 📖 这是什么
+## 一、这是什么
 
 一个 Windows 桌面端的 Markdown 编辑器，Tauri 2 + Vue 3 + Milkdown 写的。
 
-对标版本锁死在 Typora 1.14.15。目标是把它的**用法**搬过来，不是把它的**壳**做出来。
+对标版本锁死在 Typora 1.14.15。目标是把它的用法搬过来，不是把它的壳做出来。
 
 市面上的选择其实不缺，缺的是符合下面这几条的东西：
 
@@ -42,25 +51,25 @@
 - 断网状态下功能不缩水，AI 相关能力默认关闭
 - 主题、字体、间距这些看得见的东西，改得动
 
-Typora 在这四条上前两条勉强、后两条不行。Obsidian 反过来了，能力全但库结构私有、插件权限过大。所以这个项目的定位很窄：**一个写作者自己用得下去的本地编辑器**，不做笔记平台，不做知识库，不做云端协作。
+Typora 在这四条上前两条勉强、后两条不行。Obsidian 反过来了，能力全但库结构私有、插件权限过大。所以这个项目的定位很窄：一个写作者自己用得下去的本地编辑器，不做笔记平台，不做知识库，不做云端协作。
 
 窄的代价是功能取舍很难看。取舍写在这里，不藏在 PRD 里。
 
-## ✨ 三条不妥协的规矩
+## 二、三条不妥协的规矩
 
-**1. 磁盘是唯一真相**
+### 1、磁盘是唯一真相
 
 编辑器内存里的状态再漂亮，落盘只走一个出口：事务 → 原子写入 → 撤销栈。写到一半断电，文件要么是旧版本、要么是新版本，不会出现半截内容。外部有程序改了同一个文件，编辑器不静默覆盖，先提示再决定。
 
-**2. 没有账号，没有云**
+### 2、没有账号，没有云
 
 不注册、不登录、不上传。想做跨设备同步，用 Syncthing、用 Git、用网盘，那是你的事，编辑器不掺和。这条换来的好处很实际：你写的每个字最终落在哪个路径、以什么权限存在，你完全清楚。
 
-**3. AI 是插件，不是底座**
+### 3、AI 是插件，不是底座
 
 离线优先。插件跑在隔离环境里，崩了不影响输入、不影响已保存的文件。不接任何默认开启的联网能力。
 
-## 📊 现在做到哪了
+## 三、现在做到哪了
 
 项目还在 L1 阶段（Typora 已有功能覆盖是发布硬门槛），完成度按 [`docs/Typora功能清单.md`](docs/Typora功能清单.md) 的 77 条 `T-xxx` 逐条推进，不按"大概做完了"算。
 
@@ -79,7 +88,7 @@ Typora 在这四条上前两条勉强、后两条不行。Obsidian 反过来了�
 
 规模：前端 34 个文件 4831 行，Rust 侧 2 个文件 648 行。
 
-## 🏗️ 技术架构
+## 四、技术架构
 
 ```
 src/                     前端
@@ -98,18 +107,18 @@ src-tauri/src/           本地能力：文件读写、原子落盘、窗口与�
 | 框架 | Vue 3 + TypeScript | 组件粒度细，适合面板多的界面 |
 | 构建 | Vite 8 | — |
 
-## 🛡️ 质量门禁
+## 五、质量门禁
 
-这个项目有个不太常见的地方：**开发主要由 AI 编码 Agent 执行，人只保留范围变更批准、需求口径确认和发布放行**。听起来风险很大，所以配了一整套约束：
+这个项目有个不太常见的地方：开发主要由 AI 编码 Agent 执行，人只保留范围变更批准、需求口径确认和发布放行。听起来风险很大，所以配了一整套约束：
 
 - **开发契约** —— [`docs/大模型开发契约.md`](docs/大模型开发契约.md) 定义 22 条硬约束 C-01～C-22，覆盖基线只读、禁止静默删减、唯一写盘出口、插件零权限、禁止自证
 - **九段门禁** —— `pnpm gates` 跑 doc / ui / ui-evidence / stage1 / merge / security / release / baseline 九阶段
 - **证据先于状态** —— 说"已通过"必须附门禁输出和 `docs/benchmarks/gates/last-run.json` 路径
 - **基线锁定** —— 基线文档改动必须走 CR 并重新生成 hash；改门禁脚本、改证据、改白名单是最严重的违规
 
-这套东西解决的是 AI 开发最容易失控的地方——**自己宣布自己做完了**。门禁不过，说什么都没用。
+这套东西解决的是 AI 开发最容易失控的地方——自己宣布自己做完了。门禁不过，说什么都没用。
 
-## 🚀 快速开始
+## 六、快速开始
 
 1. 准备环境：Node 20+、pnpm、Rust stable 工具链、Windows 上的 MSVC 构建工具
 2. 装依赖
@@ -130,7 +139,7 @@ pnpm tauri build
 
 开发和文档加载顺序先看 [`CLAUDE.md`](CLAUDE.md)，基线在 [`docs/`](docs/)：PRD、UI 设计规范、Typora 功能清单、稳定性与内存优化方案、大模型开发契约。
 
-## ❓ 常见问题
+## 七、常见问题
 
 **1、第一次 `pnpm tauri dev` 编译很久，还报链接错误**
 
@@ -152,7 +161,7 @@ Tauri 本身跨平台，代码层面没有 Windows 专有依赖。但主平台�
 
 对标它的功能和用法，不抄它的界面和代码。功能清单锁在 1.14.15 版本，是为了有个确定的验收基线，不是为了复刻。
 
-## 🗺️ 路线图
+## 八、路线图
 
 - **L1**（进行中）：Typora 1.14.15 已有功能 100% 覆盖，按 `T-xxx` 逐条验收
 - **L2**：插件体系，零权限沙箱
@@ -160,19 +169,20 @@ Tauri 本身跨平台，代码层面没有 Windows 专有依赖。但主平台�
 
 L1 没走完之前不插 L2/L3，这条也是硬约束（C-03）。
 
-## 🤝 参与贡献
+## 九、参与贡献
 
 欢迎提 Issue 和 PR，规则见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全策略见 [SECURITY.md](SECURITY.md)，版本变更见 [CHANGELOG.md](CHANGELOG.md)。
 
-## 📄 开源协议
+## 十、开源协议
 
 Apache-2.0，见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
 
-## 💬 交流
+## 十一、交流
 
 作者：心飞为你飞（itxinfei）
 
 <p align="center">
   <a href="https://qm.qq.com/cgi-bin/qm/qr?k=0&group_code=661543188"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-661543188-blue.svg?logo=tencentqq&logoColor=white" alt="QQ群"></a>
   <a href="mailto:747011882@qq.com"><img src="https://img.shields.io/badge/email-747011882%40qq.com-orange.svg" alt="email"></a>
+  <a href="https://gitee.com/itxinfei"><img src="https://img.shields.io/badge/Gitee-itxinfei-C71D23.svg?logo=gitee&logoColor=white" alt="gitee"></a>
 </p>

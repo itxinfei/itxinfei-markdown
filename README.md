@@ -1,5 +1,7 @@
 # xinfeimd
 
+**简体中文** · [English](README.en.md)
+
 本地优先的 Markdown 编辑器。Tauri 2 + Vue 3 + Milkdown，Windows 桌面端。
 
 对标版本锁死在 Typora 1.14.15。目标是把它的**用法**搬过来，不是把它的**壳**做出来。

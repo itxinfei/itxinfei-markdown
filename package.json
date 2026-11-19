@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "A lightweight, local-first Markdown editor built with Tauri and Milkdown",
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",

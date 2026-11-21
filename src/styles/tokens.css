@@ -104,11 +104,13 @@
   --code-hl-number: #c77b48;
   --code-hl-func: #6c8eb8;
 
-  /* 1.4 形状、层级与动效 */
-  --radius-control: 3px;
-  --radius-float: 4px;
+  /* 1.4 形状、层级与动效
+     圆角（CR-15 圆润例外 #1 / RC-02）：control 6px、float 8px、code 6px、content 0px
+     （正文块保持直角）；不引入卡片化 / 玻璃拟态。 */
+  --radius-control: 6px;
+  --radius-float: 8px;
   --radius-content: 0px;
-  --radius-code: 3px;
+  --radius-code: 6px;
   --border-w: 1px;
   --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.12);
   --shadow-none: none;

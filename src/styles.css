@@ -24,30 +24,39 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ============ 应用骨架：纵向 flex，内容为中心 ============ */
+/* ============ 应用骨架：CSS Grid 双列——侧栏贯穿全高、状态栏仅右侧（CR-16，对齐 Typora 真实布局） ============ */
+/* 侧栏宽度由 useSidebar 的内联 width 驱动（折叠时为 0），故第一列用 auto 由侧栏实际宽度撑开；
+   第二列 1fr 为编辑区。行：1fr 编辑区 + 状态栏高度。浮层以 .app 为定位基准。 */
 .app {
   height: 100%;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1fr var(--ui-statusbar-h);
+  position: relative;
   background: var(--bg-app);
 }
 
-/* 工作区：横向 flex，左侧 Sidebar + 右侧编辑区 */
-.workspace {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: row;
-  /* 浮层（查找替换条）以工作区为定位基准，不遮挡原生菜单与状态栏 */
-  position: relative;
+/* 侧栏贯穿编辑区 + 状态栏两行，不再被状态栏截断（CR-16）。
+   宽度仍由组件内联 style 控制，折叠时 width:0 由 grid 第一列 auto 吸收。 */
+.sidebar {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  min-width: 0;
 }
 
-/* 编辑区占据剩余空间，自身滚动 */
+/* 编辑区占据右侧主列，自身滚动 */
 .editor-wrap {
-  flex: 1;
+  grid-column: 2;
+  grid-row: 1;
   min-width: 0;
   overflow: auto;
   background: var(--bg-app);
+}
+
+/* 状态栏仅属右侧编辑区底部，不跨到侧栏之下（CR-16 / UI-L01） */
+.status-bar {
+  grid-column: 2;
+  grid-row: 2;
 }
 
 /* 拖拽侧边栏宽度时：全局统一光标并禁止选中文字 */

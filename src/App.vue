@@ -398,35 +398,33 @@ const zoomStyle = computed(() => String(zoom.value));
 
 <template>
   <main class="app" :class="{ 'is-focus': focus, 'is-typewriter': typewriter }">
-    <div class="workspace">
-      <Sidebar :get-editor-view="getEditorView" @open-file="onOpenFile" />
-      <div
-        ref="editorWrapRef"
-        class="editor-wrap"
-        :class="{ 'is-source': source }"
-        :style="{ zoom: zoomStyle }"
-      >
-        <MilkdownEditor
-          ref="editorRef"
-          :model-value="currentDoc"
-          @update:model-value="onContentChange"
-        />
-        <textarea
-          v-if="source"
-          class="source-editor"
-          :value="sourceText"
-          spellcheck="false"
-          @input="onSourceInputEvent"
-        ></textarea>
-      </div>
-
-      <FindReplaceBar
-        :model="findReplace"
-        :source-mode="source"
-        @close="findReplace.close()"
+    <Sidebar :get-editor-view="getEditorView" @open-file="onOpenFile" />
+    <div
+      ref="editorWrapRef"
+      class="editor-wrap"
+      :class="{ 'is-source': source }"
+      :style="{ zoom: zoomStyle }"
+    >
+      <MilkdownEditor
+        ref="editorRef"
+        :model-value="currentDoc"
+        @update:model-value="onContentChange"
       />
-      <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
+      <textarea
+        v-if="source"
+        class="source-editor"
+        :value="sourceText"
+        spellcheck="false"
+        @input="onSourceInputEvent"
+      ></textarea>
     </div>
+
+    <FindReplaceBar
+      :model="findReplace"
+      :source-mode="source"
+      @close="findReplace.close()"
+    />
+    <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
     <StatusBar
       :word-count="wordCount"
       :file-name="fileName"

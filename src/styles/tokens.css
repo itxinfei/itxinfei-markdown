@@ -12,18 +12,19 @@
 :root {
   color-scheme: light;
 
-  /* 1.1 布局与尺寸（[已校准 0.9.98]：github.css / base-control.css 实测；[目标]：无实测来源） */
-  --ui-root-font: 16px;            /* [已校准 0.9.98] html{font-size:16px} */
-  --ui-titlebar-h: 20px;           /* [已校准 0.9.98] --mac-title-bar-height:20px */
+  /* 1.1 布局与尺寸（[已校准 0.9.48]：CSS 原文，见 typora-0.9.48-css-truth.md；[目标]：无实测来源）
+     CR-19：纠正 CR-18 基于 file:// CDP 度量的偏差（注入主题+隐藏节点干扰）。 */
+  --ui-root-font: 16px;            /* [已校准 0.9.48] html{font-size:1rem}=16px */
+  --ui-titlebar-h: 24px;           /* [已校准 0.9.48] window.css #top-titlebar{height:24px;top:4px} */
   --ui-menubar-h: 28px;            /* [目标] */
-  --ui-statusbar-h: 50px;          /* [已校准 0.9.48] base-control.css #footer{height:50px} */
+  --ui-statusbar-h: 30px;          /* [已校准 0.9.48] window.css footer{height:30px;display:none}；CR-19 由错误 50px 纠正 */
   --ui-tabbar-h: 32px;             /* [目标] */
-  --ui-sidebar-w: 270px;           /* [已校准 0.9.98] --sidebar-width:270px */
+  --ui-sidebar-w: 270px;           /* [已校准 0.9.48] 宽屏 270/窄屏 240（窗口级 --sidebar-width） */
   --ui-sidebar-collapsed-w: 0px;   /* [目标] */
-  --ui-content-max-w: 860px;       /* [已校准 0.9.98] #write{max-width:860px} */
-  --ui-content-gutter: 30px;       /* [已校准 0.9.98] #write{padding:30px} */
-  --ui-content-pad-top: 20px;      /* [已校准 0.9.48] github.css #write{padding-top:20px}；file:// CDP 实测 typora-0.9.48-layout.json */
-  --ui-content-pad-bottom: 100px;  /* [已校准 0.9.48] github.css #write{padding-bottom:100px}；file:// CDP 实测 typora-0.9.48-layout.json */
+  --ui-content-max-w: 860px;       /* [已校准 0.9.48] github.css #write{max-width:860px} */
+  --ui-content-gutter: 30px;       /* [已校准 0.9.48] #write{padding:20px 30px} 左右 30px */
+  --ui-content-pad-top: 20px;      /* [已校准 0.9.48] github.css #write{padding:20px 30px} 上 20px */
+  --ui-content-pad-bottom: 70px;   /* [已校准 0.9.48] base.css #write{padding-bottom:70px}；CR-19 由错误 100px 纠正 */
   --ui-sidebar-row-h: 22px;        /* [已校准 0.9.98] .file-node-icon{line-height:22px} */
   --ui-control-h: 28px;            /* [目标] */
   --ui-menu-row-h: 28px;           /* [目标] */

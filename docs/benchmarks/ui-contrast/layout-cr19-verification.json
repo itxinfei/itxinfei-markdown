@@ -1,0 +1,264 @@
+{
+  "meta": {
+    "cr": "CR-19",
+    "source": "app CDP headless",
+    "capturedAt": "2026-11-21T15:02:19.259Z"
+  },
+  "before": {
+    "viewport": {
+      "w": 1256,
+      "h": 708
+    },
+    "app": {
+      "x": 0,
+      "y": 0,
+      "w": 1256,
+      "h": 708,
+      "left": 0,
+      "right": 1256,
+      "top": 0,
+      "bottom": 708,
+      "opacity": "1",
+      "display": "grid",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "titlebar": {
+      "x": 270,
+      "y": 0,
+      "w": 986,
+      "h": 24,
+      "left": 270,
+      "right": 1256,
+      "top": 0,
+      "bottom": 24,
+      "opacity": "1",
+      "display": "flex",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 270,
+      "h": 708,
+      "left": 0,
+      "right": 270,
+      "top": 0,
+      "bottom": 708,
+      "opacity": "1",
+      "display": "block",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "editor": {
+      "x": 270,
+      "y": 24,
+      "w": 986,
+      "h": 654,
+      "left": 270,
+      "right": 1256,
+      "top": 24,
+      "bottom": 678,
+      "opacity": "1",
+      "display": "block",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "milkdown": {
+      "x": 328,
+      "y": 24,
+      "w": 860,
+      "h": 736,
+      "left": 328,
+      "right": 1188,
+      "top": 24,
+      "bottom": 760,
+      "opacity": "1",
+      "display": "block",
+      "padTop": "20px",
+      "padBottom": "70px",
+      "maxWidth": "860px"
+    },
+    "statusbar": {
+      "x": 270,
+      "y": 678,
+      "w": 986,
+      "h": 30,
+      "left": 270,
+      "right": 1256,
+      "top": 678,
+      "bottom": 708,
+      "opacity": "0",
+      "display": "flex",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "appClass": "app",
+    "statusTools": 4
+  },
+  "afterHover": {
+    "viewport": {
+      "w": 1256,
+      "h": 708
+    },
+    "app": {
+      "x": 0,
+      "y": 0,
+      "w": 1256,
+      "h": 708,
+      "left": 0,
+      "right": 1256,
+      "top": 0,
+      "bottom": 708,
+      "opacity": "1",
+      "display": "grid",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "titlebar": {
+      "x": 270,
+      "y": 0,
+      "w": 986,
+      "h": 24,
+      "left": 270,
+      "right": 1256,
+      "top": 0,
+      "bottom": 24,
+      "opacity": "1",
+      "display": "flex",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 270,
+      "h": 708,
+      "left": 0,
+      "right": 270,
+      "top": 0,
+      "bottom": 708,
+      "opacity": "1",
+      "display": "block",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "editor": {
+      "x": 270,
+      "y": 24,
+      "w": 986,
+      "h": 654,
+      "left": 270,
+      "right": 1256,
+      "top": 24,
+      "bottom": 678,
+      "opacity": "1",
+      "display": "block",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "milkdown": {
+      "x": 328,
+      "y": 24,
+      "w": 860,
+      "h": 736,
+      "left": 328,
+      "right": 1188,
+      "top": 24,
+      "bottom": 760,
+      "opacity": "1",
+      "display": "block",
+      "padTop": "20px",
+      "padBottom": "70px",
+      "maxWidth": "860px"
+    },
+    "statusbar": {
+      "x": 270,
+      "y": 678,
+      "w": 986,
+      "h": 30,
+      "left": 270,
+      "right": 1256,
+      "top": 678,
+      "bottom": 708,
+      "opacity": "1",
+      "display": "flex",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "appClass": "app status-hover",
+    "statusTools": 4
+  },
+  "checks": [
+    {
+      "name": "标题栏存在且高24px",
+      "ok": true,
+      "detail": "h=24"
+    },
+    {
+      "name": "标题栏在编辑区列(y≈0)",
+      "ok": true,
+      "detail": "y=0 left=270"
+    },
+    {
+      "name": "底栏高30px",
+      "ok": true,
+      "detail": "h=30"
+    },
+    {
+      "name": "底栏默认隐藏(opacity 0)",
+      "ok": true,
+      "detail": "opacity=0"
+    },
+    {
+      "name": "底栏仅右侧(左边界=侧栏右缘)",
+      "ok": true,
+      "detail": "statusbar.left=270 sidebar.right=270"
+    },
+    {
+      "name": "hover后底栏浮现(opacity 1)",
+      "ok": true,
+      "detail": "opacity=1"
+    },
+    {
+      "name": "内容区下留白70px",
+      "ok": true,
+      "detail": "padBottom=70px"
+    },
+    {
+      "name": "内容区上留白20px",
+      "ok": true,
+      "detail": "padTop=20px"
+    },
+    {
+      "name": "内容最大宽860px",
+      "ok": true,
+      "detail": "maxWidth=860px"
+    },
+    {
+      "name": "侧栏贯穿全高",
+      "ok": true,
+      "detail": "sidebar.h=708 app.h=708"
+    },
+    {
+      "name": "底栏4个工具图标",
+      "ok": true,
+      "detail": "count=4"
+    }
+  ],
+  "summary": {
+    "pass": 11,
+    "total": 11
+  }
+}

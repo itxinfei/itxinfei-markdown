@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import MilkdownEditor from "./components/MilkdownEditor.vue";
+import TitleBar from "./components/TitleBar.vue";
 import StatusBar from "./components/StatusBar.vue";
 import Sidebar from "./components/Sidebar.vue";
 import FindReplaceBar from "./components/FindReplaceBar.vue";
@@ -60,6 +61,19 @@ const currentDoc = ref<string>(initial);
 const view = useViewMode();
 const { source, focus, typewriter, fullscreen, zoom } = view;
 const { visible: sidebarVisible } = useSidebar();
+
+/* CR-19：底栏默认隐藏，鼠标进入窗口底部 30px 区域时浮现（对齐 Typora footer）。
+   用 mousemove 监听 clientY，避免与 grid 定位的 hotzone 争抢事件。 */
+const statusHover = ref(false);
+function onPointerMove(e: MouseEvent): void {
+  const el = e.currentTarget as HTMLElement | null;
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  statusHover.value = rect.bottom - e.clientY <= 30;
+}
+function onPointerLeave(): void {
+  statusHover.value = false;
+}
 const sourceText = ref(initial);
 
 /* 文档管理统一出口：源码模式下取 textarea 内容，否则取编辑器 Markdown。
@@ -399,7 +413,18 @@ const zoomStyle = computed(() => String(zoom.value));
 </script>
 
 <template>
-  <main class="app" :class="{ 'is-focus': focus, 'is-typewriter': typewriter }">
+  <main
+    class="app"
+    :class="{ 'is-focus': focus, 'is-typewriter': typewriter, 'status-hover': statusHover }"
+    @mousemove="onPointerMove"
+    @mouseleave="onPointerLeave"
+  >
+    <TitleBar
+      :file-name="fileName"
+      :dirty="dirty"
+      :fullscreen="fullscreen"
+      @menu="dispatchMenu"
+    />
     <Sidebar :get-editor-view="getEditorView" @open-file="onOpenFile" />
     <div
       ref="editorWrapRef"
@@ -427,6 +452,7 @@ const zoomStyle = computed(() => String(zoom.value));
       @close="findReplace.close()"
     />
     <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
+    <div class="status-hotzone" aria-hidden="true"></div>
     <StatusBar
       :word-count="wordCount"
       :file-name="fileName"

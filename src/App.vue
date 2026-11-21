@@ -11,6 +11,7 @@ import {
   bindSidebarMenu,
   toggleSidebar,
   setSidebarView,
+  useSidebar,
 } from "./composables/useSidebar";
 import { useDocument } from "./composables/useDocument";
 import { useEditorCommands } from "./composables/useEditorCommands";
@@ -58,6 +59,7 @@ const currentDoc = ref<string>(initial);
    上述条目尚未采集真实窗口证据，保持未打勾状态。 */
 const view = useViewMode();
 const { source, focus, typewriter, fullscreen, zoom } = view;
+const { visible: sidebarVisible } = useSidebar();
 const sourceText = ref(initial);
 
 /* 文档管理统一出口：源码模式下取 textarea 内容，否则取编辑器 Markdown。
@@ -433,6 +435,10 @@ const zoomStyle = computed(() => String(zoom.value));
       :zoom="zoom"
       :source-mode="source"
       :fullscreen="fullscreen"
+      :sidebar-visible="sidebarVisible"
+      :focus="focus"
+      :typewriter="typewriter"
+      @command="dispatchMenu"
     />
   </main>
 </template>

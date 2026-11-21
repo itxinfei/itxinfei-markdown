@@ -23,7 +23,9 @@ const MAX_WIDTH = 400;
 const DEFAULT_WIDTH = 270;
 
 function loadVisible(): boolean {
-  return localStorage.getItem(VISIBLE_KEY) === "1";
+  /* CR-18：产品决策为「侧栏常驻」（对齐用户既有定制，不采用 Typora 的默认隐藏）。
+     仅在用户显式关闭过（存 "0"）时才折叠；无记录或 "1" 均默认展开。 */
+  return localStorage.getItem(VISIBLE_KEY) !== "0";
 }
 function loadView(): SidebarView {
   return localStorage.getItem(VIEW_KEY) === "files" ? "files" : "outline";

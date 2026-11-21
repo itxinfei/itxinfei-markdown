@@ -1,7 +1,7 @@
 {
   "schema": "xinfeimd.gate-run/1",
   "stage": "doc",
-  "produced_at": "2026-11-21T14:32:45.844Z",
+  "produced_at": "2026-11-21T14:53:07.056Z",
   "producer": "agent",
   "exit_code": 0,
   "summary": {
@@ -62,7 +62,7 @@
   },
   "wording": {
     "hits": [],
-    "exempted": 42,
+    "exempted": 43,
     "requirement_rows_checked": 62
   },
   "ui_tokens": {
@@ -100,7 +100,7 @@
       "id": "G-04",
       "name": "表述合规（禁用词 / 四态标记）",
       "status": "PASS",
-      "detail": "禁用词命中 0（已豁免词表定义行 42 行），四态标记无误用",
+      "detail": "禁用词命中 0（已豁免词表定义行 43 行），四态标记无误用",
       "evidence": "docs/benchmarks/gates/last-run.json",
       "gate": "G-04"
     },

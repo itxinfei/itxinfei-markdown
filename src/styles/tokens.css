@@ -16,14 +16,14 @@
   --ui-root-font: 16px;            /* [已校准 0.9.98] html{font-size:16px} */
   --ui-titlebar-h: 20px;           /* [已校准 0.9.98] --mac-title-bar-height:20px */
   --ui-menubar-h: 28px;            /* [目标] */
-  --ui-statusbar-h: 26px;          /* [目标] */
+  --ui-statusbar-h: 50px;          /* [已校准 0.9.48] base-control.css #footer{height:50px} */
   --ui-tabbar-h: 32px;             /* [目标] */
   --ui-sidebar-w: 270px;           /* [已校准 0.9.98] --sidebar-width:270px */
   --ui-sidebar-collapsed-w: 0px;   /* [目标] */
   --ui-content-max-w: 860px;       /* [已校准 0.9.98] #write{max-width:860px} */
   --ui-content-gutter: 30px;       /* [已校准 0.9.98] #write{padding:30px} */
-  --ui-content-pad-top: 30px;      /* [已校准 0.9.98] 同上 */
-  --ui-content-pad-bottom: 70px;   /* [已校准 0.9.98] #write{padding-bottom:70px} */
+  --ui-content-pad-top: 20px;      /* [已校准 0.9.48] github.css #write{padding-top:20px}；file:// CDP 实测 typora-0.9.48-layout.json */
+  --ui-content-pad-bottom: 100px;  /* [已校准 0.9.48] github.css #write{padding-bottom:100px}；file:// CDP 实测 typora-0.9.48-layout.json */
   --ui-sidebar-row-h: 22px;        /* [已校准 0.9.98] .file-node-icon{line-height:22px} */
   --ui-control-h: 28px;            /* [目标] */
   --ui-menu-row-h: 28px;           /* [目标] */

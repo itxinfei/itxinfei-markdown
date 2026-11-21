@@ -1,0 +1,88 @@
+{
+  "meta": {
+    "source": "current app after layout fix",
+    "capturedAt": "2026-11-21T14:50:28.507Z"
+  },
+  "geometry": {
+    "viewport": {
+      "w": 1256,
+      "h": 708
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 1,
+      "h": 708,
+      "left": 0,
+      "top": 0,
+      "bottom": 708,
+      "padding": "0px",
+      "maxWidth": "none",
+      "fontSize": "16px",
+      "borderRadius": "0px"
+    },
+    "host": {
+      "x": 194,
+      "y": 0,
+      "w": 860,
+      "h": 766,
+      "left": 194,
+      "top": 0,
+      "bottom": 766,
+      "padding": "20px 30px 100px",
+      "maxWidth": "860px",
+      "fontSize": "16px",
+      "borderRadius": "0px"
+    },
+    "statusBar": {
+      "x": 1,
+      "y": 658,
+      "w": 1255,
+      "h": 50,
+      "left": 1,
+      "top": 658,
+      "bottom": 708,
+      "padding": "0px 12px",
+      "maxWidth": "none",
+      "fontSize": "12px",
+      "borderRadius": "0px"
+    },
+    "tools": {
+      "x": 13,
+      "y": 671,
+      "w": 110,
+      "h": 26,
+      "left": 13,
+      "top": 671,
+      "bottom": 697,
+      "padding": "0px",
+      "maxWidth": "none",
+      "fontSize": "12px",
+      "borderRadius": "0px"
+    },
+    "toolCount": 4
+  },
+  "truth": {
+    "statusBarH": 50,
+    "contentPadTop": "20px",
+    "contentPadBottom": "100px",
+    "contentMaxW": "860px",
+    "toolCount": 4
+  },
+  "checks": {
+    "statusBar50": true,
+    "padTop20": true,
+    "padBottom100": true,
+    "maxW860": true,
+    "fourTools": true,
+    "sourceToggle": true,
+    "typewriterToggle": true
+  },
+  "clickStates": {
+    "before": false,
+    "after": true,
+    "restored": false,
+    "twBefore": false,
+    "twAfter": true
+  }
+}

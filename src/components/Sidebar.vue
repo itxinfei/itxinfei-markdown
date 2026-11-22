@@ -145,7 +145,9 @@ function onResizeEnd(): void {
   height: 100%;
   overflow: hidden;
   background: var(--bg-chrome);
-  /* CR-21：去掉 1px 硬边框，改用与编辑区底色的自然分界；拖拽时由 resizer 提供反馈 */
+  /* CR-28：右缘柔和分界阴影替代硬切，侧栏与编辑区的分区过渡更平缓 */
+  box-shadow: var(--shadow-divider-right);
+  z-index: var(--z-sidebar);
   transition: width var(--dur-panel) ease;
 }
 .sidebar.is-resizing {
@@ -181,7 +183,7 @@ function onResizeEnd(): void {
   min-width: 0;
   gap: 2px;
   padding: 2px;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-panel);
   background: rgba(128, 128, 128, 0.08);
 }
 .seg-tab {
@@ -190,7 +192,7 @@ function onResizeEnd(): void {
   height: calc(var(--ui-control-h) - 4px);
   padding: 0 8px;
   border: none;
-  border-radius: calc(var(--radius-control) - 1px);
+  border-radius: calc(var(--radius-panel) - 2px);
   background: transparent;
   color: var(--fg-secondary);
   font-family: var(--font-ui);
@@ -206,7 +208,7 @@ function onResizeEnd(): void {
 .seg-tab.active {
   color: var(--fg-selected);
   background: var(--bg-menu);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-panel);
   font-weight: var(--fw-semibold);
 }
 .seg-border {
@@ -259,7 +261,8 @@ function onResizeEnd(): void {
   gap: var(--sp-actions-gap);
   height: calc(var(--ui-control-h) + 8px);
   padding: var(--sp-actions-pad-x);
-  border-top: var(--border-w) solid var(--divider-soft);
+  /* CR-28：柔和上分界替代 1px 硬线 */
+  box-shadow: var(--shadow-divider-top);
 }
 
 .footer-entry {

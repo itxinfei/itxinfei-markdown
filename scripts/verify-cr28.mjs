@@ -1,0 +1,125 @@
+/* CR-28 分区柔和化验证（真实 Tauri 桌面窗口 WebView2 + CDP，非浏览器代理）
+ * 前置：以 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222 启动 pnpm tauri dev
+ * 覆盖：分区边界以柔和阴影替代 1px 硬线、选中行圆角与抬升、正文排版度量未被改动、
+ *       原生菜单 DOM 工具区仍为 0。输出 ui-cr28-verification.json + 截图 ui-cr28.png。
+ */
+import { writeFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const PORT = Number(process.env.TAURI_CDP_PORT || 9222);
+const OUT = join(dirname(fileURLToPath(import.meta.url)), "../docs/benchmarks/ui-contrast/ui-cr28-verification.json");
+const SHOT = join(dirname(OUT), "ui-cr28.png");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let targets;
+for (let i = 0; i < 60; i += 1) {
+  await sleep(300);
+  try {
+    targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
+    if (targets?.length) break;
+  } catch {}
+}
+if (!targets?.length) { console.error(`未找到桌面窗口 CDP ${PORT}`); process.exit(3); }
+const page = targets.find((t) => t.type === "page" && /^(http|tauri|file)/.test(t.url || "")) || targets.find((t) => t.type === "page");
+console.log(`连上真实桌面窗口: ${page.title} | ${page.url}`);
+
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r, to) => { ws.onopen = r; setTimeout(() => to(new Error("CDP 连接超时")), 10000); });
+let seq = 0;
+const pending = new Map();
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+};
+const send = (method, params = {}) => {
+  const id = ++seq;
+  return new Promise((res, rej) => {
+    pending.set(id, (m) => (m.error ? rej(new Error(m.error.message)) : res(m.result)));
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+};
+const ev = async (exp) => {
+  const r = await send("Runtime.evaluate", { expression: exp, returnByValue: true, awaitPromise: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.text + " :: " + JSON.stringify(r.result));
+  return r.result?.value;
+};
+await send("Page.enable");
+await send("Runtime.enable");
+for (let i = 0; i < 60; i += 1) { await sleep(250); if ((await ev("document.readyState")) === "complete") break; }
+await sleep(2000);
+
+const checks = [];
+const ck = (name, ok, detail) => { checks.push({ name, ok: !!ok, detail }); console.log(`${ok ? "PASS" : "FAIL"}  ${name} :: ${detail}`); };
+
+const cs = (sel, prop) => ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});return e?getComputedStyle(e).getPropertyValue(${JSON.stringify(prop)}):null})()`);
+
+// 1. 分区边界：标题栏/底栏/侧栏底栏不再有硬 1px border，改用柔和阴影
+const titleBorderBottom = await cs(".title-bar", "border-bottom-width");
+const titleShadow = await cs(".title-bar", "box-shadow");
+ck("标题栏下边界无硬线", titleBorderBottom === "0px", `border-bottom-width=${titleBorderBottom}`);
+ck("标题栏下边界柔和阴影生效", !!titleShadow && titleShadow !== "none", `box-shadow=${titleShadow}`);
+
+const statusBorderTop = await cs(".status-bar", "border-top-width");
+const statusShadow = await cs(".status-bar", "box-shadow");
+ck("底栏上边界无硬线", statusBorderTop === "0px", `border-top-width=${statusBorderTop}`);
+ck("底栏上边界柔和阴影生效", !!statusShadow && statusShadow !== "none", `box-shadow=${statusShadow}`);
+
+const footBorderTop = await cs(".sidebar-footer", "border-top-width");
+ck("侧栏底栏上边界无硬线", footBorderTop === "0px", `border-top-width=${footBorderTop}`);
+
+// 2. 侧栏右缘柔和分界
+const sidebarShadow = await cs(".sidebar", "box-shadow");
+ck("侧栏右缘柔和分界生效", !!sidebarShadow && sidebarShadow !== "none", `box-shadow=${sidebarShadow}`);
+
+// 3. Tab 药丸容器与选中项圆角放大到 --radius-panel (10px)
+const tabRadius = await cs(".sidebar-tabs", "border-radius");
+ck("标签容器圆角=10px", tabRadius === "10px", `border-radius=${tabRadius}`);
+
+// 4. 选中行无 accent 硬竖条（inset），改用柔和抬升阴影；确保有可选行
+const hasOutline = await ev(`!!document.querySelector('.outline-item, .file-list-item, .tree-row')`);
+ck("存在可选中行用于校验", hasOutline, `hasRow=${hasOutline}`);
+if (hasOutline) {
+  const sel = await ev(`(()=>{const e=document.querySelector('.outline-item.active,.file-list-item.active,.tree-row.selected')||document.querySelector('.outline-item,.file-list-item,.tree-row');return e?e.className:null})()`);
+  const activeShadow = await ev(`(()=>{const e=document.querySelector('.outline-item.active,.file-list-item.active,.tree-row.selected');if(!e)return 'NO_ACTIVE';return getComputedStyle(e).boxShadow})()`);
+  ck("选中行未使用 accent 硬竖条", !String(activeShadow).includes("inset"), `shadow=${activeShadow} (sel=${sel})`);
+}
+
+// 5. 正文排版度量未被本轮改动（--radius-content=0、标题栏 24px、侧栏 270px）
+const contentRadius = await ev(`getComputedStyle(document.documentElement).getPropertyValue('--radius-content').trim()`);
+ck("正文块圆角仍为 0（Typora 直角不变）", contentRadius === "0px", `--radius-content=${contentRadius}`);
+const titleH = await cs(".title-bar", "height");
+ck("标题栏高度仍为 24px", titleH === "24px", `height=${titleH}`);
+// 侧栏宽度为用户可拖拽的持久化状态（默认 270，宽/窄屏自适应 240），本轮未改，
+// 只校验 DOM 宽度与 localStorage 持久化值一致（不被本轮样式改动破坏）。
+const sidebarW = await cs(".sidebar", "width");
+const savedW = await ev(`localStorage.getItem('xinfeimd-sidebar-width')`);
+const expectW = savedW ? Number(savedW) : 270;
+ck("侧栏宽度未被本轮改动（与持久化值一致）", Math.abs(parseFloat(sidebarW) - expectW) <= 1,
+  `width=${sidebarW} persisted=${savedW} expected=${expectW}`);
+
+// 6. 原生菜单：DOM 顶部工具区元素数=0（未引入 DOM 菜单）
+const domMenu = await ev(`document.querySelectorAll('.menu-bar,.menu-group-btn,.menu-popup,[data-menu-id]').length`);
+ck("DOM 顶部工具区元素数=0（原生菜单不变）", domMenu === 0, `domMenuCount=${domMenu}`);
+
+// 7. Tauri 桌面身份
+const hasTauri = await ev(`'__TAURI_INTERNALS__' in window`);
+ck("运行于真实 Tauri 桌面窗口", hasTauri, `hasTauri=${hasTauri}`);
+
+// 截图
+const shot = await send("Page.captureScreenshot", { format: "png" });
+if (shot?.data) { writeFileSync(SHOT, Buffer.from(shot.data, "base64")); console.log(`截图: ${SHOT}`); }
+
+const passed = checks.filter((c) => c.ok).length;
+const result = {
+  cr: "CR-28",
+  meta: { source: "tauri-desktop-webview2-cdp", port: PORT, title: page.title, url: page.url, capturedAt: new Date().toISOString() },
+  total: checks.length,
+  passed,
+  checks,
+  screenshot: SHOT,
+};
+writeFileSync(OUT, JSON.stringify(result, null, 2));
+console.log(`\n=== CR-28 真实桌面窗口验证 ${passed}/${checks.length} PASS ===`);
+ws.close();
+process.exit(passed === checks.length ? 0 : 1);

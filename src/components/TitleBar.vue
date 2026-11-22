@@ -65,7 +65,8 @@ async function winAction(action: "minimize" | "maximize" | "close"): Promise<voi
   font-size: 12px;
   user-select: none;
   -webkit-user-select: none;
-  border-bottom: 1px solid var(--border);
+  /* CR-28：以柔和分界阴影替代 1px 硬线，标题栏与编辑区的过渡更平缓 */
+  box-shadow: var(--shadow-divider-bottom);
   overflow: hidden;
 }
 

@@ -1,0 +1,85 @@
+{
+  "cr": "CR-28",
+  "meta": {
+    "source": "tauri-desktop-webview2-cdp",
+    "port": 9222,
+    "title": "xinfeimd",
+    "url": "http://localhost:1420/",
+    "capturedAt": "2026-11-22T15:13:27.165Z"
+  },
+  "total": 14,
+  "passed": 14,
+  "checks": [
+    {
+      "name": "标题栏下边界无硬线",
+      "ok": true,
+      "detail": "border-bottom-width=0px"
+    },
+    {
+      "name": "标题栏下边界柔和阴影生效",
+      "ok": true,
+      "detail": "box-shadow=rgba(0, 0, 0, 0.06) 0px 1px 5px 0px"
+    },
+    {
+      "name": "底栏上边界无硬线",
+      "ok": true,
+      "detail": "border-top-width=0px"
+    },
+    {
+      "name": "底栏上边界柔和阴影生效",
+      "ok": true,
+      "detail": "box-shadow=rgba(0, 0, 0, 0.06) 0px -1px 5px 0px"
+    },
+    {
+      "name": "侧栏底栏上边界无硬线",
+      "ok": true,
+      "detail": "border-top-width=0px"
+    },
+    {
+      "name": "侧栏右缘柔和分界生效",
+      "ok": true,
+      "detail": "box-shadow=rgba(0, 0, 0, 0.05) 2px 0px 6px 0px"
+    },
+    {
+      "name": "标签容器圆角=10px",
+      "ok": true,
+      "detail": "border-radius=10px"
+    },
+    {
+      "name": "存在可选中行用于校验",
+      "ok": true,
+      "detail": "hasRow=true"
+    },
+    {
+      "name": "选中行未使用 accent 硬竖条",
+      "ok": true,
+      "detail": "shadow=rgba(0, 0, 0, 0.08) 0px 1px 3px 0px (sel=outline-item active)"
+    },
+    {
+      "name": "正文块圆角仍为 0（Typora 直角不变）",
+      "ok": true,
+      "detail": "--radius-content=0px"
+    },
+    {
+      "name": "标题栏高度仍为 24px",
+      "ok": true,
+      "detail": "height=24px"
+    },
+    {
+      "name": "侧栏宽度未被本轮改动（与持久化值一致）",
+      "ok": true,
+      "detail": "width=240px persisted=240 expected=240"
+    },
+    {
+      "name": "DOM 顶部工具区元素数=0（原生菜单不变）",
+      "ok": true,
+      "detail": "domMenuCount=0"
+    },
+    {
+      "name": "运行于真实 Tauri 桌面窗口",
+      "ok": true,
+      "detail": "hasTauri=true"
+    }
+  ],
+  "screenshot": "E:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr28.png"
+}

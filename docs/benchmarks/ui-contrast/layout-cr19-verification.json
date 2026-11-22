@@ -2,7 +2,7 @@
   "meta": {
     "cr": "CR-20（基于 CR-19 脚本，纠正下留白断言为 100px）",
     "source": "app CDP headless",
-    "capturedAt": "2026-11-22T14:25:29.066Z"
+    "capturedAt": "2026-11-22T15:09:56.690Z"
   },
   "before": {
     "viewport": {

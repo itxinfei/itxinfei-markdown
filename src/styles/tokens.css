@@ -115,14 +115,21 @@
 
   /* 1.4 形状、层级与动效
      圆角（CR-15 圆润例外 #1 / RC-02）：control 6px、float 8px、code 6px、content 0px
-     （正文块保持直角）；不引入卡片化 / 玻璃拟态。 */
+     （正文块保持直角）；不引入卡片化 / 玻璃拟态。
+     CR-28 分区柔和化：仅作用于 chrome 分区边界与选中态，正文排版（content/code/control
+     用于行内 code）数值不变；以柔和阴影替代 1px 硬分隔线。 */
   --radius-control: 6px;
   --radius-float: 8px;
   --radius-content: 0px;
   --radius-code: 6px;
+  --radius-panel: 10px;                              /* [目标] chrome 选中行/药丸容器圆角（CR-28） */
   --border-w: 1px;
   --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.12);
   --shadow-none: none;
+  --shadow-divider-bottom: 0 1px 5px rgba(0, 0, 0, 0.06);  /* [目标] 标题栏下边界柔和分界（CR-28） */
+  --shadow-divider-top: 0 -1px 5px rgba(0, 0, 0, 0.06);    /* [目标] 底栏/侧栏底栏上边界柔和分界（CR-28） */
+  --shadow-divider-right: 2px 0 6px rgba(0, 0, 0, 0.05);   /* [目标] 侧栏右缘柔和分界（CR-28） */
+  --shadow-panel: 0 1px 3px rgba(0, 0, 0, 0.08);           /* [目标] 选中行抬升（CR-28） */
   --dur-hover: 120ms;
   --dur-active: 80ms;
   --dur-panel: 150ms;
@@ -171,4 +178,8 @@
   --code-hl-func: #8fb3d9;          /* [目标] */
 
   --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.4);  /* [目标] */
+  --shadow-divider-bottom: 0 1px 5px rgba(0, 0, 0, 0.34);  /* [目标] 深色主题分区分界（CR-28） */
+  --shadow-divider-top: 0 -1px 5px rgba(0, 0, 0, 0.34);    /* [目标] */
+  --shadow-divider-right: 2px 0 6px rgba(0, 0, 0, 0.30);   /* [目标] */
+  --shadow-panel: 0 1px 3px rgba(0, 0, 0, 0.42);           /* [目标] */
 }

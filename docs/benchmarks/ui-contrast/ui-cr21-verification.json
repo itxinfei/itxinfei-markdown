@@ -2,7 +2,7 @@
   "meta": {
     "cr": "CR-21",
     "source": "app CDP headless",
-    "capturedAt": "2026-11-22T14:25:22.191Z"
+    "capturedAt": "2026-11-22T15:09:50.504Z"
   },
   "passed": 10,
   "total": 10,
@@ -30,7 +30,7 @@
     {
       "name": "侧栏 tab 为圆角药丸",
       "ok": true,
-      "detail": "tabRadius=5px"
+      "detail": "tabRadius=8px"
     },
     {
       "name": "旧的4px硬下划线已隐藏",

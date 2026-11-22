@@ -108,8 +108,9 @@ const emit = defineEmits<{
   line-height: var(--lh-sidebar);
   color: var(--fg-secondary);
   cursor: pointer;
-  border-radius: var(--radius-control);
-  transition: background-color var(--dur-hover), color var(--dur-hover);
+  border-radius: var(--radius-panel);
+  transition: background-color var(--dur-hover), color var(--dur-hover),
+    box-shadow var(--dur-hover);
 }
 .tree-row:hover {
   background: var(--bg-sidebar-hover);
@@ -119,7 +120,8 @@ const emit = defineEmits<{
   background: var(--bg-selected);
   color: var(--fg-selected);
   font-weight: var(--fw-semibold);
-  box-shadow: inset 2px 0 0 var(--accent);
+  /* CR-28：柔和抬升替代 accent 硬竖条 */
+  box-shadow: var(--shadow-panel);
 }
 .tree-row:focus-visible {
   outline: var(--focus-ring);

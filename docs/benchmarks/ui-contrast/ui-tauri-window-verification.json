@@ -4,7 +4,7 @@
     "source": "Tauri 2 desktop window (WebView2) + CDP",
     "note": "直连真实桌面窗口的 WebView2 调试端口，未启动 Edge/Chrome 代理；按键由 CDP Input 注入到桌面窗口 WebView。",
     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36 Edg/157.",
-    "capturedAt": "2026-11-22T14:25:17.744Z"
+    "capturedAt": "2026-11-22T15:09:26.013Z"
   },
   "passed": 18,
   "total": 18,
@@ -27,7 +27,7 @@
     {
       "name": "编辑器 view 实例可用",
       "ok": true,
-      "detail": "doc=doc(paragraph(\"alpha beta gammaPASTED\"))"
+      "detail": "doc=doc(heading(\"xinfeimd 骨架验证\"), paragraph(\"这是一个 \", strong(\"Tauri 2 + Vue 3 + Milkd"
     },
     {
       "name": "编辑器创建无 console.error",

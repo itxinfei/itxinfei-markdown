@@ -159,10 +159,11 @@ defineExpose({ openFolder });
 /* CR-21：去掉逐项硬分隔线，改为圆润行 + 柔和选中态，靠间距形成呼吸感 */
 .file-list-item {
   padding: 8px 10px;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-panel);
   cursor: pointer;
   color: var(--fg-secondary);
-  transition: background-color var(--dur-hover), color var(--dur-hover);
+  transition: background-color var(--dur-hover), color var(--dur-hover),
+    box-shadow var(--dur-hover);
 }
 .file-list-item:hover {
   background: var(--bg-sidebar-hover);
@@ -171,7 +172,8 @@ defineExpose({ openFolder });
 .file-list-item.active {
   background: var(--bg-selected);
   color: var(--fg-selected);
-  box-shadow: inset 2px 0 0 var(--accent);
+  /* CR-28：柔和抬升替代 accent 硬竖条 */
+  box-shadow: var(--shadow-panel);
 }
 .file-list-item:focus-visible {
   outline: var(--focus-ring);

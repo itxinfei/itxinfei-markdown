@@ -1,12 +1,12 @@
 {
   "schema": "xinfeimd.gate-run/1",
-  "stage": "ui",
-  "produced_at": "2026-11-22T13:50:32.878Z",
+  "stage": "doc",
+  "produced_at": "2026-11-22T13:57:29.352Z",
   "producer": "agent",
-  "exit_code": 1,
+  "exit_code": 0,
   "summary": {
-    "PASS": 3,
-    "FAIL": 1,
+    "PASS": 4,
+    "FAIL": 0,
     "BLOCK": 0,
     "SKIP": 11
   },
@@ -62,48 +62,14 @@
   },
   "wording": {
     "hits": [],
-    "exempted": 0
+    "exempted": 46,
+    "requirement_rows_checked": 62
   },
   "ui_tokens": {
-    "nakedColors": [
-      "src/components/Sidebar.vue:185 rgba(",
-      "src/components/Sidebar.vue:209 rgba(",
-      "src/components/StatusBar.vue:130 rgba(",
-      "src/components/StatusBar.vue:135 rgba(",
-      "src/components/TitleBar.vue:122 #c0392b"
-    ],
-    "offScale": [
-      "src/components/FileListPanel.vue:152 2px",
-      "src/components/FileListPanel.vue:152 6px",
-      "src/components/FileListPanel.vue:156 2px",
-      "src/components/FileListPanel.vue:161 10px",
-      "src/components/FileListPanel.vue:214 10px",
-      "src/components/FileTreeNode.vue:103 1px",
-      "src/components/FileTreePanel.vue:146 2px",
-      "src/components/FileTreePanel.vue:146 6px",
-      "src/components/FileTreePanel.vue:151 10px",
-      "src/components/MenuBar.vue:266 1px",
-      "src/components/MenuBar.vue:306 5px",
-      "src/components/MenuBar.vue:325 18px",
-      "src/components/OutlinePanel.vue:177 6px",
-      "src/components/OutlinePanel.vue:186 1px",
-      "src/components/OutlinePanel.vue:193 1px",
-      "src/components/OutlinePanel.vue:193 2px",
-      "src/components/Sidebar.vue:172 6px",
-      "src/components/Sidebar.vue:182 2px",
-      "src/components/Sidebar.vue:183 2px",
-      "src/components/StatusBar.vue:112 2px",
-      "src/components/TitleBar.vue:84 6px"
-    ],
+    "nakedColors": [],
+    "offScale": [],
     "specMissing": [],
-    "extra": [
-      "--code-hl-keyword",
-      "--code-hl-string",
-      "--code-hl-comment",
-      "--code-hl-number",
-      "--code-hl-func",
-      "--radius-code"
-    ]
+    "extra": []
   },
   "results": [
     {
@@ -133,9 +99,9 @@
     {
       "id": "G-04",
       "name": "表述合规（禁用词 / 四态标记）",
-      "status": "SKIP",
-      "detail": "未到适用阶段",
-      "evidence": null,
+      "status": "PASS",
+      "detail": "禁用词命中 0（已豁免词表定义行 46 行），四态标记无误用",
+      "evidence": "docs/benchmarks/gates/last-run.json",
       "gate": "G-04"
     },
     {
@@ -149,9 +115,9 @@
     {
       "id": "G-06",
       "name": "UI token 单一事实源",
-      "status": "FAIL",
-      "detail": "裸色值 5 处（例: src/components/Sidebar.vue:185 rgba(）；非刻度间距 21 处（例: src/components/FileListPanel.vue:152 2px）；实现侧额外变量 6 个（WARN，不阻断）",
-      "evidence": "src/styles/tokens.css",
+      "status": "SKIP",
+      "detail": "未到适用阶段",
+      "evidence": null,
       "gate": "G-06"
     },
     {

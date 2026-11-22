@@ -542,7 +542,6 @@ const zoomStyle = computed(() => String(zoom.value));
       :file-name="fileName"
       :dirty="dirty"
       :fullscreen="fullscreen"
-      @menu="dispatchMenu"
     />
     <Sidebar
       :get-editor-view="getEditorView"

@@ -1,21 +1,18 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import MenuBar from "./MenuBar.vue";
 
 /* Typora 0.9.x 顶部标题栏（UI-L10）：24px 高、距顶 4px、贯穿编辑区上方。
-   左侧为可拖拽区（显示文件名），右侧为窗口控制按钮（最小化/最大化/关闭）。
-   证据：window.css #top-titlebar{height:24px;top:4px;position:absolute;left:0;right:0}。
-   Tauri 环境下按钮走 getCurrentWindow 真实控制；headless/浏览器下降级为视觉占位。 */
+   顶部菜单为 Tauri 原生菜单（Rust build_menu，7 分组 49 项），由系统菜单栏渲染，
+   不在网页内重建（UI-W01：DOM 中顶部工具区元素数 = 0）。CR-26 移除 CR-21 误加的
+   DOM 假菜单——它与原生菜单并存且挤在标题栏里，位置错误。
+   本标题栏只保留：左侧可拖拽区（文件名）+ 右侧窗口控制按钮。
+   证据：window.css #top-titlebar{height:24px;top:4px;position:absolute;left:0;right:0}。 */
 
 const props = defineProps<{
   fileName: string;
   dirty: boolean;
   fullscreen: boolean;
-}>();
-
-const emit = defineEmits<{
-  (e: "menu", id: string): void;
 }>();
 
 const titleText = computed(() => `${props.fileName || "无标题"}${props.dirty ? " •" : ""}`);
@@ -40,8 +37,6 @@ async function winAction(action: "minimize" | "maximize" | "close"): Promise<voi
 <template>
   <header class="title-bar" role="banner">
     <div class="title-drag" data-tauri-drag-region>
-      <!-- CR-21：替换原坏按钮（file-menu 无 case），接入完整下拉菜单 -->
-      <MenuBar @command="(id) => emit('menu', id)" />
       <span class="title-name">{{ titleText }}</span>
     </div>
     <div class="title-controls">

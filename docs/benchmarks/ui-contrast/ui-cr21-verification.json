@@ -2,40 +2,20 @@
   "meta": {
     "cr": "CR-21",
     "source": "app CDP headless",
-    "capturedAt": "2026-11-22T13:48:29.496Z"
+    "capturedAt": "2026-11-22T14:07:24.103Z"
   },
-  "passed": 14,
-  "total": 14,
+  "passed": 10,
+  "total": 10,
   "checks": [
     {
-      "name": "菜单分组数=5",
+      "name": "DOM 顶部工具区元素数=0（原生菜单）",
       "ok": true,
-      "detail": "groupCount=5"
+      "detail": "domMenuCount=0"
     },
     {
-      "name": "菜单分组标签=文件,编辑,段落,格式,视图",
+      "name": "标题栏仅保留文件名拖拽区",
       "ok": true,
-      "detail": "labels=文件,编辑,段落,格式,视图"
-    },
-    {
-      "name": "点击分组弹出下拉",
-      "ok": true,
-      "detail": "popupOpen=true"
-    },
-    {
-      "name": "文件菜单项数=5",
-      "ok": true,
-      "detail": "itemCount=5"
-    },
-    {
-      "name": "菜单项显示快捷键提示",
-      "ok": true,
-      "detail": "shortcutCount=5"
-    },
-    {
-      "name": "点击菜单命令触发快速打开浮层",
-      "ok": true,
-      "detail": "quickOpenVisible=true"
+      "detail": "titleName=true"
     },
     {
       "name": "大纲项无硬底边框",

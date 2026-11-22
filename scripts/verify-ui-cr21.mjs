@@ -1,5 +1,5 @@
-/* CR-21 界面与交互实测：
- * 1) 顶部下拉菜单：5 个分组存在、点击展开、菜单项带快捷键、点击执行命令、Esc 关闭
+/* CR-21 界面与交互实测（CR-26 修订：顶部菜单回归 Tauri 原生，DOM 工具区应为空）：
+ * 1) 顶部菜单：DOM 工具区元素数=0（原生菜单栏由系统渲染，不在网页内重建）
  * 2) 侧栏视觉：文件列表项/大纲项无硬边框(border-bottom none)、选中态圆角、药丸 tab
  * 3) 大纲跟随光标：点击正文后大纲 active 项切换
  * 4) 性能：底栏 hover 用视窗高度判断（不读 rect），无 console.warn 未接线
@@ -62,34 +62,12 @@ await sleep(1200);
 const checks = [];
 const ck = (name, ok, detail) => { checks.push({ name, ok: !!ok, detail }); console.log(`${ok ? "PASS" : "FAIL"}  ${name} :: ${detail}`); };
 
-// ---- 1) 顶部菜单 ----
-const groupCount = await ev(`document.querySelectorAll('.title-bar .menu-group-btn').length`);
-ck("菜单分组数=5", groupCount === 5, `groupCount=${groupCount}`);
+// ---- 1) 顶部菜单（CR-26：Typora 原生菜单，DOM 工具区应为 0，UI-W01）----
+const domMenuCount = await ev(`document.querySelectorAll('.menu-bar,.menu-group-btn,.menu-popup,[data-menu-id]').length`);
+ck("DOM 顶部工具区元素数=0（原生菜单）", domMenuCount === 0, `domMenuCount=${domMenuCount}`);
 
-const groupLabels = await ev(`Array.from(document.querySelectorAll('.title-bar .menu-group-btn')).map(b=>b.textContent.trim()).join(',')`);
-ck("菜单分组标签=文件,编辑,段落,格式,视图", groupLabels === "文件,编辑,段落,格式,视图", `labels=${groupLabels}`);
-
-// 点击"文件"分组，检查下拉出现
-await ev(`document.querySelectorAll('.menu-group-btn')[0].click()`);
-await sleep(200);
-const popupOpen = await ev(`!!document.querySelector('.menu-popup')`);
-ck("点击分组弹出下拉", popupOpen, `popupOpen=${popupOpen}`);
-
-const itemCount = await ev(`document.querySelectorAll('.menu-popup .menu-item').length`);
-ck("文件菜单项数=5", itemCount === 5, `itemCount=${itemCount}`);
-
-const shortcutCount = await ev(`document.querySelectorAll('.menu-popup .menu-item-shortcut').length`);
-ck("菜单项显示快捷键提示", shortcutCount >= 4, `shortcutCount=${shortcutCount}`);
-
-// 点击"快速打开"命令（第三项 file-quick-open），触发 quickOpen 浮层
-await ev(`document.querySelectorAll('.menu-popup .menu-item')[2].click()`);
-await sleep(400);
-const quickOpenVisible = await ev(`!!document.querySelector('.quick-open-mask')`);
-ck("点击菜单命令触发快速打开浮层", quickOpenVisible, `quickOpenVisible=${quickOpenVisible}`);
-
-// Esc 关闭浮层
-await ev(`document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`);
-await sleep(300);
+const titleHasName = await ev(`!!document.querySelector('.title-bar .title-name')`);
+ck("标题栏仅保留文件名拖拽区", titleHasName, `titleName=${titleHasName}`);
 
 // ---- 2) 侧栏视觉 ----
 const fileListBorder = await ev(`(()=>{const li=document.querySelector('.file-list-item'); return li?getComputedStyle(li).borderBottomWidth:'n/a'})()`);

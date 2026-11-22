@@ -177,8 +177,8 @@ await sleep(300);
 const sidebarRestored = await ev(`localStorage.getItem("xinfeimd-sidebar-visible")`);
 ck("侧栏状态已恢复", sidebarRestored === sidebarBefore, `restored=${sidebarRestored}`);
 
-const menuButtons = await ev(`document.querySelectorAll('.menu-bar button, .menu-item, [data-menu-id]').length`);
-ck("顶部菜单按钮渲染（DOM 层）", menuButtons >= 5, `count=${menuButtons}`);
+const domMenuCount = await ev(`document.querySelectorAll('.menu-bar,.menu-group-btn,.menu-popup,[data-menu-id]').length`);
+ck("DOM 顶部工具区元素数=0（原生菜单）", domMenuCount === 0, `domMenuCount=${domMenuCount}`);
 
 // ---- 10) 无未接线告警 ----
 const warnUnwired = warnings.filter((w) => w && w.includes("未接线"));

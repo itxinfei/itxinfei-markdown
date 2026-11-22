@@ -236,6 +236,30 @@ function dispatchMenu(id: string): void {
     case "edit-paste":
       void commands.paste();
       break;
+    case "edit-paste-plain":
+      void commands.pasteAsPlainText();
+      break;
+    case "edit-copy-markdown":
+      void commands.copyAsMarkdown();
+      break;
+    case "edit-copy-html":
+      void commands.copyAsHtml();
+      break;
+    case "edit-select-line":
+      commands.selectLine();
+      break;
+    case "edit-select-word":
+      commands.selectWord();
+      break;
+    case "edit-select-paragraph":
+      commands.selectParagraph();
+      break;
+    case "edit-goto-start":
+      commands.moveToDocStart();
+      break;
+    case "edit-goto-end":
+      commands.moveToDocEnd();
+      break;
     case "edit-delete":
       commands.remove();
       break;
@@ -439,6 +463,40 @@ function onGlobalKeydown(event: KeyboardEvent): void {
   if (mod && key === "h") {
     event.preventDefault();
     findReplace.open(true);
+    return;
+  }
+  /* T-023：粘贴为纯文本，剥离 HTML 样式。 */
+  if (mod && event.shiftKey && key === "v") {
+    event.preventDefault();
+    void commands.pasteAsPlainText();
+    return;
+  }
+  /* T-026：选区命令。Ctrl+L 选行 / Ctrl+D 选词 / Ctrl+E 选段，
+     覆盖浏览器默认（地址栏 / 书签 / 搜索）。 */
+  if (mod && !event.shiftKey && key === "l") {
+    event.preventDefault();
+    commands.selectLine();
+    return;
+  }
+  if (mod && !event.shiftKey && key === "d") {
+    event.preventDefault();
+    commands.selectWord();
+    return;
+  }
+  if (mod && !event.shiftKey && key === "e") {
+    event.preventDefault();
+    commands.selectParagraph();
+    return;
+  }
+  /* T-027：跳到文档首 / 尾。 */
+  if (mod && event.key === "Home") {
+    event.preventDefault();
+    commands.moveToDocStart();
+    return;
+  }
+  if (mod && event.key === "End") {
+    event.preventDefault();
+    commands.moveToDocEnd();
     return;
   }
   /* Ctrl+P 已由原生菜单加速器转发；非 Tauri 环境由前端兜底。 */

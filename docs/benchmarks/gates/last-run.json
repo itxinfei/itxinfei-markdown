@@ -1,7 +1,7 @@
 {
   "schema": "xinfeimd.gate-run/1",
   "stage": "doc",
-  "produced_at": "2026-11-22T14:08:41.224Z",
+  "produced_at": "2026-11-22T14:27:10.394Z",
   "producer": "agent",
   "exit_code": 0,
   "summary": {

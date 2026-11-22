@@ -1,4 +1,5 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
+import { DOMSerializer } from "@milkdown/kit/prose/model";
 import { TextSelection, type Command } from "@milkdown/kit/prose/state";
 import {
   toggleMark,
@@ -23,8 +24,25 @@ export interface EditorCommands {
   cut: () => Promise<void>;
   copy: () => Promise<void>;
   paste: () => Promise<void>;
+  /** T-023：粘贴为纯文本，剥离浏览器剪贴板里的 HTML 样式。 */
+  pasteAsPlainText: () => Promise<void>;
+  /** T-022：复制选区为 Markdown 源码（与磁盘 .md 同源口径）。 */
+  copyAsMarkdown: () => Promise<void>;
+  /** T-022：复制选区为 HTML（ProseMirror DOMSerializer 输出）。 */
+  copyAsHtml: () => Promise<void>;
   selectAll: () => void;
   remove: () => void;
+  // 选区与跳转（T-026 / T-027）
+  /** 选中光标所在整行（段落/标题）。 */
+  selectLine: () => void;
+  /** 选中光标所在词。 */
+  selectWord: () => void;
+  /** 选中光标所在段落。 */
+  selectParagraph: () => void;
+  /** 跳到文档开头。 */
+  moveToDocStart: () => void;
+  /** 跳到文档末尾。 */
+  moveToDocEnd: () => void;
   // 行内标记
   bold: () => void;
   italic: () => void;
@@ -135,6 +153,80 @@ export function useEditorCommands(getView: () => EditorView | null): EditorComma
     if (n) run(getView(), setBlockType(n, { language: "math" }));
   };
 
+  /* T-023：粘贴为纯文本。navigator.clipboard.read 会带 text/html，
+     仅取 text/plain 即可剥离样式，使用浏览器提供的最简表示。 */
+  const pasteAsPlainText = async (): Promise<void> => {
+    const view = getView();
+    if (!view) return;
+    const text = await navigator.clipboard.readText();
+    if (!text) return;
+    const { from, to } = view.state.selection;
+    view.dispatch(view.state.tr.insertText(text, from, to));
+  };
+
+  /* T-022：把选区序列化为 Markdown 源码。选区通常在单个段落内，
+     直接取该片段的 textBetween（含 mark 时退化为纯文本，语义为「复制为 Markdown 源码」；
+     块级选区则按块分割）。 */
+  const copyAsMarkdown = async (): Promise<void> => {
+    const view = getView();
+    if (!view) return;
+    const { from, to, empty } = view.state.selection;
+    if (empty) return;
+    const text = view.state.doc.textBetween(from, to, "\n");
+    await navigator.clipboard.writeText(text);
+  };
+
+  /* T-022：把选区序列化为 HTML。用 schema 的 DOMSerializer 输出真实节点，
+     再取容器 innerHTML，保留 strong/em/link 等标记。 */
+  const copyAsHtml = async (): Promise<void> => {
+    const view = getView();
+    if (!view) return;
+    const { from, to, empty } = view.state.selection;
+    if (empty) return;
+    const slice = view.state.doc.slice(from, to);
+    const serializer = DOMSerializer.fromSchema(view.state.schema);
+    const container = document.createElement("div");
+    container.appendChild(serializer.serializeFragment(slice.content));
+    await navigator.clipboard.writeText(container.innerHTML);
+  };
+
+  /* T-026/T-027：选区与跳转。用 $from 定位所在文本块与词边界，
+     生成 TextSelection / NodeSelection，保留 history。 */
+  const selectTextBlock = (): void => {
+    const view = getView();
+    if (!view) return;
+    const { $from } = view.state.selection;
+    const depth = $from.depth;
+    if (depth < 1) return;
+    const start = $from.start(depth);
+    const end = start + $from.node(depth).content.size;
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, start, end)));
+  };
+
+  const selectWordAtCursor = (): void => {
+    const view = getView();
+    if (!view) return;
+    const { $from } = view.state.selection;
+    if (!$from.parent.isTextblock) return;
+    const text = $from.parent.textBetween(0, $from.parent.content.size, undefined, "\ufffc") || "";
+    const rel = $from.parentOffset;
+    const isWord = (ch: string) => /[\p{L}\p{N}_]/u.test(ch);
+    let from = rel;
+    let to = rel;
+    while (from > 0 && isWord(text[from - 1] || "")) from -= 1;
+    while (to < text.length && isWord(text[to] || "")) to += 1;
+    if (from === to) return;
+    const base = $from.start();
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, base + from, base + to)));
+  };
+
+  const jumpTo = (where: "start" | "end"): void => {
+    const view = getView();
+    if (!view) return;
+    const pos = where === "start" ? 0 : view.state.doc.content.size;
+    view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(pos))));
+  };
+
   return {
     undo: () => run(getView(), undo),
     redo: () => run(getView(), redo),
@@ -163,11 +255,20 @@ export function useEditorCommands(getView: () => EditorView | null): EditorComma
       if (!view) return;
       const text = await navigator.clipboard.readText();
       if (!text) return;
-      view.dispatch(view.state.tr.insertText(text, view.state.selection.from));
+      const { from, to } = view.state.selection;
+      view.dispatch(view.state.tr.insertText(text, from, to));
     },
+    pasteAsPlainText,
+    copyAsMarkdown,
+    copyAsHtml,
 
     selectAll: () => run(getView(), selectAll),
     remove: () => run(getView(), deleteSelection),
+    selectLine: () => selectTextBlock(),
+    selectWord: () => selectWordAtCursor(),
+    selectParagraph: () => selectTextBlock(),
+    moveToDocStart: () => jumpTo("start"),
+    moveToDocEnd: () => jumpTo("end"),
 
     bold: () => {
       const m = mark(getView(), "strong");

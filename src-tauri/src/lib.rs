@@ -417,6 +417,17 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+H"),
     )?;
+    /* CR-27 / T-022/T-023/T-026/T-027：剪贴板变体与选区命令。
+       不设原生加速器：对应快捷键由前端全局键盘监听处理（Ctrl+Shift+V / Ctrl+L/D/E / Ctrl+Home/End），
+       避免一次按键触发「原生加速器 + 前端监听」两次。菜单项保留为鼠标可达入口。 */
+    let e_paste_plain = MenuItem::with_id(app, "edit-paste-plain", "粘贴为纯文本", true, None::<&str>)?;
+    let e_copy_md = MenuItem::with_id(app, "edit-copy-markdown", "复制为 Markdown", true, None::<&str>)?;
+    let e_copy_html = MenuItem::with_id(app, "edit-copy-html", "复制为 HTML", true, None::<&str>)?;
+    let e_sel_line = MenuItem::with_id(app, "edit-select-line", "选择当前行", true, None::<&str>)?;
+    let e_sel_word = MenuItem::with_id(app, "edit-select-word", "选择当前词", true, None::<&str>)?;
+    let e_sel_para = MenuItem::with_id(app, "edit-select-paragraph", "选择当前段落", true, None::<&str>)?;
+    let e_goto_start = MenuItem::with_id(app, "edit-goto-start", "跳到文档开头", true, None::<&str>)?;
+    let e_goto_end = MenuItem::with_id(app, "edit-goto-end", "跳到文档末尾", true, None::<&str>)?;
     let edit = Submenu::with_items(
         app,
         "编辑(&E)",
@@ -428,12 +439,21 @@ fn build_menu<R: tauri::Runtime>(
             &e_cut,
             &e_copy,
             &e_paste,
+            &e_paste_plain,
+            &e_copy_md,
+            &e_copy_html,
             &e_del,
             &PredefinedMenuItem::separator(app)?,
             &e_all,
+            &e_sel_line,
+            &e_sel_word,
+            &e_sel_para,
             &PredefinedMenuItem::separator(app)?,
             &e_find,
             &e_replace,
+            &PredefinedMenuItem::separator(app)?,
+            &e_goto_start,
+            &e_goto_end,
         ],
     )?;
 

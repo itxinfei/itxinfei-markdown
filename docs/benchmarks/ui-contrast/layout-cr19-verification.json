@@ -1,8 +1,8 @@
 {
   "meta": {
-    "cr": "CR-19",
+    "cr": "CR-20（基于 CR-19 脚本，纠正下留白断言为 100px）",
     "source": "app CDP headless",
-    "capturedAt": "2026-11-21T15:02:19.259Z"
+    "capturedAt": "2026-11-22T10:55:41.593Z"
   },
   "before": {
     "viewport": {
@@ -73,15 +73,15 @@
       "x": 328,
       "y": 24,
       "w": 860,
-      "h": 736,
+      "h": 766,
       "left": 328,
       "right": 1188,
       "top": 24,
-      "bottom": 760,
+      "bottom": 790,
       "opacity": "1",
       "display": "block",
       "padTop": "20px",
-      "padBottom": "70px",
+      "padBottom": "100px",
       "maxWidth": "860px"
     },
     "statusbar": {
@@ -171,15 +171,15 @@
       "x": 328,
       "y": 24,
       "w": 860,
-      "h": 736,
+      "h": 766,
       "left": 328,
       "right": 1188,
       "top": 24,
-      "bottom": 760,
+      "bottom": 790,
       "opacity": "1",
       "display": "block",
       "padTop": "20px",
-      "padBottom": "70px",
+      "padBottom": "100px",
       "maxWidth": "860px"
     },
     "statusbar": {
@@ -232,9 +232,9 @@
       "detail": "opacity=1"
     },
     {
-      "name": "内容区下留白70px",
+      "name": "内容区下留白100px(CR-20)",
       "ok": true,
-      "detail": "padBottom=70px"
+      "detail": "padBottom=100px"
     },
     {
       "name": "内容区上留白20px",

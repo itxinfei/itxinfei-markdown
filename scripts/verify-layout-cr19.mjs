@@ -1,5 +1,6 @@
 /**
- * CR-19 布局实测：标题栏 24px / 底栏 30px 默认隐藏+hover / 下留白 70px / 内容 860px / 侧栏贯穿全高。
+ * CR-19 布局实测（CR-20 修正下留白断言）：标题栏 24px / 底栏 30px 默认隐藏+hover /
+ * 下留白 100px（github.css padding-bottom，CR-20 纠正 CR-19 的 70px 误判）/ 内容 860px / 侧栏贯穿全高。
  * 零依赖，Node >= 22 内置 WebSocket + fetch + Edge headless。
  */
 import { writeFileSync, mkdirSync, existsSync } from "node:fs";
@@ -84,19 +85,19 @@ ck("底栏高30px", before.statusbar?.h === 30, `h=${before.statusbar?.h}`);
 ck("底栏默认隐藏(opacity 0)", before.statusbar?.opacity === "0", `opacity=${before.statusbar?.opacity}`);
 ck("底栏仅右侧(左边界=侧栏右缘)", Math.abs((before.statusbar?.left ?? -1) - (before.sidebar?.right ?? -2)) <= 1, `statusbar.left=${before.statusbar?.left} sidebar.right=${before.sidebar?.right}`);
 ck("hover后底栏浮现(opacity 1)", afterHover.statusbar?.opacity === "1", `opacity=${afterHover.statusbar?.opacity}`);
-ck("内容区下留白70px", before.milkdown?.padBottom === "70px", `padBottom=${before.milkdown?.padBottom}`);
+ck("内容区下留白100px(CR-20)", before.milkdown?.padBottom === "100px", `padBottom=${before.milkdown?.padBottom}`);
 ck("内容区上留白20px", before.milkdown?.padTop === "20px", `padTop=${before.milkdown?.padTop}`);
 ck("内容最大宽860px", before.milkdown?.maxWidth === "860px", `maxWidth=${before.milkdown?.maxWidth}`);
 ck("侧栏贯穿全高", before.sidebar?.h === before.app?.h, `sidebar.h=${before.sidebar?.h} app.h=${before.app?.h}`);
 ck("底栏4个工具图标", before.statusTools === 4, `count=${before.statusTools}`);
 
 const result = {
-  meta: { cr: "CR-19", source: "app CDP headless", capturedAt: new Date().toISOString() },
+  meta: { cr: "CR-20（基于 CR-19 脚本，纠正下留白断言为 100px）", source: "app CDP headless", capturedAt: new Date().toISOString() },
   before, afterHover, checks,
   summary: { pass: checks.filter((c) => c.ok).length, total: checks.length },
 };
 writeFileSync(OUT, JSON.stringify(result, null, 2));
-console.log("=== CR-19 实测 ===");
+console.log("=== CR-20 实测（下留白纠正为 100px）===");
 for (const c of checks) console.log(`${c.ok ? "PASS" : "FAIL"} ${c.name} — ${c.detail}`);
 console.log(`汇总 ${result.summary.pass}/${result.summary.total}`);
 try { ws.close(); } catch {}

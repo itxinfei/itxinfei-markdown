@@ -24,7 +24,7 @@
   --ui-content-max-w: 860px;       /* [已校准 0.9.48] github.css #write{max-width:860px} */
   --ui-content-gutter: 30px;       /* [已校准 0.9.48] #write{padding:20px 30px} 左右 30px */
   --ui-content-pad-top: 20px;      /* [已校准 0.9.48] github.css #write{padding:20px 30px} 上 20px */
-  --ui-content-pad-bottom: 70px;   /* [已校准 0.9.48] base.css #write{padding-bottom:70px}；CR-19 由错误 100px 纠正 */
+  --ui-content-pad-bottom: 100px;  /* [已校准 0.9.48] github.css #write{padding-bottom:100px}（覆盖 base.css 70px）；CR-20 纠正 CR-19 的截断误读，CDP 度量亦证实 100px */
   --ui-sidebar-row-h: 22px;        /* [已校准 0.9.98] .file-node-icon{line-height:22px} */
   --ui-control-h: 28px;            /* [目标] */
   --ui-menu-row-h: 28px;           /* [目标] */

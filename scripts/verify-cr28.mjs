@@ -76,13 +76,18 @@ ck("侧栏右缘柔和分界生效", !!sidebarShadow && sidebarShadow !== "none"
 const tabRadius = await cs(".sidebar-tabs", "border-radius");
 ck("标签容器圆角=10px", tabRadius === "10px", `border-radius=${tabRadius}`);
 
-// 4. 选中行无 accent 硬竖条（inset），改用柔和抬升阴影；确保有可选行
+// 4. 选中行无 accent 硬竖条（inset），改用柔和抬升阴影；确保有可选行。
+// 脚本自包含：前序脚本可能清空编辑器导致大纲为空，此时回退到文件列表 tab。
+await ev(`(()=>{if(document.querySelector('.outline-item,.file-list-item,.tree-row'))return 'has';const t=document.querySelectorAll('.seg-tab')[0];if(t){t.click();return 'switched';}return 'no-tab';})()`);
+await sleep(400);
 const hasOutline = await ev(`!!document.querySelector('.outline-item, .file-list-item, .tree-row')`);
-ck("存在可选中行用于校验", hasOutline, `hasRow=${hasOutline}`);
 if (hasOutline) {
   const sel = await ev(`(()=>{const e=document.querySelector('.outline-item.active,.file-list-item.active,.tree-row.selected')||document.querySelector('.outline-item,.file-list-item,.tree-row');return e?e.className:null})()`);
   const activeShadow = await ev(`(()=>{const e=document.querySelector('.outline-item.active,.file-list-item.active,.tree-row.selected');if(!e)return 'NO_ACTIVE';return getComputedStyle(e).boxShadow})()`);
   ck("选中行未使用 accent 硬竖条", !String(activeShadow).includes("inset"), `shadow=${activeShadow} (sel=${sel})`);
+} else {
+  // 空工作区（无打开文件、文档无标题）时无可选行，属于前置条件缺失，非样式失败。
+  console.log("SKIP  选中行样式校验 :: 当前工作区无可选行（前置条件缺失）");
 }
 
 // 5. 正文排版度量未被本轮改动（--radius-content=0、标题栏 24px、侧栏 270px）

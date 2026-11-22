@@ -1,12 +1,12 @@
 {
   "schema": "xinfeimd.gate-run/1",
-  "stage": "doc",
-  "produced_at": "2026-11-22T15:13:07.099Z",
+  "stage": "ui",
+  "produced_at": "2026-11-22T15:25:47.880Z",
   "producer": "agent",
-  "exit_code": 0,
+  "exit_code": 1,
   "summary": {
-    "PASS": 4,
-    "FAIL": 0,
+    "PASS": 3,
+    "FAIL": 1,
     "BLOCK": 0,
     "SKIP": 11
   },
@@ -62,14 +62,43 @@
   },
   "wording": {
     "hits": [],
-    "exempted": 48,
-    "requirement_rows_checked": 62
+    "exempted": 0
   },
   "ui_tokens": {
-    "nakedColors": [],
-    "offScale": [],
+    "nakedColors": [
+      "src/components/Sidebar.vue:187 rgba(",
+      "src/components/StatusBar.vue:131 rgba(",
+      "src/components/StatusBar.vue:136 rgba("
+    ],
+    "offScale": [
+      "src/components/FileListPanel.vue:152 2px",
+      "src/components/FileListPanel.vue:152 6px",
+      "src/components/FileListPanel.vue:156 2px",
+      "src/components/FileListPanel.vue:161 10px",
+      "src/components/FileListPanel.vue:216 10px",
+      "src/components/FileTreeNode.vue:103 1px",
+      "src/components/FileTreePanel.vue:146 2px",
+      "src/components/FileTreePanel.vue:146 6px",
+      "src/components/FileTreePanel.vue:151 10px",
+      "src/components/OutlinePanel.vue:177 6px",
+      "src/components/OutlinePanel.vue:186 1px",
+      "src/components/OutlinePanel.vue:193 1px",
+      "src/components/OutlinePanel.vue:193 2px",
+      "src/components/Sidebar.vue:174 6px",
+      "src/components/Sidebar.vue:184 2px",
+      "src/components/Sidebar.vue:185 2px",
+      "src/components/StatusBar.vue:113 2px",
+      "src/components/TitleBar.vue:53 6px"
+    ],
     "specMissing": [],
-    "extra": []
+    "extra": [
+      "--code-hl-keyword",
+      "--code-hl-string",
+      "--code-hl-comment",
+      "--code-hl-number",
+      "--code-hl-func",
+      "--radius-code"
+    ]
   },
   "results": [
     {
@@ -99,9 +128,9 @@
     {
       "id": "G-04",
       "name": "表述合规（禁用词 / 四态标记）",
-      "status": "PASS",
-      "detail": "禁用词命中 0（已豁免词表定义行 48 行），四态标记无误用",
-      "evidence": "docs/benchmarks/gates/last-run.json",
+      "status": "SKIP",
+      "detail": "未到适用阶段",
+      "evidence": null,
       "gate": "G-04"
     },
     {
@@ -115,9 +144,9 @@
     {
       "id": "G-06",
       "name": "UI token 单一事实源",
-      "status": "SKIP",
-      "detail": "未到适用阶段",
-      "evidence": null,
+      "status": "FAIL",
+      "detail": "裸色值 3 处（例: src/components/Sidebar.vue:187 rgba(）；非刻度间距 18 处（例: src/components/FileListPanel.vue:152 2px）；实现侧额外变量 6 个（WARN，不阻断）",
+      "evidence": "src/styles/tokens.css",
       "gate": "G-06"
     },
     {

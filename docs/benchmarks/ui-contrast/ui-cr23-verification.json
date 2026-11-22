@@ -2,7 +2,7 @@
   "meta": {
     "cr": "CR-23",
     "source": "app CDP headless",
-    "capturedAt": "2026-11-22T15:09:54.665Z"
+    "capturedAt": "2026-11-22T15:22:26.398Z"
   },
   "limitations": [
     "headless 下 getEditorView() 为 null，渲染模式 Alt+↑/↓ 与真实文件重开流程未覆盖；需真实 Tauri 窗口证据。",

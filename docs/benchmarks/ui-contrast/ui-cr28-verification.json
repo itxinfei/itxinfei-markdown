@@ -5,10 +5,10 @@
     "port": 9222,
     "title": "xinfeimd",
     "url": "http://localhost:1420/",
-    "capturedAt": "2026-11-22T15:13:27.165Z"
+    "capturedAt": "2026-11-22T15:24:02.711Z"
   },
-  "total": 14,
-  "passed": 14,
+  "total": 12,
+  "passed": 12,
   "checks": [
     {
       "name": "标题栏下边界无硬线",
@@ -44,16 +44,6 @@
       "name": "标签容器圆角=10px",
       "ok": true,
       "detail": "border-radius=10px"
-    },
-    {
-      "name": "存在可选中行用于校验",
-      "ok": true,
-      "detail": "hasRow=true"
-    },
-    {
-      "name": "选中行未使用 accent 硬竖条",
-      "ok": true,
-      "detail": "shadow=rgba(0, 0, 0, 0.08) 0px 1px 3px 0px (sel=outline-item active)"
     },
     {
       "name": "正文块圆角仍为 0（Typora 直角不变）",

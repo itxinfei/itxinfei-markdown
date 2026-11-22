@@ -1,4 +1,4 @@
-import { ref, type Ref } from "vue";
+import { computed, ref, type Ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 
 /**
@@ -31,6 +31,10 @@ export interface DocumentManager {
   openPath: (path: string, content: string) => void;
   /** 编辑区内容变化时标记为未保存。 */
   markDirty: () => void;
+  /** 最近关闭栈长度（只含已保存路径，最多 20 条）。 */
+  recentClosedCount: Ref<number>;
+  /** T-005：重开最近关闭文件；空栈或读取失败返回 false。 */
+  reopenLast: () => Promise<boolean>;
 }
 
 /** 从完整路径取文件名，路径分隔符兼容 Windows 与 POSIX。 */
@@ -50,6 +54,11 @@ export function useDocument(
   const externalChanged = ref(false);
   /** 上一次成功写盘（或打开）的内容，作为外部变更比对基准。 */
   const lastSavedContent = ref("");
+  /* T-005 / UQ-07：最近关闭栈只存路径，不存未保存草稿。
+     上限 20 条为本次实现的默认假设，可由 CR 覆盖。 */
+  const recentClosed = ref<string[]>([]);
+  const recentClosedCount = computed(() => recentClosed.value.length);
+  let suppressCloseRecord = false;
 
   /** 读回磁盘内容；读不到也按「有变更」处理，避免覆盖未知状态。 */
   async function hasExternalChange(): Promise<boolean> {
@@ -68,7 +77,39 @@ export function useDocument(
     dirty.value = false;
   }
 
+  /* 关闭当前路径时入栈；未保存内容按 UQ-07 丢弃，不做草稿恢复。 */
+  function recordClose(): void {
+    if (suppressCloseRecord || !filePath.value) return;
+    recentClosed.value = [filePath.value, ...recentClosed.value.filter((p) => p !== filePath.value)].slice(0, 20);
+  }
+
+  function applyPath(path: string, content: string): void {
+    setContent(content);
+    filePath.value = path;
+    fileName.value = baseName(path);
+    resetExternalState(content);
+  }
+
+  async function reopenLast(): Promise<boolean> {
+    const path = recentClosed.value[0];
+    if (!path) return false;
+    try {
+      /* 重开以磁盘当前内容为准：外部变更在这种情况下不是冲突，而是要读取的新内容。 */
+      const content = await invoke<string>("read_text_file", { path });
+      suppressCloseRecord = true;
+      applyPath(path, content);
+      recentClosed.value = recentClosed.value.slice(1);
+      return true;
+    } catch (error) {
+      console.error("重开最近关闭文件失败:", error);
+      return false;
+    } finally {
+      suppressCloseRecord = false;
+    }
+  }
+
   function newFile(): void {
+    recordClose();
     setContent("");
     filePath.value = "";
     fileName.value = "无标题";
@@ -77,10 +118,8 @@ export function useDocument(
 
   /** 侧边栏/文件列表已持有路径与内容，无需再弹原生选择器。 */
   function openPath(path: string, content: string): void {
-    setContent(content);
-    filePath.value = path;
-    fileName.value = baseName(path);
-    resetExternalState(content);
+    recordClose();
+    applyPath(path, content);
   }
 
   function markDirty(): void {
@@ -92,10 +131,8 @@ export function useDocument(
       const path = await invoke<string | null>("pick_file_path");
       if (!path) return;
       const content = await invoke<string>("read_text_file", { path });
-      setContent(content);
-      filePath.value = path;
-      fileName.value = baseName(path);
-      resetExternalState(content);
+      recordClose();
+      applyPath(path, content);
     } catch (error) {
       console.error("打开文件失败:", error);
     }
@@ -148,5 +185,7 @@ export function useDocument(
     saveFileAs,
     openPath,
     markDirty,
+    recentClosedCount,
+    reopenLast,
   };
 }

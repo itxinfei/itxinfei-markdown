@@ -12,6 +12,16 @@ const props = defineProps<{
   sidebarVisible: boolean;
   focus: boolean;
   typewriter: boolean;
+  /* UI-L04：编码 / 语法 / 字数 / 行列 / 光标位置。
+     当前 read_text_file 仅支持 UTF-8，编码字段按实现事实展示；GBK 解码属后端改造，
+     未实现前不得显示未经验证的编码结论。 */
+  encoding: string;
+  syntax: string;
+  line: number;
+  column: number;
+  cursorOffset: number;
+  /** 一次性非阻塞提示（UI-W10 / UI-F05），不弹 toast。 */
+  notice: string;
 }>();
 
 const emit = defineEmits<{
@@ -27,6 +37,7 @@ const emit = defineEmits<{
    不新增第二套逻辑。相关条目尚未采集真实窗口证据，保持未打勾状态。 */
 
 const statusText = computed(() => {
+  if (props.notice) return props.notice;
   let text = props.fileName;
   if (props.dirty) text += "（未保存）";
   if (props.externalChanged) text += "（外部已修改，保存已跳过）";
@@ -36,11 +47,20 @@ const statusText = computed(() => {
   return `${text} · ${props.wordCount} 词`;
 });
 
+/* UI-L04：五个字段固定顺序、右对齐；字段之间只放分隔点，不加彩色徽章。 */
+const fields = computed(() => [
+  props.encoding,
+  props.syntax,
+  `${props.wordCount} 词`,
+  `${props.line}:${props.column}`,
+  `光标 ${props.cursorOffset}`,
+]);
+
 const tools = computed(() => [
   { id: "view-sidebar", title: "切换侧边栏 (Ctrl+Shift+L)", active: props.sidebarVisible, d: "M2 3h12v10H2z M6 3v10" },
   { id: "view-source", title: "切换源码模式 (Ctrl+/)", active: props.sourceMode, d: "m6 4-3 4 3 4 M10 4l3 4-3 4" },
   { id: "view-focus", title: "专注模式 (Ctrl+Shift+F)", active: props.focus, d: "M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z M8 5.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z" },
-  { id: "view-typewriter", title: "打字机模式 (Ctrl+Shift+T)", active: props.typewriter, d: "M2 8h3l2-3 2 6 2-3h3" },
+  { id: "view-typewriter", title: "打字机模式", active: props.typewriter, d: "M2 8h3l2-3 2 6 2-3h3" },
 ]);
 </script>
 
@@ -63,7 +83,10 @@ const tools = computed(() => [
         </svg>
       </button>
     </div>
-    <span class="status-field">{{ statusText }}</span>
+    <div class="status-right">
+      <span class="status-field status-note">{{ statusText }}</span>
+      <span class="status-field status-metrics">{{ fields.join(" · ") }}</span>
+    </div>
   </footer>
 </template>
 
@@ -113,7 +136,24 @@ const tools = computed(() => [
   color: var(--accent);
 }
 
+.status-right {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--sp-actions-gap);
+}
+
 .status-field {
   white-space: nowrap;
+}
+
+.status-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-metrics {
+  flex: 0 0 auto;
+  color: var(--fg-secondary);
 }
 </style>

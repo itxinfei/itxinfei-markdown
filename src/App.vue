@@ -107,6 +107,22 @@ function onOpenFile(path: string, content: string): void {
 }
 const quickOpen = useQuickOpen((path, content) => onOpenFile(path, content));
 
+/* UI-W10 / UI-F05：非阻塞提示只落在状态栏，4 秒后自动清除；定时器随卸载释放。 */
+const statusNotice = ref("");
+let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+function showNotice(text: string): void {
+  statusNotice.value = text;
+  if (noticeTimer) clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => {
+    statusNotice.value = "";
+    noticeTimer = null;
+  }, 4000);
+}
+async function reopenLastFile(): Promise<void> {
+  const done = await documentManager.reopenLast();
+  if (!done) showNotice("无最近关闭文件");
+}
+
 function onContentChange(markdown: string): void {
   currentDoc.value = markdown;
   documentManager.markDirty();
@@ -158,6 +174,28 @@ function onSourceInputEvent(event: Event): void {
   documentManager.markDirty();
 }
 
+/* T-030 源码模式：交换 textarea 当前行与相邻行；边界不动，撤销交浏览器原生栈。 */
+function moveSourceLine(delta: -1 | 1): void {
+  const area = document.querySelector<HTMLTextAreaElement>(".source-editor");
+  const pos = area?.selectionStart ?? 0;
+  const lines = sourceText.value.split("\n");
+  const lineStart = sourceText.value.lastIndexOf("\n", pos - 1) + 1;
+  const index = sourceText.value.slice(0, pos).split("\n").length - 1;
+  const target = index + delta;
+  if (target < 0 || target >= lines.length) return;
+
+  const offset = Math.min(pos - lineStart, lines[index].length);
+  [lines[index], lines[target]] = [lines[target], lines[index]];
+  const next = lines.join("\n");
+  sourceText.value = next;
+  currentDoc.value = next;
+  documentManager.markDirty();
+  let newLineStart = 0;
+  for (let i = 0; i < target; i += 1) newLineStart += lines[i].length + 1;
+  const newPos = newLineStart + Math.min(offset, lines[target].length);
+  void nextTick(() => area?.setSelectionRange(newPos, newPos));
+}
+
 /* ===== 原生菜单分发 =====
    Rust 把除主题/侧边栏/文件外的所有菜单 id 以 menu-command 原始 id 转发；
    file-command 是上一版为文件菜单建立的短命令，映射到同一分发器。 */
@@ -178,6 +216,9 @@ function dispatchMenu(id: string): void {
       break;
     case "file-save-as":
       void documentManager.saveFileAs();
+      break;
+    case "file-reopen":
+      void reopenLastFile();
       break;
     /* 编辑 */
     case "edit-undo":
@@ -303,6 +344,17 @@ function dispatchMenu(id: string): void {
     case "view-zoom-out":
       view.zoomOut();
       break;
+    /* UI-F10：侧栏底栏三入口。主页接真实的快速打开；设置/AI 只给状态栏提示，
+       不创建空面板、不发起网络请求。 */
+    case "home":
+      void quickOpen.open();
+      break;
+    case "file-preferences":
+      showNotice("偏好设置尚未实现");
+      break;
+    case "ai-status":
+      showNotice("AI 默认离线，未发起网络请求");
+      break;
     default:
       /* 原生菜单中暂为占位的项（新窗口/偏好/帮助）静默忽略，避免误报；
          其余未知 id 显式留痕，不静默吞掉（C-02）。 */
@@ -348,6 +400,26 @@ function onGlobalKeydown(event: KeyboardEvent): void {
   const mod = event.ctrlKey || event.metaKey;
   const key = event.key.toLowerCase();
 
+  /* T-005：原生菜单尚未加入该项，前端全局兜底 Ctrl+Shift+T。 */
+  if (mod && event.shiftKey && key === "t") {
+    event.preventDefault();
+    void reopenLastFile();
+    return;
+  }
+
+  /* T-030：IME 组词期不拦截；浮层打开时交给浮层自己处理方向键。 */
+  if (!event.isComposing && event.altKey && !mod &&
+      (key === "arrowup" || key === "arrowdown") &&
+      !findReplace.visible.value && !quickOpen.visible.value) {
+    event.preventDefault();
+    const delta: -1 | 1 = key === "arrowup" ? -1 : 1;
+    if (source.value) moveSourceLine(delta);
+    else if (delta < 0) commands.moveLineUp();
+    else commands.moveLineDown();
+    updateCursorPosition();
+    return;
+  }
+
   if (event.key === "Escape") {
     if (quickOpen.visible.value) quickOpen.close();
     else if (findReplace.visible.value) findReplace.close();
@@ -392,14 +464,21 @@ let autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
 onMounted(() => {
   window.addEventListener("keydown", onGlobalKeydown);
   window.addEventListener("wheel", onGlobalWheel, { passive: false });
+  document.addEventListener("selectionchange", updateCursorPosition);
+  updateCursorPosition();
 });
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onGlobalKeydown);
   window.removeEventListener("wheel", onGlobalWheel);
+  document.removeEventListener("selectionchange", updateCursorPosition);
   /* CR-21：释放所有在组件内注册的订阅/定时器，避免卸载后回调继续持有引用。 */
   if (autoSaveTimer) {
     clearTimeout(autoSaveTimer);
     autoSaveTimer = null;
+  }
+  if (noticeTimer) {
+    clearTimeout(noticeTimer);
+    noticeTimer = null;
   }
   for (const unlisten of unlisteners) unlisten();
   unlisteners.length = 0;
@@ -426,6 +505,28 @@ function countWords(md: string): number {
 }
 
 const wordCount = computed(() => countWords(currentDoc.value));
+/* UI-L04：换行类型从当前内容识别；编码按 read_text_file 的 UTF-8 实现事实展示。 */
+const lineEnding = computed(() => {
+  if (currentDoc.value.includes("\r\n")) return "UTF-8 · CRLF";
+  if (currentDoc.value.includes("\r")) return "UTF-8 · CR";
+  return "UTF-8 · LF";
+});
+const cursorLine = ref(1);
+const cursorColumn = ref(1);
+const cursorOffset = ref(0);
+
+/* 从 ProseMirror 选区推导行列/光标位置；headless 下 view 为 null 时保持 1:1/0，
+   不伪造位置，真实 Tauri 窗口由 selectionchange 事件持续刷新。 */
+function updateCursorPosition(): void {
+  const view = getEditorView();
+  if (!view) return;
+  const pos = Math.min(view.state.selection.from, view.state.doc.content.size);
+  const before = view.state.doc.textBetween(0, pos, "\n");
+  const lines = before.split("\n");
+  cursorLine.value = lines.length;
+  cursorColumn.value = lines[lines.length - 1].length + 1;
+  cursorOffset.value = pos;
+}
 /* zoom 是无单位 CSS 数值，必须以字符串传给 :style，避免被补 px 后缀。 */
 const zoomStyle = computed(() => String(zoom.value));
 </script>
@@ -443,7 +544,11 @@ const zoomStyle = computed(() => String(zoom.value));
       :fullscreen="fullscreen"
       @menu="dispatchMenu"
     />
-    <Sidebar :get-editor-view="getEditorView" @open-file="onOpenFile" />
+    <Sidebar
+      :get-editor-view="getEditorView"
+      @open-file="onOpenFile"
+      @command="dispatchMenu"
+    />
     <div
       ref="editorWrapRef"
       class="editor-wrap"
@@ -482,6 +587,12 @@ const zoomStyle = computed(() => String(zoom.value));
       :sidebar-visible="sidebarVisible"
       :focus="focus"
       :typewriter="typewriter"
+      :encoding="lineEnding"
+      syntax="Markdown"
+      :line="cursorLine"
+      :column="cursorColumn"
+      :cursor-offset="cursorOffset"
+      :notice="statusNotice"
       @command="dispatchMenu"
     />
   </main>

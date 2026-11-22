@@ -1,5 +1,5 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
-import type { Command } from "@milkdown/kit/prose/state";
+import { TextSelection, type Command } from "@milkdown/kit/prose/state";
 import {
   toggleMark,
   setBlockType,
@@ -45,6 +45,9 @@ export interface EditorCommands {
   taskList: () => void;
   indent: () => void;
   outdent: () => void;
+  /** T-030：在当前父节点内交换相邻块（段落/标题/列表项等）。 */
+  moveLineUp: () => void;
+  moveLineDown: () => void;
 }
 
 /** 在视图上执行一条 ProseMirror 命令。 */
@@ -61,6 +64,53 @@ function mark(view: EditorView | null, name: string) {
 /** 取节点类型，视图为空或 schema 缺项时返回 null。 */
 function node(view: EditorView | null, name: string) {
   return view ? view.state.schema.nodes[name] ?? null : null;
+}
+
+/**
+ * T-030：在选区所在的同一父节点内交换当前块与相邻块。
+ * 只移动完整块（段落/标题/列表项等），不拆文本节点；边界无相邻块时返回 false，
+ * 由调用方保持文档不变。撤销依赖 ProseMirror 默认 history。
+ */
+function moveSiblingBlock(view: EditorView | null, delta: -1 | 1): boolean {
+  if (!view) return false;
+  const { state } = view;
+  const { selection } = state;
+  const $from = selection.$from;
+  if ($from.depth < 1) return false;
+
+  const current = $from.node($from.depth);
+  if (!current.isTextblock && current.type.name !== "list_item") return false;
+  const parent = $from.node($from.depth - 1);
+  const index = $from.index($from.depth - 1);
+  const targetIndex = index + delta;
+  if (targetIndex < 0 || targetIndex >= parent.childCount) return false;
+
+  const parentStart = $from.before($from.depth - 1);
+  let currentPos = parentStart;
+  for (let i = 0; i < index; i += 1) currentPos += parent.child(i).nodeSize;
+  let targetPos = parentStart;
+  for (let i = 0; i < targetIndex; i += 1) targetPos += parent.child(i).nodeSize;
+  const target = parent.child(targetIndex);
+
+  const offset = Math.min(
+    Math.max(selection.from - currentPos, 0),
+    Math.max(current.nodeSize - 2, 0)
+  );
+  const tr = state.tr;
+  let newCurrentPos: number;
+  if (delta < 0) {
+    tr.delete(targetPos, targetPos + target.nodeSize);
+    newCurrentPos = targetPos;
+    tr.insert(newCurrentPos + current.nodeSize, target);
+  } else {
+    tr.delete(targetPos, targetPos + target.nodeSize);
+    tr.insert(currentPos, target);
+    newCurrentPos = currentPos + target.nodeSize;
+  }
+  const nextPos = Math.min(newCurrentPos + offset, tr.doc.content.size);
+  tr.setSelection(TextSelection.create(tr.doc, nextPos));
+  view.dispatch(tr);
+  return true;
 }
 
 export function useEditorCommands(getView: () => EditorView | null): EditorCommands {
@@ -177,6 +227,13 @@ export function useEditorCommands(getView: () => EditorView | null): EditorComma
     indent: () => {
       const n = node(getView(), "list_item");
       if (n) run(getView(), wrapIn(n));
+    },
+
+    moveLineUp: () => {
+      moveSiblingBlock(getView(), -1);
+    },
+    moveLineDown: () => {
+      moveSiblingBlock(getView(), 1);
     },
   };
 }

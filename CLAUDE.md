@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | **v1.2**（2026-11-12 CR-09 挂接稳定性与内存执行层专项门禁；规则本体未改） |
+| 文档版本 | **v1.3**（2026-11-22 CR-22 门禁信任锚加固：重取基线须带 CR 编号与 append-only 审计；规则本体未改） |
 | 版本口径 | 各基线文档版本号以 `docs/PRD.md` 文首为唯一事实源（D-13）；本表不硬编码其他文档版本号 |
 
 > **本文件是入口，不是规则本体。** 完整的约束、门禁、证据格式与执行协议在 **`docs/大模型开发契约.md`**（与 PRD 同级强制）。开始任务前先按下方顺序加载，再动手。
@@ -29,10 +29,10 @@
 
 ## 2. 项目定位与技术栈
 
-- 本地优先的桌面 Markdown 编辑器，L1（Typora 1.14.15 已有功能 100% 覆盖）为发布硬门槛；L2 插件 / L3 AI 为正式范围但不得挤占 L1。
-- Tauri 2 + Vue 3 + TypeScript + Milkdown 7（ProseMirror）；MIT；主平台 Windows。
+- 本地优先的桌面 Markdown 编辑器，L1（Typora 0.9.98 已有功能 100% 覆盖）为发布硬门槛；L2 插件 / L3 AI 为正式范围但不得挤占 L1。
+- Tauri 2 + Vue 3 + TypeScript + Milkdown 7（ProseMirror）；Apache-2.0；主平台 Windows。
 - 磁盘永远是标准 `.md`：无私有库、无私有格式、无强制云同步、无账号体系。
-- 对标基线唯一版本 **Typora 1.14.15**；范围唯一依据 `docs/Typora功能清单.md` 的 T-xxx 条目。
+- 对标基线唯一版本 **Typora 0.9.98**；范围唯一依据 `docs/Typora功能清单.md` 的 T-xxx 条目。
 
 ## 3. 目录约定
 
@@ -44,7 +44,7 @@
 
 | 编号 | 一句话 |
 |---|---|
-| C-01 | 基线文件（清单见 `docs/.gate-baseline.json`，现含 5 份基线文档 + 稳定性与内存方案 + 门禁脚本）只读，改动须走 CR 变更评估并重新生成基线 hash |
+| C-01 | 基线文件（清单见 `docs/.gate-baseline.json`，现含 5 份基线文档 + 稳定性与内存方案 + 门禁脚本 + `.gate-state.json` + `budget.json` + `collect-memory.mjs`）只读，改动须走 CR 变更评估并带 `--cr=CR-xx` 重新生成基线 hash 与 append-only 审计 |
 | C-02 | 禁止静默删减任何 F / T / UI 条目，做不到的标 `BLOCKED` 并停问 |
 | C-03 | 禁止提前插入 V1.1 / V1.2 后置能力 |
 | C-06/07 | `[目标]` 不是实测值；「已验证 / 已对齐」必须附证据路径 |
@@ -81,12 +81,12 @@ pnpm gates --stage=doc              # 开工 / 提交：加载、基线 hash、�
 pnpm gates --stage=ui               # UI 改动：裸值 / token 一致性
 pnpm gates --stage=ui-evidence      # UI 打勾：证据链
 pnpm gates --stage=1                # 阶段 0 退出闸门（未批准时退出码 2 = BLOCK）
-pnpm gates --stage=merge            # 合并：Round-Trip + 构建证据
+pnpm gates --stage=merge            # 合并：Round-Trip + 构建证据 + G-15 内存回归
 pnpm gates --stage=security         # 安全基线
 pnpm gates --stage=stability        # 稳定性与内存专项（G-13～G-15；当前 3 条如实判 FAIL）
 pnpm gates --stage=release          # 发版总闸
 node scripts/collect-memory.mjs --doc=idle       # 原始内存测量（只采集，不判定）
-pnpm gates --init-baseline          # 仅走完 CR 后重新取基线 hash
+node scripts/check-gates.mjs --init-baseline --cr=CR-xx  # 仅走完 CR 六步后在本地重取；CI 拒绝
 pnpm install
 pnpm build                          # vue-tsc --noEmit + vite build
 pnpm tauri dev                      # 真实窗口开发

@@ -1,7 +1,7 @@
 {
   "schema": "xinfeimd.gate-run/1",
   "stage": "doc",
-  "produced_at": "2026-11-22T12:17:07.839Z",
+  "produced_at": "2026-11-22T12:28:49.301Z",
   "producer": "agent",
   "exit_code": 0,
   "summary": {
@@ -62,7 +62,7 @@
   },
   "wording": {
     "hits": [],
-    "exempted": 43,
+    "exempted": 45,
     "requirement_rows_checked": 62
   },
   "ui_tokens": {
@@ -84,7 +84,7 @@
       "id": "G-02",
       "name": "需求基线未漂移",
       "status": "PASS",
-      "detail": "7 个基线文件 hash 全部一致",
+      "detail": "10 个基线文件 hash 全部一致，重取审计可追溯",
       "evidence": "docs/.gate-baseline.json",
       "gate": "G-02"
     },
@@ -100,7 +100,7 @@
       "id": "G-04",
       "name": "表述合规（禁用词 / 四态标记）",
       "status": "PASS",
-      "detail": "禁用词命中 0（已豁免词表定义行 43 行），四态标记无误用",
+      "detail": "禁用词命中 0（已豁免词表定义行 45 行），四态标记无误用",
       "evidence": "docs/benchmarks/gates/last-run.json",
       "gate": "G-04"
     },

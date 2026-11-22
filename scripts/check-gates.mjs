@@ -10,7 +10,10 @@
  *   node scripts/check-gates.mjs --stage=doc
  *   node scripts/check-gates.mjs --stage=stability   # 稳定性与内存专项（G-13～G-15）
  *   node scripts/check-gates.mjs --stage=release
- *   node scripts/check-gates.mjs --init-baseline
+ *   node scripts/check-gates.mjs --init-baseline --cr=CR-xx   # 仅走完 CR 六步后可用
+ *
+ * CR-22 / D-22：重取基线须带已在 PRD 0.4 登记的 CR 编号，并写 append-only 审计，
+ * 防止「改基线文件 → 无痕重取」使 C-19 在技术上失效；CI 只允许判定，不更新 hash。
  *
  * 退出码：0 PASS / 1 FAIL / 2 BLOCK / 3 脚本自身错误
  */
@@ -42,6 +45,10 @@ const BASELINE_FILES = [
   'docs/大模型开发契约.md',
   'docs/稳定性与内存优化方案.md',
   'scripts/check-gates.mjs',
+  // CR-22 / D-22：判定状态、阈值与证据产生器同样不可被静默改写
+  'docs/.gate-state.json',
+  'docs/benchmarks/memory/budget.json',
+  'scripts/collect-memory.mjs',
 ];
 
 const REQUIRED_DOCS = [
@@ -71,18 +78,23 @@ const GATE_STAGES = {
   // CR-09 / D-18：专项门禁只在 stability 与 release 生效，doc stage 输出 SKIP
   'G-13': ['stability', 'release'],
   'G-14': ['stability', 'release'],
-  'G-15': ['stability', 'release'],
+  // CR-22 / D-22：契约 3.1 写明「合并与发版前」，merge stage 亦须判定
+  'G-15': ['stability', 'merge', 'release'],
 };
 
 const args = process.argv.slice(2);
 const stageArg = args.find((a) => a.startsWith('--stage='));
 const stage = stageArg ? stageArg.split('=')[1] : 'doc';
 const initBaseline = args.includes('--init-baseline');
+const crArg = args.find((a) => a.startsWith('--cr='));
+const crId = crArg ? crArg.split('=')[1] : null;
 const showHelp = args.includes('--help') || args.includes('-h');
+const HISTORY_PATH = path.join(GATES_DIR, 'baseline-history.jsonl');
 
 if (showHelp) {
-  console.log('用法: node scripts/check-gates.mjs [--stage=' + STAGES.join('|') + '] [--init-baseline]');
+  console.log('用法: node scripts/check-gates.mjs [--stage=' + STAGES.join('|') + '] [--init-baseline --cr=CR-xx]');
   console.log('退出码: 0 PASS / 1 FAIL / 2 BLOCK / 3 脚本自身错误');
+  console.log('重取基线须带 --cr=CR-xx，且该编号已在 docs/PRD.md 0.4 变更记录登记。');
   process.exit(0);
 }
 
@@ -94,6 +106,27 @@ if (!STAGES.includes(stage)) {
 // ---------------------------------------------------------------- baseline
 
 if (initBaseline) {
+  // CR-22 / RC-07：信任锚＝CI 环境变量 + 受保护分支。CI 上只允许判定、不允许更新 hash，
+  // 基线重取必须在本地经 CR 审查后由人类提交；脚本在 CI 直接拒绝重取，防止流水线自改写基线。
+  const inCI = process.env.CI === 'true' || process.env.CI === '1' || process.env.GITHUB_ACTIONS === 'true';
+  if (inCI) {
+    console.error('拒绝在 CI 上重取基线：基线重取须在本地经 CR 审查后提交；CI 只执行判定，不更新 hash（RC-07）。');
+    process.exit(3);
+  }
+  // CR-22 / D-22：无授权重取基线等同于官方后门，必须拒绝
+  if (!crId || !/^CR-\d{2}$/.test(crId)) {
+    console.error('拒绝生成基线：必须提供 --cr=CR-xx（如 --cr=CR-22），见契约 7.3 第 5 步。');
+    process.exit(3);
+  }
+  const prdText = read(P('docs/PRD.md')) || '';
+  const i04 = prdText.indexOf('### 0.4');
+  const i05 = prdText.indexOf('### 0.5');
+  const section04 = i04 >= 0 ? prdText.slice(i04, i05 > i04 ? i05 : undefined) : '';
+  if (!section04.includes(crId)) {
+    console.error('拒绝生成基线：' + crId + ' 未在 docs/PRD.md 0.4 变更记录登记；先完成 CR 六步的第 1～4 步。');
+    process.exit(3);
+  }
+
   const files = {};
   const missing = [];
   for (const f of BASELINE_FILES) {
@@ -105,15 +138,31 @@ if (initBaseline) {
     console.error('无法生成基线，以下文件缺失: ' + missing.join(', '));
     process.exit(3);
   }
-  fs.mkdirSync(DOCS, { recursive: true });
+  fs.mkdirSync(GATES_DIR, { recursive: true });
   const payload = {
     schema: 'xinfeimd.gate-baseline/1',
     note: '只读基线。改动其中任一文件须先走 CR 变更评估（docs/大模型开发契约.md 7.3）',
+    cr: crId,
     generated_at: new Date().toISOString(),
     files,
   };
   fs.writeFileSync(BASELINE_PATH, JSON.stringify(payload, null, 2) + '\n', 'utf8');
-  console.log('基线已生成: ' + rel(BASELINE_PATH) + '（' + Object.keys(files).length + ' 个文件）');
+
+  // append-only 审计：actor 按脚本声明值记录，不伪称人工批准，不覆盖历史行
+  const prevLines = fs.existsSync(HISTORY_PATH)
+    ? (read(HISTORY_PATH) || '').trim().split('\n').filter(Boolean).length : 0;
+  const entry = {
+    sequence: prevLines + 1,
+    cr: crId,
+    actor: 'agent',
+    generated_at: payload.generated_at,
+    file_count: Object.keys(files).length,
+    file_hashes: files,
+  };
+  fs.appendFileSync(HISTORY_PATH, JSON.stringify(entry) + '\n', 'utf8');
+
+  console.log('基线已生成: ' + rel(BASELINE_PATH) + '（' + Object.keys(files).length + ' 个文件，' + crId + '）');
+  console.log('审计已追加: ' + rel(HISTORY_PATH) + ' 第 ' + entry.sequence + ' 行');
   process.exit(0);
 }
 
@@ -191,7 +240,7 @@ let baselineDrift = [];
   else {
     const raw = read(BASELINE_PATH);
     if (!raw) {
-      fail(id, name, 'docs/.gate-baseline.json 不存在，先运行 node scripts/check-gates.mjs --init-baseline', rel(BASELINE_PATH));
+      fail(id, name, 'docs/.gate-baseline.json 不存在，须走完 CR 六步后运行 node scripts/check-gates.mjs --init-baseline --cr=CR-xx', rel(BASELINE_PATH));
     } else {
       let baseline;
       try { baseline = JSON.parse(raw); }
@@ -204,7 +253,23 @@ let baselineDrift = [];
       if (baselineDrift.length) {
         fail(id, name, '未授权改动: ' + baselineDrift.join(', ') + '；须提供 CR-xx 编号并走 7.3 流程', rel(BASELINE_PATH));
       } else {
-        ok(id, name, Object.keys(baseline.files || {}).length + ' 个基线文件 hash 全部一致', rel(BASELINE_PATH));
+        // CR-22 / D-22：基线重取必须能在 append-only 审计中找到对应记录，
+        // 防止「改基线 → 无痕重取」；审计缺失或记录不符一律判 FAIL。
+        const historyRaw = read(HISTORY_PATH);
+        let auditReason = '';
+        if (!historyRaw) {
+          auditReason = 'baseline-history.jsonl 缺失，基线重取无审计留痕';
+        } else {
+          const entries = historyRaw.trim().split('\n').filter(Boolean)
+            .map((l) => { try { return JSON.parse(l); } catch { return null; } });
+          const match = entries.find((e) => e && e.cr === baseline.cr && e.generated_at === baseline.generated_at);
+          if (!match) auditReason = '基线 cr=' + String(baseline.cr) + ' 在审计日志中无对应记录';
+          else if (JSON.stringify(match.file_hashes) !== JSON.stringify(baseline.files)) {
+            auditReason = '审计记录的 file_hashes 与当前基线不一致';
+          }
+        }
+        if (auditReason) fail(id, name, auditReason, rel(HISTORY_PATH));
+        else ok(id, name, Object.keys(baseline.files || {}).length + ' 个基线文件 hash 全部一致，重取审计可追溯', rel(BASELINE_PATH));
       }
     }
   }
@@ -406,8 +471,17 @@ const uiTokens = { nakedColors: [], offScale: [], specMissing: [], extra: [] };
     const problems = [];
     if (checked < 73) problems.push('打勾 ' + checked + '/73');
     if (excCount > 6) problems.push('例外 ' + excCount + ' 条 > 上限 6');
+    // CR-22 / D-22：PRD 第 10 章验收第 3 条要求 AP-01～AP-16 全部排除，原脚本未判定
+    const apText = read(P('docs', 'evidence', 'ap-exclusions.md')) || '';
+    const apMissing = [];
+    for (let i = 1; i <= 16; i += 1) {
+      const key = 'AP-' + String(i).padStart(2, '0');
+      if (!apText.includes(key)) apMissing.push(key);
+    }
+    if (!apText) problems.push('ap-exclusions.md 缺失，16 条反模式无排除记录');
+    else if (apMissing.length) problems.push('AP 排除记录缺 ' + apMissing.length + ' 条: ' + apMissing.slice(0, 4).join(','));
     if (problems.length) block(id, name, problems.join('；') + '；发布验收不得开始', 'docs/benchmarks/ui-contrast/');
-    else ok(id, name, '73 条全关闭，例外 ' + excCount + '/6', rel(exceptionsPath));
+    else ok(id, name, '73 条全关闭、AP-16 逐条排除、例外 ' + excCount + '/6', rel(exceptionsPath));
   }
 }
 
@@ -489,6 +563,13 @@ const uiTokens = { nakedColors: [], offScale: [], specMissing: [], extra: [] };
       if (fdRows !== 8) problems.push('FD 故障域 ' + fdRows + '/8');
       if (sRows !== 8) problems.push('S 演练定义 ' + sRows + '/8');
     }
+    // CR-22 / D-22：统一适用契约 4.2 十字段，禁止 agent 自证与手写空证据
+    const EVIDENCE_FIELDS = [
+      'gate_id', 'requirement_id', 'verdict', 'measured', 'threshold',
+      'environment', 'command', 'produced_at', 'producer', 'evidence_files',
+    ];
+    const nonEmpty = (v) => v !== null && v !== undefined && v !== ''
+      && (typeof v !== 'object' || (Array.isArray(v) ? v.length > 0 : Object.keys(v).length > 0));
     const evDir = P('docs', 'evidence', 'stability');
     for (let i = 1; i <= 8; i += 1) {
       const key = 'S-' + String(i).padStart(2, '0');
@@ -497,13 +578,24 @@ const uiTokens = { nakedColors: [], offScale: [], specMissing: [], extra: [] };
       let ev;
       try { ev = JSON.parse(read(f)); }
       catch { problems.push(key + ' JSON 解析失败'); continue; }
+      const missingFields = EVIDENCE_FIELDS.filter((k) => !(k in ev) || ev[k] === null || ev[k] === undefined || ev[k] === '');
+      if (missingFields.length) problems.push(key + ' 缺字段 ' + missingFields.join('/'));
       if (ev.verdict !== 'pass') problems.push(key + ' verdict≠pass');
-      if (ev.measured === undefined || ev.measured === null || ev.threshold === undefined || ev.threshold === null) {
-        problems.push(key + ' 缺 measured/threshold');
+      if (!['ci', 'human'].includes(ev.producer)) {
+        problems.push(key + ' producer=' + String(ev.producer) + '，须 ci/human（禁止 agent 自证）');
+      }
+      for (const k of ['measured', 'threshold', 'evidence_files']) {
+        if (!nonEmpty(ev[k])) problems.push(key + ' ' + k + ' 为空');
+      }
+      if (Array.isArray(ev.evidence_files)) {
+        for (const ef of ev.evidence_files) {
+          if (typeof ef !== 'string' || !fs.existsSync(P(ef))) { problems.push(key + ' 证据文件不存在: ' + String(ef)); break; }
+        }
       }
     }
+    if (!fs.existsSync(path.join(evDir, 'recovery.log'))) problems.push('recovery.log 缺失');
     if (problems.length) fail(id, name, problems.slice(0, 10).join('；') + (problems.length > 10 ? '；…共 ' + problems.length + ' 项' : ''), 'docs/evidence/stability/');
-    else ok(id, name, '方案章节齐备、FD/S 编号连续、S-01～S-08 演练证据全通过', 'docs/evidence/stability/');
+    else ok(id, name, '方案章节齐备、FD/S 编号连续、S-01～S-08 十字段证据齐备且 producer=ci/human', 'docs/evidence/stability/');
   }
 }
 
@@ -555,8 +647,18 @@ const uiTokens = { nakedColors: [], offScale: [], specMissing: [], extra: [] };
         if (!lc.includes(fn)) problems.push('lifecycle.ts 缺导出 ' + fn);
       }
     }
+    // CR-22 / D-22：契约 4.2 要求台账 remaining=0，原脚本未判定
+    const ledgerPath = P('docs', 'evidence', 'stability', 'lifecycle-ledger.json');
+    const ledgerRaw = read(ledgerPath);
+    if (!ledgerRaw) problems.push('lifecycle-ledger.json 缺失（台账快照）');
+    else {
+      try {
+        const ledger = JSON.parse(ledgerRaw);
+        if (ledger.remaining !== 0) problems.push('生命周期台账 remaining=' + String(ledger.remaining) + '，应为 0');
+      } catch { problems.push('lifecycle-ledger.json JSON 解析失败'); }
+    }
     if (problems.length) fail(id, name, problems.join('；'), 'docs/benchmarks/memory/budget.json');
-    else ok(id, name, '预算字段/合计/映射齐备，生命周期台账三接口存在', 'docs/benchmarks/memory/budget.json');
+    else ok(id, name, '预算字段/合计/映射齐备，三接口存在且台账 remaining=0', 'docs/benchmarks/memory/budget.json');
   }
 }
 
@@ -572,9 +674,21 @@ const uiTokens = { nakedColors: [], offScale: [], specMissing: [], extra: [] };
     if (!collector) problems.push('collect-memory.mjs 缺失');
     else if (!collector.includes('no_process')) problems.push('采集脚本缺 no_process 分支（禁止把 0 当测量值）');
 
+    // CR-22 / D-22：阈值只取 budget.json（已纳入 G-02 hash 基线），
+    // 不采信采集报告自带的 budget_limit_mb，防止改证据绕过超预算判定。
     const budgetRaw = read(P('docs', 'benchmarks', 'memory', 'budget.json'));
     let tolerance = 10;
-    try { tolerance = JSON.parse(budgetRaw).tolerance_pct ?? 10; } catch { /* G-14 已报 */ }
+    const budgetLimits = { idle: null, large_doc: null };
+    try {
+      const b = JSON.parse(budgetRaw);
+      tolerance = b.tolerance_pct ?? 10;
+      budgetLimits.idle = b.baselines?.idle?.limit ?? null;
+      budgetLimits.large_doc = b.baselines?.large_doc?.limit ?? null;
+    } catch { /* G-14 已报 */ }
+    if (tolerance !== 10) problems.push('tolerance_pct=' + tolerance + '，应为 10（6.3）');
+    for (const key of ['idle', 'large_doc']) {
+      if (typeof budgetLimits[key] !== 'number') problems.push('budget.json 缺 ' + key + '.limit');
+    }
 
     const dir = P('docs', 'benchmarks', 'memory');
     const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^run-.*\.json$/.test(f)) : [];
@@ -585,7 +699,7 @@ const uiTokens = { nakedColors: [], offScale: [], specMissing: [], extra: [] };
       try { s = JSON.parse(read(path.join(dir, f))); }
       catch { problems.push(f + ' JSON 解析失败'); continue; }
       if (s.status !== 'ok' || typeof s.measured_mb !== 'number' || !Number.isFinite(s.measured_mb)) { skipped += 1; continue; }
-      if (valid[s.scenario]) valid[s.scenario].push({ t: s.produced_at, mb: s.measured_mb, limit: s.budget_limit_mb });
+      if (valid[s.scenario]) valid[s.scenario].push({ t: s.produced_at, mb: s.measured_mb });
     }
     if (!files.length) problems.push('无 run-*.json 采集报告');
     else if (skipped) problems.push(skipped + ' 份报告为 no_process / collect_error，不计入有效样本');
@@ -593,8 +707,9 @@ const uiTokens = { nakedColors: [], offScale: [], specMissing: [], extra: [] };
       const arr = valid[key].sort((a, b) => String(a.t).localeCompare(String(b.t)));
       if (!arr.length) { problems.push(key + ' 无有效实测样本'); continue; }
       const last = arr[arr.length - 1];
-      if (typeof last.limit === 'number' && last.mb > last.limit * (1 + tolerance / 100)) {
-        problems.push(key + ' 实测 ' + last.mb + ' MB 超预算 ' + last.limit + ' MB');
+      const limit = budgetLimits[key];
+      if (typeof limit === 'number' && last.mb > limit * (1 + tolerance / 100)) {
+        problems.push(key + ' 实测 ' + last.mb + ' MB 超预算 ' + limit + ' MB');
       }
       if (arr.length >= 2) {
         const prev = arr[arr.length - 2].mb;

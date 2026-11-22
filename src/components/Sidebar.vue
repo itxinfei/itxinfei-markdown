@@ -130,14 +130,14 @@ function onResizeEnd(): void {
   height: 100%;
   overflow: hidden;
   background: var(--bg-chrome);
-  border-right: var(--border-w) solid var(--border);
+  /* CR-21：去掉 1px 硬边框，改用与编辑区底色的自然分界；拖拽时由 resizer 提供反馈 */
   transition: width var(--dur-panel) ease;
 }
 .sidebar.is-resizing {
   transition: none;
 }
 .sidebar.is-collapsed {
-  border-right-color: transparent;
+  background: transparent;
 }
 
 .sidebar-inner {
@@ -147,53 +147,55 @@ function onResizeEnd(): void {
   flex-direction: column;
 }
 
+/* CR-21：header 不再用整条下边框，留白 + 内部分段药丸形成层次 */
 .sidebar-header {
   flex: 0 0 auto;
-  height: var(--ui-control-h);
+  height: calc(var(--ui-control-h) + 8px);
   display: flex;
-  align-items: stretch;
+  align-items: center;
   justify-content: space-between;
-  border-bottom: var(--border-w) solid var(--border);
+  gap: 6px;
+  padding: 4px 8px;
 }
 
-/* 文字分段 tab：平分宽度，active 标签下方 4px 下划线（对齐 .info-panel-tab） */
+/* 文字分段 tab：两枚圆润药丸，选中用柔和底色，不再有 4px 硬下划线 */
 .sidebar-tabs {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   flex: 1;
   min-width: 0;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-control);
+  background: rgba(128, 128, 128, 0.08);
 }
 .seg-tab {
   position: relative;
   flex: 1;
-  padding: 0;
+  height: calc(var(--ui-control-h) - 4px);
+  padding: 0 8px;
   border: none;
+  border-radius: calc(var(--radius-control) - 1px);
   background: transparent;
   color: var(--fg-secondary);
   font-family: var(--font-ui);
   font-size: var(--fs-sidebar);
   cursor: pointer;
-  opacity: 0.8;
-  transition: color var(--dur-hover), opacity var(--dur-hover);
+  transition: color var(--dur-hover), background-color var(--dur-hover),
+    box-shadow var(--dur-hover);
 }
 .seg-tab:hover {
   color: var(--fg-primary);
+  background: var(--bg-sidebar-hover);
 }
 .seg-tab.active {
-  color: var(--fg-primary);
-  opacity: 1;
+  color: var(--fg-selected);
+  background: var(--bg-menu);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  font-weight: var(--fw-semibold);
 }
 .seg-border {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 0;
-  background: var(--fg-primary);
-  transition: height var(--dur-hover);
-}
-.seg-tab.active .seg-border {
-  height: 4px;
+  display: none;
 }
 
 .sidebar-actions {
@@ -240,7 +242,7 @@ function onResizeEnd(): void {
   position: absolute;
   top: 0;
   right: 0;
-  width: 6px;
+  width: 5px;
   height: 100%;
   cursor: col-resize;
   z-index: var(--z-sidebar);
@@ -250,12 +252,15 @@ function onResizeEnd(): void {
   position: absolute;
   top: 0;
   right: 0;
-  width: var(--border-w);
+  width: 2px;
   height: 100%;
+  border-radius: 2px;
   background: transparent;
   transition: background-color var(--dur-hover);
 }
-.sidebar-resizer:hover::after {
+.sidebar-resizer:hover::after,
+.sidebar.is-resizing .sidebar-resizer::after {
   background: var(--accent);
+  opacity: 0.55;
 }
 </style>

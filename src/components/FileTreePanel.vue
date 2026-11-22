@@ -111,8 +111,7 @@ async function selectFile(node: FileNodeData): Promise<void> {
 
 .file-toolbar {
   flex: 0 0 auto;
-  padding: 8px;
-  border-bottom: var(--border-w) solid var(--border);
+  padding: 8px 8px 4px;
 }
 
 .open-btn {
@@ -124,16 +123,16 @@ async function selectFile(node: FileNodeData): Promise<void> {
   font-family: var(--font-ui);
   font-size: var(--fs-sidebar);
   color: var(--fg-secondary);
-  background: var(--bg-app);
-  border: var(--border-w) solid var(--border);
+  background: var(--bg-menu);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   cursor: pointer;
-  transition: color var(--dur-hover), border-color var(--dur-hover),
-    background-color var(--dur-hover);
+  transition: color var(--dur-hover), background-color var(--dur-hover),
+    box-shadow var(--dur-hover);
 }
 .open-btn:hover:not(:disabled) {
-  color: var(--accent);
-  border-color: var(--accent);
+  color: var(--fg-selected);
+  background: var(--bg-menu-hover);
 }
 .open-btn:disabled {
   opacity: 0.6;
@@ -144,21 +143,25 @@ async function selectFile(node: FileNodeData): Promise<void> {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--sp-panel-pad-y) 4px;
+  padding: 2px 6px 8px;
 }
 
 .file-notice {
-  margin: 0;
-  padding: 8px 12px;
+  margin: 4px 8px 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  background: var(--bg-menu-hover);
   font-size: var(--fs-sidebar);
-  color: var(--fg-muted);
+  color: var(--fg-secondary);
 }
 
 .file-empty {
-  margin: 0;
+  margin: 8px;
   padding: 16px 12px;
+  border-radius: var(--radius-control);
   font-size: var(--fs-sidebar);
   color: var(--fg-muted);
+  text-align: center;
 }
 
 .file-tree::-webkit-scrollbar {

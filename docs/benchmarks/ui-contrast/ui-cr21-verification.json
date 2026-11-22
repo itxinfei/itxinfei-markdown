@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "cr": "CR-21",
+    "source": "app CDP headless",
+    "capturedAt": "2026-11-22T12:15:36.450Z"
+  },
+  "passed": 14,
+  "total": 14,
+  "checks": [
+    {
+      "name": "菜单分组数=5",
+      "ok": true,
+      "detail": "groupCount=5"
+    },
+    {
+      "name": "菜单分组标签=文件,编辑,段落,格式,视图",
+      "ok": true,
+      "detail": "labels=文件,编辑,段落,格式,视图"
+    },
+    {
+      "name": "点击分组弹出下拉",
+      "ok": true,
+      "detail": "popupOpen=true"
+    },
+    {
+      "name": "文件菜单项数=5",
+      "ok": true,
+      "detail": "itemCount=5"
+    },
+    {
+      "name": "菜单项显示快捷键提示",
+      "ok": true,
+      "detail": "shortcutCount=5"
+    },
+    {
+      "name": "点击菜单命令触发快速打开浮层",
+      "ok": true,
+      "detail": "quickOpenVisible=true"
+    },
+    {
+      "name": "大纲项无硬底边框",
+      "ok": true,
+      "detail": "outlineBorder=0px"
+    },
+    {
+      "name": "侧栏无硬右边框",
+      "ok": true,
+      "detail": "sidebarBorder=0px"
+    },
+    {
+      "name": "侧栏 tab 为圆角药丸",
+      "ok": true,
+      "detail": "tabRadius=5px"
+    },
+    {
+      "name": "旧的4px硬下划线已隐藏",
+      "ok": true,
+      "detail": "segBorderDisplay=none"
+    },
+    {
+      "name": "大纲项已渲染",
+      "ok": true,
+      "detail": "outlineItems=2"
+    },
+    {
+      "name": "点击大纲项高亮切换",
+      "ok": true,
+      "detail": "activeIdx=1, target=1"
+    },
+    {
+      "name": "大纲项键盘可达(tabindex=0)",
+      "ok": true,
+      "detail": "tabindex=0"
+    },
+    {
+      "name": "无未接线菜单告警",
+      "ok": true,
+      "detail": "warnCount=0"
+    }
+  ],
+  "warnings": []
+}

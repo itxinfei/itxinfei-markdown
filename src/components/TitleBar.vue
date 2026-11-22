@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import MenuBar from "./MenuBar.vue";
 
 /* Typora 0.9.x 顶部标题栏（UI-L10）：24px 高、距顶 4px、贯穿编辑区上方。
    左侧为可拖拽区（显示文件名），右侧为窗口控制按钮（最小化/最大化/关闭）。
@@ -39,16 +40,8 @@ async function winAction(action: "minimize" | "maximize" | "close"): Promise<voi
 <template>
   <header class="title-bar" role="banner">
     <div class="title-drag" data-tauri-drag-region>
-      <button
-        class="title-menu-btn"
-        type="button"
-        title="文件 (Ctrl+F 查找)"
-        @click="emit('menu', 'file-menu')"
-      >
-        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.3">
-          <path d="M3 4h10M3 8h10M3 12h10" stroke-linecap="round" />
-        </svg>
-      </button>
+      <!-- CR-21：替换原坏按钮（file-menu 无 case），接入完整下拉菜单 -->
+      <MenuBar @command="(id) => emit('menu', id)" />
       <span class="title-name">{{ titleText }}</span>
     </div>
     <div class="title-controls">
@@ -93,26 +86,10 @@ async function winAction(action: "minimize" | "maximize" | "close"): Promise<voi
   app-region: drag;
 }
 
-.title-menu-btn,
 .win-btn {
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
-
-.title-menu-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 18px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-.title-menu-btn:hover { background: var(--item-hover-bg, rgba(0, 0, 0, 0.06)); }
 
 .title-name {
   overflow: hidden;
@@ -141,6 +118,6 @@ async function winAction(action: "minimize" | "maximize" | "close"): Promise<voi
   color: inherit;
   cursor: pointer;
 }
-.win-btn:hover { background: var(--item-hover-bg, rgba(0, 0, 0, 0.08)); }
-.win-close:hover { background: #e81123; color: #fff; }
+.win-btn:hover { background: var(--bg-menu-hover); }
+.win-close:hover { background: var(--danger, #c0392b); color: #fff; }
 </style>

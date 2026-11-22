@@ -50,6 +50,9 @@ function writeMarkdown(markdown: string): void {
    内容变化时向上 emit update:modelValue，为文档管理提供响应式脏状态来源，
    自动保存与状态栏提示共用这一条事件链。
    用 dataset 标记避免重复绑定。 */
+/* CR-21：loading 完成时把真实 view 缓存到实例变量，供 getView 同步返回。
+   部分 Milkdown 版本下 editor.action 回调非同步，直接 action 取 view 会拿到 null。 */
+let cachedView: EditorView | null = null;
 watch(
   loading,
   (isLoading) => {
@@ -58,11 +61,14 @@ watch(
     if (!editor) return;
     editor.action((ctx) => {
       const view = ctx.get(editorViewCtx);
-      if (view && view.dom && !view.dom.dataset.xinfeiContentBound) {
-        view.dom.dataset.xinfeiContentBound = "1";
-        view.dom.addEventListener("input", () => {
-          emit("update:modelValue", readMarkdown());
-        });
+      if (view && view.dom) {
+        cachedView = view;
+        if (!view.dom.dataset.xinfeiContentBound) {
+          view.dom.dataset.xinfeiContentBound = "1";
+          view.dom.addEventListener("input", () => {
+            emit("update:modelValue", readMarkdown());
+          });
+        }
       }
     });
   },
@@ -75,6 +81,9 @@ watch(
    函数 editor.action 闭包绑定正确，可通过其回调参数拿到真实 Ctx。
    editorViewCtx 初始值是空对象 {}，必须校验 state/dom 确认视图真正就绪。 */
 function getView(): EditorView | null {
+  /* CR-21：优先返回 loading 完成时缓存的 view（同步可靠），
+     缓存未就绪时再尝试 action 读取作为兜底。 */
+  if (cachedView && cachedView.state && cachedView.dom) return cachedView;
   const editor = get();
   if (!editor) return null;
   let view: EditorView | null = null;
@@ -83,6 +92,7 @@ function getView(): EditorView | null {
       const candidate = ctx.get(editorViewCtx);
       if (candidate && candidate.state && candidate.dom) {
         view = candidate;
+        cachedView = candidate;
       }
     });
   } catch {

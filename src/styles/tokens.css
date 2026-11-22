@@ -97,6 +97,14 @@
   --border-heading: #eeeeee;        /* [已校准 0.9.98] h1/h2 border-bottom */
   --border-table: #dfe2e5;          /* [已校准 0.9.98] th,td border */
   --accent: #4183c4;                /* [已校准 0.9.98] a{color} */
+  /* 柔和视觉（CR-21）：侧栏/菜单的选中与悬浮底色，减少硬边框、用底色分层 */
+  --bg-selected: #e8eef5;           /* [目标] 侧栏选中项底色（带 accent 色调） */
+  --fg-selected: #2b6ba8;           /* [目标] 选中项文字色 */
+  --bg-menu: #ffffff;               /* [目标] 下拉菜单面板底色 */
+  --bg-menu-hover: #eef3f8;         /* [目标] 菜单项悬浮底色 */
+  --divider-soft: #f0f0f0;          /* [目标] 柔和分隔线（比 --border 更浅） */
+  --shadow-menu: 0 6px 22px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.06);  /* [目标] 浮层阴影 */
+  --danger: #c0392b;                /* [目标] 窗口关闭按钮 hover */
   --selection: Highlight;           /* [目标] 系统高亮色 */
   /* 代码高亮：低饱和，禁止荧光色（[目标]，0.9.98 无高亮主题实测） */
   --code-hl-keyword: #4183c4;
@@ -148,6 +156,14 @@
   --border-table: #474d54;          /* [已校准 0.9.98] th,td border */
   --accent: #6dc1e7;                /* [已校准 0.9.98] --primary-color */
   --selection: #4a89dc;             /* [已校准 0.9.98] ::selection */
+  /* 柔和视觉（CR-21，深色） */
+  --bg-selected: #35485a;
+  --fg-selected: #a9d6f2;
+  --bg-menu: #3a3f44;
+  --bg-menu-hover: #454b52;
+  --divider-soft: #3a4046;
+  --shadow-menu: 0 6px 22px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --danger: #e04848;
   --code-hl-keyword: #a3d5fe;       /* [目标] */
   --code-hl-string: #98b98a;        /* [目标] */
   --code-hl-comment: #7a8088;       /* [目标] */

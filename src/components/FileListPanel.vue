@@ -86,7 +86,12 @@ defineExpose({ openFolder });
         :key="item.path"
         class="file-list-item"
         :class="{ active: selectedPath === item.path }"
+        tabindex="0"
+        role="button"
+        :aria-label="`打开 ${item.name}`"
         @click="selectFile(item)"
+        @keydown.enter="selectFile(item)"
+        @keydown.space.prevent="selectFile(item)"
       >
         <p class="file-list-item-file-name">
           {{ splitName(item.name).base }}<span
@@ -111,8 +116,7 @@ defineExpose({ openFolder });
 
 .filelist-toolbar {
   flex: 0 0 auto;
-  padding: 8px;
-  border-bottom: var(--border-w) solid var(--border);
+  padding: 8px 8px 4px;
 }
 
 .open-btn {
@@ -124,16 +128,16 @@ defineExpose({ openFolder });
   font-family: var(--font-ui);
   font-size: var(--fs-sidebar);
   color: var(--fg-secondary);
-  background: var(--bg-app);
-  border: var(--border-w) solid var(--border);
+  background: var(--bg-menu);
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   cursor: pointer;
-  transition: color var(--dur-hover), border-color var(--dur-hover),
-    background-color var(--dur-hover);
+  transition: color var(--dur-hover), background-color var(--dur-hover),
+    box-shadow var(--dur-hover);
 }
 .open-btn:hover:not(:disabled) {
-  color: var(--accent);
-  border-color: var(--accent);
+  color: var(--fg-selected);
+  background: var(--bg-menu-hover);
 }
 .open-btn:disabled {
   opacity: 0.6;
@@ -145,33 +149,41 @@ defineExpose({ openFolder });
   min-height: 0;
   overflow-y: auto;
   margin: 0;
-  padding: 0;
+  padding: 2px 6px 8px;
   list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-/* 对齐 Typora .file-list-item：padding 12/8/12/24，底部分隔线，非选中 0.8 透明 */
+/* CR-21：去掉逐项硬分隔线，改为圆润行 + 柔和选中态，靠间距形成呼吸感 */
 .file-list-item {
-  padding: var(--ui-filelist-item-pad);
-  border-bottom: var(--border-w) solid var(--border);
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
   cursor: pointer;
-  opacity: 0.8;
-  transition: background-color var(--dur-hover), opacity var(--dur-hover);
+  color: var(--fg-secondary);
+  transition: background-color var(--dur-hover), color var(--dur-hover);
 }
 .file-list-item:hover {
-  opacity: 1;
   background: var(--bg-sidebar-hover);
+  color: var(--fg-primary);
 }
 .file-list-item.active {
-  opacity: 1;
-  background: var(--bg-sidebar-active);
+  background: var(--bg-selected);
+  color: var(--fg-selected);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.file-list-item:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
 }
 
 .file-list-item-file-name {
   margin: 0 0 var(--sp-file-name-margin-y);
   font-size: var(--fs-sidebar);
   font-weight: var(--fw-heading);
-  line-height: 20px;
-  color: var(--fg-primary);
+  line-height: var(--lh-sidebar);
+  color: inherit;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -188,8 +200,8 @@ defineExpose({ openFolder });
   margin: 0;
   font-size: var(--fs-sidebar);
   line-height: var(--ui-filelist-summary-lh);
-  color: var(--fg-primary);
-  opacity: 0.7;
+  color: inherit;
+  opacity: 0.65;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -198,16 +210,20 @@ defineExpose({ openFolder });
 }
 
 .filelist-notice {
-  margin: 0;
-  padding: 8px 12px;
+  margin: 4px 8px 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  background: var(--bg-menu-hover);
   font-size: var(--fs-sidebar);
-  color: var(--fg-muted);
+  color: var(--fg-secondary);
 }
 .filelist-empty {
-  margin: 0;
+  margin: 8px;
   padding: 16px 12px;
+  border-radius: var(--radius-control);
   font-size: var(--fs-sidebar);
   color: var(--fg-muted);
+  text-align: center;
 }
 
 .filelist::-webkit-scrollbar {

@@ -27,7 +27,13 @@ const emit = defineEmits<{
       class="tree-row"
       :class="{ selected: !node.isDir && selectedPath === node.path }"
       :style="{ paddingLeft: `${4 + depth * 12}px` }"
+      tabindex="0"
+      role="button"
+      :aria-expanded="node.isDir ? expandedPaths.has(node.path) : undefined"
+      :aria-label="node.name"
       @click="node.isDir ? emit('toggle', node.path) : emit('select', node)"
+      @keydown.enter="node.isDir ? emit('toggle', node.path) : emit('select', node)"
+      @keydown.space.prevent="node.isDir ? emit('toggle', node.path) : emit('select', node)"
     >
       <span
         class="tree-arrow"
@@ -94,6 +100,7 @@ const emit = defineEmits<{
   display: flex;
   align-items: center;
   min-height: var(--ui-sidebar-row-h);
+  margin: 1px 0;
   padding-top: var(--sp-row-pad-y);
   padding-right: 8px;
   padding-bottom: var(--sp-row-pad-y);
@@ -109,9 +116,14 @@ const emit = defineEmits<{
   color: var(--fg-primary);
 }
 .tree-row.selected {
-  background: var(--bg-sidebar-active);
-  color: var(--fg-primary);
+  background: var(--bg-selected);
+  color: var(--fg-selected);
   font-weight: var(--fw-semibold);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.tree-row:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
 }
 
 .tree-arrow {

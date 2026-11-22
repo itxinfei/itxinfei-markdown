@@ -66,10 +66,8 @@ const { visible: sidebarVisible } = useSidebar();
    用 mousemove 监听 clientY，避免与 grid 定位的 hotzone 争抢事件。 */
 const statusHover = ref(false);
 function onPointerMove(e: MouseEvent): void {
-  const el = e.currentTarget as HTMLElement | null;
-  if (!el) return;
-  const rect = el.getBoundingClientRect();
-  statusHover.value = rect.bottom - e.clientY <= 30;
+  /* CR-21：用缓存的视窗高度判断，避免每次 mousemove 读 getBoundingClientRect 触发布局。 */
+  statusHover.value = window.innerHeight - e.clientY <= 30;
 }
 function onPointerLeave(): void {
   statusHover.value = false;
@@ -284,6 +282,9 @@ function dispatchMenu(id: string): void {
     case "view-outline":
       setSidebarView("outline");
       break;
+    case "view-files":
+      setSidebarView("files");
+      break;
     case "view-focus":
       view.toggleFocus();
       break;
@@ -303,8 +304,16 @@ function dispatchMenu(id: string): void {
       view.zoomOut();
       break;
     default:
-      /* 未接线的菜单项显式留痕，不静默吞掉（C-02）。 */
-      console.warn("未接线的菜单项:", id);
+      /* 原生菜单中暂为占位的项（新窗口/偏好/帮助）静默忽略，避免误报；
+         其余未知 id 显式留痕，不静默吞掉（C-02）。 */
+      if (
+        id !== "file-menu" &&
+        id !== "file-new-window" &&
+        id !== "file-preferences" &&
+        id !== "help-docs"
+      ) {
+        console.warn("未接线的菜单项:", id);
+      }
   }
 }
 
@@ -313,19 +322,21 @@ const MENU_EVENT = "menu-command";
 function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
+/* CR-21：保存 listen 返回的 unlisten，组件卸载时逐一释放，避免监听器泄漏。 */
+const unlisteners: (() => void)[] = [];
 async function bindMenus(): Promise<void> {
   if (!isTauri()) return;
-  await listen<string>(MENU_EVENT, (event) => dispatchMenu(event.payload));
+  unlisteners.push(await listen<string>(MENU_EVENT, (event) => dispatchMenu(event.payload)));
   const fileIds: Record<string, string> = {
     new: "file-new",
     open: "file-open",
     save: "file-save",
     "save-as": "file-save-as",
   };
-  await listen<string>(FILE_EVENT, (event) => {
+  unlisteners.push(await listen<string>(FILE_EVENT, (event) => {
     const id = fileIds[event.payload];
     if (id) dispatchMenu(id);
-  });
+  }));
 }
 void bindMenus();
 
@@ -373,6 +384,11 @@ function onGlobalWheel(event: WheelEvent): void {
   else if (event.deltaY > 0) view.zoomOut();
 }
 
+/* 自动保存：PRD 口径 30 秒防抖。仅已保存过的文档参与，避免自动弹另存对话框；
+   写盘前的外部变更检测由 useDocument.saveFile 承担（C-12）。 */
+const AUTOSAVE_DELAY = 30_000;
+let autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
+
 onMounted(() => {
   window.addEventListener("keydown", onGlobalKeydown);
   window.addEventListener("wheel", onGlobalWheel, { passive: false });
@@ -380,12 +396,14 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onGlobalKeydown);
   window.removeEventListener("wheel", onGlobalWheel);
+  /* CR-21：释放所有在组件内注册的订阅/定时器，避免卸载后回调继续持有引用。 */
+  if (autoSaveTimer) {
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = null;
+  }
+  for (const unlisten of unlisteners) unlisten();
+  unlisteners.length = 0;
 });
-
-/* 自动保存：PRD 口径 30 秒防抖。仅已保存过的文档参与，避免自动弹另存对话框；
-   写盘前的外部变更检测由 useDocument.saveFile 承担（C-12）。 */
-const AUTOSAVE_DELAY = 30_000;
-let autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
 /* 监听内容而非 dirty 布尔值：持续输入时 dirty 恒为 true，
    只 watch(dirty) 会导致定时器无法重置、防抖失效。 */
 watch(currentDoc, () => {

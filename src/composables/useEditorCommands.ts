@@ -85,7 +85,10 @@ function moveSiblingBlock(view: EditorView | null, delta: -1 | 1): boolean {
   const targetIndex = index + delta;
   if (targetIndex < 0 || targetIndex >= parent.childCount) return false;
 
-  const parentStart = $from.before($from.depth - 1);
+  /* depth===1 时父节点是 doc，$from.before(0) 会抛
+     "There is no position before the top-level node"；顶层起点固定为 0。
+     嵌套场景用 before(depth-1) 得到父容器的文档内起始位置。 */
+  const parentStart = $from.depth === 1 ? 0 : $from.before($from.depth - 1);
   let currentPos = parentStart;
   for (let i = 0; i < index; i += 1) currentPos += parent.child(i).nodeSize;
   let targetPos = parentStart;
@@ -96,18 +99,23 @@ function moveSiblingBlock(view: EditorView | null, delta: -1 | 1): boolean {
     Math.max(selection.from - currentPos, 0),
     Math.max(current.nodeSize - 2, 0)
   );
+
+  /* 用 mapping 跟踪 current 在删除 target 后的新位置，避免手写坐标在
+     相邻/嵌套节点下算错；insert 同时进行映射，最终选区落回 current 内等距位置。 */
   const tr = state.tr;
-  let newCurrentPos: number;
+  const map = tr.mapping;
   if (delta < 0) {
     tr.delete(targetPos, targetPos + target.nodeSize);
-    newCurrentPos = targetPos;
-    tr.insert(newCurrentPos + current.nodeSize, target);
+    const insertAt = map.map(currentPos + current.nodeSize);
+    tr.insert(insertAt, target);
   } else {
     tr.delete(targetPos, targetPos + target.nodeSize);
-    tr.insert(currentPos, target);
-    newCurrentPos = currentPos + target.nodeSize;
+    tr.insert(map.map(currentPos), target);
   }
-  const nextPos = Math.min(newCurrentPos + offset, tr.doc.content.size);
+  const nextPos = Math.min(
+    Math.max(map.map(currentPos) + offset, 0),
+    tr.doc.content.size
+  );
   tr.setSelection(TextSelection.create(tr.doc, nextPos));
   view.dispatch(tr);
   return true;

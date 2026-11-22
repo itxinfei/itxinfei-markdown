@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "cr": "CR-24",
+    "source": "headed Edge + CDP Input (real ProseMirror)",
+    "capturedAt": "2026-11-22T13:48:54.298Z"
+  },
+  "fixes": [
+    "CR-24: customMarks 组合插件整体展开 [schemaCtx, plugin]，修复 editor.create() 因 Context not found 而 reject、get() 恒 null 的既有缺陷。",
+    "CR-24: moveSiblingBlock 修正顶层 depth=1 时 before(0) 抛错，改用 parentStart=0 + tr.mapping 跟踪位置。"
+  ],
+  "limitations": [
+    "headed Edge 加载 Vite dev server，非 Tauri WebView2；编辑器/快捷键链路等价，但原生菜单加速器与真实文件 I/O 未覆盖。"
+  ],
+  "passed": 12,
+  "total": 12,
+  "checks": [
+    {
+      "name": "渲染模式编辑器挂载",
+      "ok": true,
+      "detail": "ProseMirror DOM 存在"
+    },
+    {
+      "name": "编辑器 view 实例可用(get() 非 null)",
+      "ok": true,
+      "detail": "doc=doc(heading(\"xinfeimd 骨架验证\"), paragraph(\"这是一个 \", strong(\"Tauri 2 + Vue 3 + Milkd"
+    },
+    {
+      "name": "编辑器创建无 console.error",
+      "ok": true,
+      "detail": "errors=[]"
+    },
+    {
+      "name": "编辑器清空成功",
+      "ok": true,
+      "detail": "cleared=\"\""
+    },
+    {
+      "name": "三行文本输入成功",
+      "ok": true,
+      "detail": "before=\"AAA|BBB|CCC\""
+    },
+    {
+      "name": "渲染模式 Alt+↑ 上移行",
+      "ok": true,
+      "detail": "afterUp=\"AAA|CCC|BBB\""
+    },
+    {
+      "name": "撤销恢复原顺序",
+      "ok": true,
+      "detail": "afterUndo=\"AAA|BBB|CCC\""
+    },
+    {
+      "name": "末行 Alt+↓ 边界无副作用",
+      "ok": true,
+      "detail": "afterDown=\"AAA|BBB|CCC\""
+    },
+    {
+      "name": "首行 Alt+↑ 边界无副作用",
+      "ok": true,
+      "detail": "afterTop=\"AAA|BBB|CCC\""
+    },
+    {
+      "name": "渲染模式 Alt+↓ 下移行",
+      "ok": true,
+      "detail": "afterDown=\"BBB|AAA|CCC\""
+    },
+    {
+      "name": "状态栏行列字段存在",
+      "ok": true,
+      "detail": "metrics=UTF-8 · LF · Markdown · 2 词 · 2:1 · 光标 6"
+    },
+    {
+      "name": "无未接线命令告警",
+      "ok": true,
+      "detail": "warnCount=0"
+    }
+  ],
+  "consoleErrors": [],
+  "warnings": [
+    "ProseMirror expects the CSS white-space property to be set, preferably to 'pre-wrap'. It is recommended to load style/prosemirror.css from the prosemirror-view package."
+  ]
+}

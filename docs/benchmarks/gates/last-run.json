@@ -1,12 +1,12 @@
 {
   "schema": "xinfeimd.gate-run/1",
   "stage": "release",
-  "produced_at": "2026-11-23T14:48:12.764Z",
+  "produced_at": "2026-11-23T15:04:24.725Z",
   "producer": "agent",
   "exit_code": 2,
   "summary": {
-    "PASS": 7,
-    "FAIL": 5,
+    "PASS": 8,
+    "FAIL": 4,
     "BLOCK": 3,
     "SKIP": 0
   },
@@ -170,7 +170,7 @@
       "id": "G-09",
       "name": "Round-Trip 100+ 样本",
       "status": "FAIL",
-      "detail": "样本 0/100",
+      "detail": "report.json failures=23",
       "evidence": "tests/roundtrip/report.json",
       "gate": "G-09"
     },
@@ -209,8 +209,8 @@
     {
       "id": "G-15",
       "name": "内存采集与性能回归",
-      "status": "FAIL",
-      "detail": "large_doc 无有效实测样本",
+      "status": "PASS",
+      "detail": "两态均有有效实测、未超预算、劣化 ≤10%",
       "evidence": "docs/benchmarks/memory/",
       "gate": "G-15"
     },
@@ -218,7 +218,7 @@
       "id": "G-12",
       "name": "V1.0 发布总闸",
       "status": "BLOCK",
-      "detail": "前置门禁未全绿: G-05=BLOCK, G-06=FAIL, G-07=FAIL, G-08=BLOCK, G-09=FAIL, G-13=FAIL, G-15=FAIL；功能清单关闭 0/69（不复制 4 条不计入分母）；不发版",
+      "detail": "前置门禁未全绿: G-05=BLOCK, G-06=FAIL, G-07=FAIL, G-08=BLOCK, G-09=FAIL, G-13=FAIL；功能清单关闭 0/69（不复制 4 条不计入分母）；不发版",
       "evidence": "docs/evidence/release-checklist.md",
       "gate": "G-12"
     }

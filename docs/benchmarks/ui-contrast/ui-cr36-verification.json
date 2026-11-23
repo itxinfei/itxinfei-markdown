@@ -1,0 +1,45 @@
+{
+  "cr": "CR-36",
+  "total": 7,
+  "pass": 7,
+  "fail": 0,
+  "skip": 0,
+  "results": [
+    {
+      "name": "偏好模态打开且光学居中",
+      "status": "PASS",
+      "detail": "{\"visible\":true,\"centered\":true,\"groups\":4}"
+    },
+    {
+      "name": "四组偏好齐全",
+      "status": "PASS",
+      "detail": "groups=4"
+    },
+    {
+      "name": "主题切换生效（深→浅）",
+      "status": "PASS",
+      "detail": "dark=dark light=light"
+    },
+    {
+      "name": "自动保存开关联动 localStorage",
+      "status": "PASS",
+      "detail": "off=0 on=null"
+    },
+    {
+      "name": "Ctrl+滚轮开关联动 localStorage",
+      "status": "PASS",
+      "detail": "off=0 on=null"
+    },
+    {
+      "name": "默认视图写入且不弹侧栏",
+      "status": "PASS",
+      "detail": "view=files visibleBefore=1 visibleAfter=1"
+    },
+    {
+      "name": "Escape 关闭模态",
+      "status": "PASS",
+      "detail": "stillOpen=false"
+    }
+  ],
+  "generated_at": "2026-11-23T09:23:47.983Z"
+}

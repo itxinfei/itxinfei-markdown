@@ -7,6 +7,7 @@ import StatusBar from "./components/StatusBar.vue";
 import Sidebar from "./components/Sidebar.vue";
 import FindReplaceBar from "./components/FindReplaceBar.vue";
 import QuickOpen from "./components/QuickOpen.vue";
+import PreferencesModal from "./components/PreferencesModal.vue";
 import { initTheme, bindThemeMenu } from "./composables/useTheme";
 import {
   bindSidebarMenu,
@@ -73,6 +74,9 @@ function onPointerLeave(): void {
   statusHover.value = false;
 }
 const sourceText = ref(initial);
+
+/* CR-36 偏好设置中心：模态开关，入口为文件菜单与侧栏底栏「设置」。 */
+const prefsOpen = ref(false);
 
 /* 文档管理统一出口：源码模式下取 textarea 内容，否则取编辑器 Markdown。
    写盘内容的反向同步同时覆盖两种视图，保证磁盘永远是标准 .md。 */
@@ -403,7 +407,7 @@ function dispatchMenu(id: string): void {
       void quickOpen.open();
       break;
     case "file-preferences":
-      showNotice("偏好设置尚未实现");
+      prefsOpen.value = true;
       break;
     case "ai-status":
       showNotice("AI 默认离线，未发起网络请求");
@@ -614,6 +618,8 @@ watch(currentDoc, () => {
     autoSaveTimer = null;
   }
   if (!dirty.value || !documentManager.filePath.value || externalChanged.value) return;
+  /* CR-36：自动保存可在偏好设置中关闭（localStorage['xinfeimd-autosave']='0'）。 */
+  if (localStorage.getItem("xinfeimd-autosave") === "0") return;
   autoSaveTimer = setTimeout(() => {
     autoSaveTimer = null;
     void documentManager.saveFile();
@@ -715,6 +721,7 @@ const zoomStyle = computed(() => String(zoom.value));
       <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-html')">复制为 HTML</button>
     </div>
     <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
+    <PreferencesModal :open="prefsOpen" @close="prefsOpen = false" />
     <div class="status-hotzone" aria-hidden="true"></div>
     <StatusBar
       :word-count="wordCount"

@@ -62,6 +62,11 @@ export function setSidebarView(view: SidebarView): void {
   persist();
 }
 
+/* CR-36 偏好面板：只写「默认视图」偏好，不改变当前会话的可见状态。 */
+export function setSidebarDefaultView(view: SidebarView): void {
+  localStorage.setItem(VIEW_KEY, view);
+}
+
 export function setSidebarWidth(value: number): void {
   width.value = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, value));
   persist();

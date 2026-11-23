@@ -17,6 +17,10 @@ const theme = ref<Theme>(getStoredTheme());
 const autosave = ref(localStorage.getItem("xinfeimd-autosave") !== "0");
 const wheelZoom = ref(localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0");
 const defaultView = ref<"files" | "outline">(activeView.value);
+/* CR-37 / T-017：默认导出目录模式（"last"=上次导出目录 / "same"=文档同目录）。 */
+const exportDirMode = ref<"last" | "same">(
+  localStorage.getItem("xinfeimd-export-dir") === "same" ? "same" : "last"
+);
 
 watch(
   () => props.open,
@@ -26,6 +30,8 @@ watch(
       autosave.value = localStorage.getItem("xinfeimd-autosave") !== "0";
       wheelZoom.value = localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0";
       defaultView.value = activeView.value;
+      exportDirMode.value =
+        localStorage.getItem("xinfeimd-export-dir") === "same" ? "same" : "last";
       document.addEventListener("keydown", onKeydown);
     } else {
       document.removeEventListener("keydown", onKeydown);
@@ -60,6 +66,11 @@ function toggleWheelZoom(): void {
 function pickDefaultView(view: "files" | "outline"): void {
   defaultView.value = view;
   setSidebarDefaultView(view);
+}
+
+function pickExportDirMode(mode: "last" | "same"): void {
+  exportDirMode.value = mode;
+  localStorage.setItem("xinfeimd-export-dir", mode);
 }
 
 onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
@@ -105,6 +116,14 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           <div class="prefs-options" role="radiogroup" aria-label="侧栏默认视图">
             <button class="prefs-option" :class="{ active: defaultView === 'files' }" type="button" role="radio" :aria-checked="defaultView === 'files'" @click="pickDefaultView('files')">文件</button>
             <button class="prefs-option" :class="{ active: defaultView === 'outline' }" type="button" role="radio" :aria-checked="defaultView === 'outline'" @click="pickDefaultView('outline')">大纲</button>
+          </div>
+        </section>
+
+        <section class="prefs-group">
+          <h3 class="prefs-label">默认导出目录</h3>
+          <div class="prefs-options" role="radiogroup" aria-label="默认导出目录">
+            <button class="prefs-option" :class="{ active: exportDirMode === 'last' }" type="button" role="radio" :aria-checked="exportDirMode === 'last'" @click="pickExportDirMode('last')">上次导出目录</button>
+            <button class="prefs-option" :class="{ active: exportDirMode === 'same' }" type="button" role="radio" :aria-checked="exportDirMode === 'same'" @click="pickExportDirMode('same')">文档同目录</button>
           </div>
         </section>
       </div>

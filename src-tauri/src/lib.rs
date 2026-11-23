@@ -18,6 +18,7 @@ pub fn run() {
             read_text_file,
             pick_file_path,
             pick_save_path,
+            pick_export_path,
             save_text_file
         ])
         .menu(build_menu)
@@ -180,6 +181,23 @@ fn pick_save_path() -> Result<Option<String>, String> {
         .set_file_name("untitled.md")
         .pick_file();
 
+    Ok(picked.map(|path| path.to_string_lossy().to_string()))
+}
+
+/* CR-37 导出对话框：起始目录由默认导出目录偏好决定（同文档目录/上次目录），
+   过滤器固定 HTML，默认文件名与文档同名；目录不存在则忽略。取消返回 None。 */
+#[tauri::command]
+fn pick_export_path(default_dir: Option<String>, file_name: String) -> Result<Option<String>, String> {
+    let mut dialog = rfd::FileDialog::new()
+        .set_title("导出 HTML")
+        .add_filter("HTML", &["html"]);
+    if let Some(dir) = default_dir {
+        let dir_path = PathBuf::from(&dir);
+        if dir_path.is_dir() {
+            dialog = dialog.set_directory(dir_path);
+        }
+    }
+    let picked = dialog.set_file_name(&file_name).pick_file();
     Ok(picked.map(|path| path.to_string_lossy().to_string()))
 }
 
@@ -457,6 +475,15 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+,"),
     )?;
+    /* CR-37 导出子菜单：T-014 覆盖上次导出 / 基础 HTML 导出。 */
+    let x_html = MenuItem::with_id(app, "file-export-html", "导出为 HTML(&H)...", true, None::<&str>)?;
+    let x_overwrite = MenuItem::with_id(app, "file-export-overwrite", "用上次设置覆盖导出(&P)", true, None::<&str>)?;
+    let export_menu = Submenu::with_items(
+        app,
+        "导出(&X)",
+        true,
+        &[&x_html, &x_overwrite],
+    )?;
     let f_close = PredefinedMenuItem::close_window(app, None)?;
     let f_quit = PredefinedMenuItem::quit(app, None)?;
     let file = Submenu::with_items(
@@ -472,6 +499,8 @@ fn build_menu<R: tauri::Runtime>(
             &PredefinedMenuItem::separator(app)?,
             &f_save,
             &f_save_as,
+            &PredefinedMenuItem::separator(app)?,
+            &export_menu,
             &PredefinedMenuItem::separator(app)?,
             &f_pref,
             &PredefinedMenuItem::separator(app)?,

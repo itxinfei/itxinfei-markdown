@@ -1,0 +1,45 @@
+{
+  "cr": "CR-37",
+  "total": 7,
+  "pass": 7,
+  "fail": 0,
+  "skip": 0,
+  "results": [
+    {
+      "name": "覆盖导出真实落盘",
+      "status": "PASS",
+      "detail": "path=e:\\MyCode\\xinfeimd\\docs\\benchmarks\\tree-fixture\\export-out.html"
+    },
+    {
+      "name": "独立 HTML 结构完整",
+      "status": "PASS",
+      "detail": "len=19024"
+    },
+    {
+      "name": "正文内容已渲染且无 Markdown 标记",
+      "status": "PASS",
+      "detail": "hasTitle=true"
+    },
+    {
+      "name": "上次导出路径保持",
+      "status": "PASS",
+      "detail": "stored=e:\\MyCode\\xinfeimd\\docs\\benchmarks\\tree-fixture\\export-out.html"
+    },
+    {
+      "name": "编辑后覆盖导出内容同步",
+      "status": "PASS",
+      "detail": "len=712"
+    },
+    {
+      "name": "默认导出目录偏好落盘",
+      "status": "PASS",
+      "detail": "same=same last=last"
+    },
+    {
+      "name": "原生菜单含导出 HTML 与覆盖导出项",
+      "status": "PASS",
+      "detail": ""
+    }
+  ],
+  "generated_at": "2026-11-23T09:32:04.658Z"
+}

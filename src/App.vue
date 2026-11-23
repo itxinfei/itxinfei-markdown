@@ -20,6 +20,7 @@ import { useEditorCommands } from "./composables/useEditorCommands";
 import { useViewMode } from "./composables/useViewMode";
 import { useFindReplace } from "./composables/useFindReplace";
 import { useQuickOpen } from "./composables/useQuickOpen";
+import { useExport, EXPORT_EVENT } from "./composables/useExport";
 
 /* 恢复主题、绑定原生菜单事件（主题 + 侧边栏 + 全量命令）。 */
 initTheme();
@@ -77,6 +78,20 @@ const sourceText = ref(initial);
 
 /* CR-36 偏好设置中心：模态开关，入口为文件菜单与侧栏底栏「设置」。 */
 const prefsOpen = ref(false);
+
+/* CR-37 导出：HTML 落盘 + 覆盖上次导出（T-014 / T-017）。 */
+const { exportHtml, exportOverwrite } = useExport({
+  getView: getEditorView,
+  getFilePath: () => documentManager.filePath.value,
+  notify: showNotice,
+});
+/* 自动化入口：CDP 无法点击原生菜单与保存对话框，detail 为 "html" | "overwrite"。 */
+function onExportEvent(event: Event): void {
+  const mode = (event as CustomEvent<string>).detail;
+  if (mode === "html") void exportHtml();
+  else if (mode === "overwrite") void exportOverwrite();
+}
+window.addEventListener(EXPORT_EVENT, onExportEvent);
 
 /* 文档管理统一出口：源码模式下取 textarea 内容，否则取编辑器 Markdown。
    写盘内容的反向同步同时覆盖两种视图，保证磁盘永远是标准 .md。 */
@@ -243,6 +258,13 @@ function dispatchMenu(id: string): void {
       break;
     case "file-save-as":
       void documentManager.saveFileAs();
+      break;
+    /* CR-37：导出 HTML 与覆盖上次导出（T-014）。 */
+    case "file-export-html":
+      void exportHtml();
+      break;
+    case "file-export-overwrite":
+      void exportOverwrite();
       break;
     case "file-reopen":
       void reopenLastFile();

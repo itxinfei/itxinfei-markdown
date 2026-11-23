@@ -53,7 +53,7 @@ try {
   await new Promise(r => setTimeout(r, 400));
   const dlg = await ctx.ev(`(()=>{const d=document.querySelector('.prefs-dialog');if(!d)return null;const r=d.getBoundingClientRect();return {visible:r.width>0&&r.height>0,centered:Math.abs((r.left+r.width/2)-innerWidth/2)<10&&Math.abs((r.top+r.height/2)-innerHeight/2)<10,groups:document.querySelectorAll('.prefs-group').length}})()`);
   ck("偏好模态打开且光学居中", dlg !== null && dlg.visible && dlg.centered, JSON.stringify(dlg));
-  ck("四组偏好齐全", dlg !== null && dlg.groups === 4, `groups=${dlg?.groups}`);
+  ck("五组偏好齐全（CR-37 补默认导出目录）", dlg !== null && dlg.groups === 5, `groups=${dlg?.groups}`);
 
   // 2. 主题切换真实生效
   await ctx.ev(`[...document.querySelectorAll('.prefs-option')].find(b=>b.textContent.trim()==='深色')?.click()`);

@@ -8,12 +8,12 @@
     {
       "name": "偏好模态打开且光学居中",
       "status": "PASS",
-      "detail": "{\"visible\":true,\"centered\":true,\"groups\":4}"
+      "detail": "{\"visible\":true,\"centered\":true,\"groups\":5}"
     },
     {
-      "name": "四组偏好齐全",
+      "name": "五组偏好齐全（CR-37 补默认导出目录）",
       "status": "PASS",
-      "detail": "groups=4"
+      "detail": "groups=5"
     },
     {
       "name": "主题切换生效（深→浅）",
@@ -41,5 +41,5 @@
       "detail": "stillOpen=false"
     }
   ],
-  "generated_at": "2026-11-23T09:23:47.983Z"
+  "generated_at": "2026-11-23T09:32:24.335Z"
 }

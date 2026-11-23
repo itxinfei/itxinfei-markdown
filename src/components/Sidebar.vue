@@ -106,8 +106,8 @@ function onResizeEnd(): void {
   height: 100%;
   overflow: hidden;
   background: var(--bg-chrome);
-  /* CR-28：右缘柔和分界阴影替代硬切，侧栏与编辑区的分区过渡更平缓 */
-  box-shadow: var(--shadow-divider-right);
+  /* CR-39（用户反馈「模糊特效删除掉」）：柔和阴影晕染改回 1px 细分界线 */
+  border-right: var(--border-w) solid var(--divider-soft);
   z-index: var(--z-sidebar);
   transition: width var(--dur-panel) ease;
 }
@@ -189,8 +189,8 @@ function onResizeEnd(): void {
   gap: var(--sp-actions-gap);
   height: calc(var(--ui-control-h) + 8px);
   padding: var(--sp-actions-pad-x);
-  /* CR-28：柔和上分界替代 1px 硬线 */
-  box-shadow: var(--shadow-divider-top);
+  /* CR-39：柔和上分界改回 1px 细分界线 */
+  border-top: var(--border-w) solid var(--divider-soft);
 }
 
 .footer-entry {

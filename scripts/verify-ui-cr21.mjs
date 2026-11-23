@@ -75,8 +75,8 @@ const fileListBorder = await ev(`(()=>{const li=document.querySelector('.file-li
 const outlineBorder = await ev(`(()=>{const li=document.querySelector('.outline-item'); return li?getComputedStyle(li).borderBottomWidth:'n/a'})()`);
 ck("大纲项无硬底边框", outlineBorder === "0px" || outlineBorder === "n/a", `outlineBorder=${outlineBorder}`);
 
-const sidebarBorder = await ev(`getComputedStyle(document.querySelector('.sidebar')).borderRightWidth`);
-ck("侧栏无硬右边框", sidebarBorder === "0px", `sidebarBorder=${sidebarBorder}`);
+const sidebarBorder = await ev(`(()=>{const e=document.querySelector('.sidebar');const s=getComputedStyle(e);return s.borderRightWidth+'/'+s.borderRightColor})()`);
+ck("侧栏右缘为 1px 柔和细分界线（CR-39 口径）", String(sidebarBorder).startsWith("1px"), `border-right=${sidebarBorder}`);
 
 const tabRadius = await ev(`getComputedStyle(document.querySelector('.seg-tab')).borderRadius`);
 ck("侧栏 tab 为圆角药丸", tabRadius !== "0px", `tabRadius=${tabRadius}`);

@@ -5,45 +5,45 @@
     "port": 9222,
     "title": "xinfeimd",
     "url": "http://localhost:1420/",
-    "capturedAt": "2026-11-23T09:39:00.288Z"
+    "capturedAt": "2026-11-23T09:53:46.275Z"
   },
   "total": 13,
   "passed": 13,
   "checks": [
     {
-      "name": "标题栏下边界无硬线",
+      "name": "标题栏下边界为 1px 细线",
       "ok": true,
-      "detail": "border-bottom-width=0px"
+      "detail": "border-bottom-width=1px"
     },
     {
-      "name": "标题栏下边界柔和阴影生效",
+      "name": "标题栏下边界无阴影晕染",
       "ok": true,
-      "detail": "box-shadow=rgba(0, 0, 0, 0.06) 0px 1px 5px 0px"
+      "detail": "box-shadow=none"
     },
     {
-      "name": "底栏上边界无硬线",
+      "name": "底栏上边界为 1px 细线",
       "ok": true,
-      "detail": "border-top-width=0px"
+      "detail": "border-top-width=1px"
     },
     {
-      "name": "底栏上边界柔和阴影生效",
+      "name": "底栏上边界无阴影晕染",
       "ok": true,
-      "detail": "box-shadow=rgba(0, 0, 0, 0.06) 0px -1px 5px 0px"
+      "detail": "box-shadow=none"
     },
     {
-      "name": "侧栏底栏上边界无硬线",
+      "name": "侧栏底栏上边界为 1px 细线",
       "ok": true,
-      "detail": "border-top-width=0px"
+      "detail": "border-top-width=1px"
     },
     {
-      "name": "侧栏右缘柔和分界生效",
+      "name": "侧栏右缘为 1px 细线且无阴影",
       "ok": true,
-      "detail": "box-shadow=rgba(0, 0, 0, 0.05) 2px 0px 6px 0px"
+      "detail": "border=1px shadow=none"
     },
     {
       "name": "标签容器无药丸底色且两枚各占一半",
       "ok": true,
-      "detail": "bg=rgba(0, 0, 0, 0) widths=[110,110]"
+      "detail": "bg=rgba(0, 0, 0, 0) widths=[109.5,109.5]"
     },
     {
       "name": "选中行未使用 accent 硬竖条",

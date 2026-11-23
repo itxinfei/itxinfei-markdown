@@ -5,7 +5,7 @@
     "port": 9222,
     "title": "xinfeimd",
     "url": "http://localhost:1420/",
-    "capturedAt": "2026-11-23T09:39:21.023Z"
+    "capturedAt": "2026-11-23T09:54:53.370Z"
   },
   "total": 12,
   "passed": 12,
@@ -36,9 +36,9 @@
       "detail": "height=24px"
     },
     {
-      "name": "CR-28 柔和分界未被破坏",
+      "name": "CR-39 分界线口径未被破坏（1px 细线、无阴影）",
       "ok": true,
-      "detail": "border=0px shadow=rgba(0, 0, 0, 0.06) 0px 1px 5px 0px"
+      "detail": "border=1px shadow=none"
     },
     {
       "name": "系统窗口装饰开启",

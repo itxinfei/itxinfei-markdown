@@ -2,7 +2,7 @@
   "meta": {
     "cr": "CR-21",
     "source": "app CDP headless",
-    "capturedAt": "2026-11-23T09:39:04.041Z"
+    "capturedAt": "2026-11-23T09:53:50.090Z"
   },
   "passed": 10,
   "total": 10,
@@ -23,9 +23,9 @@
       "detail": "outlineBorder=0px"
     },
     {
-      "name": "侧栏无硬右边框",
+      "name": "侧栏右缘为 1px 柔和细分界线（CR-39 口径）",
       "ok": true,
-      "detail": "sidebarBorder=0px"
+      "detail": "border-right=1px/rgb(240, 240, 240)"
     },
     {
       "name": "侧栏 tab 为圆角药丸",

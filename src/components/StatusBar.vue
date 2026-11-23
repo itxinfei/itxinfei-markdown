@@ -99,8 +99,8 @@ const tools = computed(() => [
   justify-content: space-between;
   padding: 0 12px;
   background: var(--bg-chrome);
-  /* CR-28：柔和上分界替代 1px 硬线 */
-  box-shadow: var(--shadow-divider-top);
+  /* CR-39：柔和阴影晕染改回 1px 细分界线 */
+  border-top: var(--border-w) solid var(--divider-soft);
   font-family: var(--font-ui);
   font-size: var(--fs-statusbar);
   color: var(--fg-muted);

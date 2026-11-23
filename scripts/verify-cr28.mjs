@@ -54,23 +54,24 @@ const ck = (name, ok, detail) => { checks.push({ name, ok: !!ok, detail }); cons
 
 const cs = (sel, prop) => ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});return e?getComputedStyle(e).getPropertyValue(${JSON.stringify(prop)}):null})()`);
 
-// 1. 分区边界：标题栏/底栏/侧栏底栏不再有硬 1px border，改用柔和阴影
+// 1. 分区边界（CR-39 修订，用户「模糊特效删除掉」）：阴影晕染删除，改回 1px 细分界线
 const titleBorderBottom = await cs(".title-bar", "border-bottom-width");
 const titleShadow = await cs(".title-bar", "box-shadow");
-ck("标题栏下边界无硬线", titleBorderBottom === "0px", `border-bottom-width=${titleBorderBottom}`);
-ck("标题栏下边界柔和阴影生效", !!titleShadow && titleShadow !== "none", `box-shadow=${titleShadow}`);
+ck("标题栏下边界为 1px 细线", titleBorderBottom === "1px", `border-bottom-width=${titleBorderBottom}`);
+ck("标题栏下边界无阴影晕染", titleShadow === "none" || titleShadow === "", `box-shadow=${titleShadow}`);
 
 const statusBorderTop = await cs(".status-bar", "border-top-width");
 const statusShadow = await cs(".status-bar", "box-shadow");
-ck("底栏上边界无硬线", statusBorderTop === "0px", `border-top-width=${statusBorderTop}`);
-ck("底栏上边界柔和阴影生效", !!statusShadow && statusShadow !== "none", `box-shadow=${statusShadow}`);
+ck("底栏上边界为 1px 细线", statusBorderTop === "1px", `border-top-width=${statusBorderTop}`);
+ck("底栏上边界无阴影晕染", statusShadow === "none" || statusShadow === "", `box-shadow=${statusShadow}`);
 
 const footBorderTop = await cs(".sidebar-footer", "border-top-width");
-ck("侧栏底栏上边界无硬线", footBorderTop === "0px", `border-top-width=${footBorderTop}`);
+ck("侧栏底栏上边界为 1px 细线", footBorderTop === "1px", `border-top-width=${footBorderTop}`);
 
-// 2. 侧栏右缘柔和分界
+// 2. 侧栏右缘为 1px 细线（无晕染阴影）
+const sidebarBorderW = await cs(".sidebar", "border-right-width");
 const sidebarShadow = await cs(".sidebar", "box-shadow");
-ck("侧栏右缘柔和分界生效", !!sidebarShadow && sidebarShadow !== "none", `box-shadow=${sidebarShadow}`);
+ck("侧栏右缘为 1px 细线且无阴影", sidebarBorderW === "1px" && (sidebarShadow === "none" || sidebarShadow === ""), `border=${sidebarBorderW} shadow=${sidebarShadow}`);
 
 // 3. CR-38（用户反馈）：标签不再用药丸轨道——容器无底色，两枚 tab 各占一半
 const tabBg = await cs(".sidebar-tabs", "background-color");

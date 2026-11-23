@@ -38,8 +38,8 @@ const titleText = computed(() => `${props.fileName || "无标题"}${props.dirty 
   font-size: 12px;
   user-select: none;
   -webkit-user-select: none;
-  /* CR-28：以柔和分界阴影替代 1px 硬线，标题栏与编辑区的过渡更平缓 */
-  box-shadow: var(--shadow-divider-bottom);
+  /* CR-39（用户反馈「模糊特效删除掉」）：柔和阴影晕染改回 1px 细分界线，清晰不模糊 */
+  border-bottom: var(--border-w) solid var(--divider-soft);
   overflow: hidden;
 }
 

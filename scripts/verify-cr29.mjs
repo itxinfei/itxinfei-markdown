@@ -74,7 +74,7 @@ const titleH = await cs(".title-bar", "height");
 ck("标题栏高度仍为 24px", titleH === "24px", `height=${titleH}`);
 const titleBorder = await cs(".title-bar", "border-bottom-width");
 const titleShadow = await cs(".title-bar", "box-shadow");
-ck("CR-28 柔和分界未被破坏", titleBorder === "0px" && !!titleShadow && titleShadow !== "none",
+ck("CR-39 分界线口径未被破坏（1px 细线、无阴影）", titleBorder === "1px" && (titleShadow === "none" || titleShadow === ""),
   `border=${titleBorder} shadow=${titleShadow}`);
 
 // 3. 系统原生窗口装饰仍开启（唯一一套按钮的来源）

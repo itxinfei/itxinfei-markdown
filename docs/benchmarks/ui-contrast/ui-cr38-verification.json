@@ -18,7 +18,7 @@
     {
       "name": "两枚 tab 各占一半且铺满轨道",
       "status": "PASS",
-      "detail": "{\"n\":2,\"w\":[110,110],\"trackW\":224,\"gap\":4,\"equal\":true,\"full\":true}"
+      "detail": "{\"n\":2,\"w\":[109.5,109.5],\"trackW\":223,\"gap\":4,\"equal\":true,\"full\":true}"
     },
     {
       "name": "选中态无 box-shadow",
@@ -36,5 +36,5 @@
       "detail": "radius=6px"
     }
   ],
-  "generated_at": "2026-11-23T09:38:30.289Z"
+  "generated_at": "2026-11-23T09:54:14.301Z"
 }

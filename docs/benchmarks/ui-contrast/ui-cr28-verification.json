@@ -5,10 +5,10 @@
     "port": 9222,
     "title": "xinfeimd",
     "url": "http://localhost:1420/",
-    "capturedAt": "2026-11-23T10:38:55.258Z"
+    "capturedAt": "2026-11-23T11:17:18.620Z"
   },
-  "total": 12,
-  "passed": 12,
+  "total": 13,
+  "passed": 13,
   "checks": [
     {
       "name": "标题栏下边界为 1px 细线",
@@ -44,6 +44,11 @@
       "name": "标签容器无药丸底色且两枚各占一半",
       "ok": true,
       "detail": "bg=rgba(0, 0, 0, 0) widths=[109.5,109.5]"
+    },
+    {
+      "name": "选中行未使用 accent 硬竖条",
+      "ok": true,
+      "detail": "shadow=rgba(0, 0, 0, 0.08) 0px 1px 3px 0px (sel=tree-row selected)"
     },
     {
       "name": "正文块圆角仍为 0（Typora 直角不变）",

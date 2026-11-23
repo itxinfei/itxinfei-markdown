@@ -17,6 +17,7 @@ pub fn run() {
             trash_file_entry,
             read_text_file,
             open_external,
+            save_image_file,
             pick_file_path,
             pick_save_path,
             pick_export_path,
@@ -183,6 +184,31 @@ fn open_external(url: String) -> Result<(), String> {
     {
         Err("当前平台暂不支持外部打开".into())
     }
+}
+
+/* CR-43（T 竞争力批次·MarkText/VNote 双源印证）：粘贴图片落盘。
+   保存到「文档同目录 / assets / file_name」，返回相对链接 assets/<file_name>。
+   file_name 白名单校验（字母数字-_ 与扩展名），目录不存在则创建。 */
+#[tauri::command]
+fn save_image_file(bytes: Vec<u8>, doc_dir: String, file_name: String) -> Result<String, String> {
+    let name = file_name.trim();
+    if name.is_empty() || name.len() > 80 {
+        return Err("文件名非法".into());
+    }
+    if !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.') {
+        return Err("文件名仅允许字母数字-_ 与扩展名".into());
+    }
+    if name.contains("..") || name.starts_with('.') {
+        return Err("文件名非法".into());
+    }
+    if doc_dir.trim().is_empty() {
+        return Err("请先保存文档后再粘贴图片".into());
+    }
+    let dir = PathBuf::from(doc_dir.trim()).join("assets");
+    fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+    let path = dir.join(name);
+    fs::write(&path, bytes).map_err(|error| error.to_string())?;
+    Ok(format!("assets/{}", name))
 }
 
 /* ============ 文件打开 / 保存命令 ============ */

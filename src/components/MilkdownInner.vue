@@ -16,7 +16,7 @@ import { customMarksPlugin, registerStringifyHandlers } from "../plugins/customM
 
 /* 不使用 nord 预设主题：视觉由 src/styles/editor.css + tokens.css 接管，
    保证单一事实源，避免两套样式与度量冲突。 */
-const props = defineProps<{ modelValue: string; editable?: boolean }>();
+const props = defineProps<{ modelValue: string; editable?: boolean; docDir?: string }>();
 
 const emit = defineEmits<{ (e: "update:modelValue", value: string): void }>();
 
@@ -76,12 +76,53 @@ watch(
           view.dom.addEventListener("input", () => {
             emit("update:modelValue", readMarkdown());
           });
+          /* CR-43：粘贴图片落盘。clipboardData 含图片时拦截，经后端
+             save_image_file 存「文档同目录/assets」，插入 image 节点相对链接；
+             无图片或未保存文档时不拦截（后者由命令返回错误提示）。 */
+          view.dom.addEventListener("paste", (event: ClipboardEvent) => {
+            const item = [...(event.clipboardData?.items ?? [])].find((i) =>
+              i.type.startsWith("image/")
+            );
+            if (!item) return;
+            const blob = item.getAsFile();
+            if (!blob) return;
+            event.preventDefault();
+            void handleImagePaste(view, blob, item.type);
+          });
         }
       }
     });
   },
   { immediate: true }
 );
+
+/* CR-43：粘贴图片处理。文件名 image-<时间戳毫秒>.<ext>，后端落盘后
+   以 schema 的 image 节点插入（src=相对路径），失败时仅控制台告警。 */
+async function handleImagePaste(
+  view: EditorView,
+  blob: Blob,
+  mime: string
+): Promise<void> {
+  try {
+    const ext = mime.split("/")[1]?.replace("jpeg", "jpg") || "png";
+    const fileName = `image-${Date.now()}.${ext}`;
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const rel = await invoke<string>("save_image_file", {
+      bytes: Array.from(bytes),
+      docDir: props.docDir ?? "",
+      fileName,
+    });
+    const imageNode = view.state.schema.nodes.image?.create({
+      src: rel,
+      alt: fileName,
+    });
+    if (!imageNode) return;
+    view.dispatch(view.state.tr.replaceSelectionWith(imageNode).scrollIntoView());
+    emit("update:modelValue", readMarkdown());
+  } catch (error) {
+    console.warn("[xinfeimd] 粘贴图片失败", error);
+  }
+}
 
 /* T-056（CR-42）：只读模式。ProseMirror setEditable 切换内容可编辑性；
    只读下单击链接经后端 open_external 打开（Typora 口径），编辑态维持默认。 */

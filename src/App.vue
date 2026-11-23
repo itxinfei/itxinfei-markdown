@@ -640,6 +640,13 @@ let autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
    编辑器就绪与变化由 MilkdownInner watch 应用。 */
 const readOnly = ref(localStorage.getItem("xinfeimd-readonly") === "1");
 const editable = computed(() => !readOnly.value);
+/* CR-43：文档所在目录（未保存为空——粘贴图片需先保存）。 */
+const docDir = computed(() => {
+  const path = documentManager.filePath.value;
+  if (!path) return "";
+  const index = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"));
+  return index > 0 ? path.slice(0, index) : "";
+});
 
 onMounted(() => {
   window.addEventListener("keydown", onGlobalKeydown);
@@ -741,6 +748,7 @@ const zoomStyle = computed(() => String(zoom.value));
         ref="editorRef"
         :model-value="currentDoc"
         :editable="editable"
+        :doc-dir="docDir"
         @update:model-value="onContentChange"
       />
       <textarea

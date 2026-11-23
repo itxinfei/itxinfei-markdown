@@ -9,7 +9,7 @@ import { getStoredTheme, setTheme, type Theme } from "../composables/useTheme";
 import { setSidebarDefaultView, useSidebar } from "../composables/useSidebar";
 
 const props = defineProps<{ open: boolean }>();
-const emit = defineEmits<{ (e: "close"): void }>();
+const emit = defineEmits<{ (e: "close"): void; (e: "readonly-change", value: boolean): void }>();
 
 const { activeView } = useSidebar();
 
@@ -21,6 +21,8 @@ const defaultView = ref<"files" | "outline">(activeView.value);
 const exportDirMode = ref<"last" | "same">(
   localStorage.getItem("xinfeimd-export-dir") === "same" ? "same" : "last"
 );
+/* CR-42 / T-056：只读模式开关（写入后由 App.vue watch 生效）。 */
+const readOnly = ref(localStorage.getItem("xinfeimd-readonly") === "1");
 
 watch(
   () => props.open,
@@ -73,6 +75,14 @@ function pickExportDirMode(mode: "last" | "same"): void {
   localStorage.setItem("xinfeimd-export-dir", mode);
 }
 
+function toggleReadOnly(): void {
+  readOnly.value = !readOnly.value;
+  if (readOnly.value) localStorage.setItem("xinfeimd-readonly", "1");
+  else localStorage.removeItem("xinfeimd-readonly");
+  /* CR-42：通知 App 同步 editable（编辑器即时生效，不经 reload）。 */
+  emit("readonly-change", readOnly.value);
+}
+
 onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 </script>
 
@@ -107,6 +117,10 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           <h3 class="prefs-label">编辑区</h3>
           <button class="prefs-switch" :class="{ on: wheelZoom }" type="button" role="switch" :aria-checked="wheelZoom" @click="toggleWheelZoom">
             <span class="prefs-switch-text">按住 Ctrl 并滚动鼠标滚轮缩放</span>
+            <span class="prefs-knob"></span>
+          </button>
+          <button class="prefs-switch" :class="{ on: readOnly }" type="button" role="switch" :aria-checked="readOnly" @click="toggleReadOnly">
+            <span class="prefs-switch-text">{{ readOnly ? "已开启（内容不可编辑，链接可点击）" : "已关闭" }}</span>
             <span class="prefs-knob"></span>
           </button>
         </section>

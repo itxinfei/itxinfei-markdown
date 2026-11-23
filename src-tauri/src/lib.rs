@@ -16,6 +16,7 @@ pub fn run() {
             rename_file_entry,
             trash_file_entry,
             read_text_file,
+            open_external,
             pick_file_path,
             pick_save_path,
             pick_export_path,
@@ -38,6 +39,9 @@ pub fn run() {
                 }
                 "view-outline" => {
                     let _ = app.emit("sidebar-command", "view-outline");
+                }
+                "view-files" => {
+                    let _ = app.emit("sidebar-command", "view-files");
                 }
                 "file-new" => {
                     let _ = app.emit("file-command", "new");
@@ -159,6 +163,28 @@ fn read_text_file(path: String) -> Result<String, String> {
     fs::read_to_string(&path).map_err(|error| error.to_string())
 }
 
+/* T-056（CR-42）：只读模式下单击链接，经系统默认程序打开。
+   仅允许 http/https， explorer.exe 以独立参数打开（无 shell 解释，防注入）。 */
+#[tauri::command]
+fn open_external(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("http://") || trimmed.starts_with("https://")) {
+        return Err("仅支持 http/https 链接".into());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer.exe")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|error| error.to_string())?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("当前平台暂不支持外部打开".into())
+    }
+}
+
 /* ============ 文件打开 / 保存命令 ============ */
 
 /* 弹出原生文件选择器（仅 .md），用户取消时返回 None。 */
@@ -172,8 +198,7 @@ fn pick_file_path() -> Result<Option<String>, String> {
     Ok(picked.map(|path| path.to_string_lossy().to_string()))
 }
 
-/* 弹出原生保存对话框（默认文件名 untitled.md），用户取消时返回 None。 */
-#[tauri::command]
+/* 弹出原生保存对话框（默认文件名 untitled.md），用户取消时返回 None。 */#[tauri::command]
 fn pick_save_path() -> Result<Option<String>, String> {
     let picked: Option<PathBuf> = rfd::FileDialog::new()
         .set_title("保存文件")
@@ -668,7 +693,10 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+Shift+L"),
     )?;
-    let v_outline = MenuItem::with_id(app, "view-outline", "大纲(&O)", true, None::<&str>)?;
+    /* T-046（CR-42）：大纲 Ctrl+Shift+1 / 文件树 Ctrl+Shift+3（Typora 同位；
+       Ctrl+Shift+2 Articles 面板不存在——CR-31 减法后文件视图即树，标注不适用）。 */
+    let v_outline = MenuItem::with_id(app, "view-outline", "大纲(&O)", true, Some("CmdOrCtrl+Shift+1"))?;
+    let v_files = MenuItem::with_id(app, "view-files", "文件树(&T)", true, Some("CmdOrCtrl+Shift+3"))?;
     let v_focus = MenuItem::with_id(app, "view-focus", "专注模式(&F)", true, Some("F8"))?;
     let v_type = MenuItem::with_id(app, "view-typewriter", "打字机模式(&T)", true, Some("F9"))?;
     let v_full = MenuItem::with_id(app, "view-fullscreen", "全屏(&G)", true, Some("F11"))?;
@@ -691,6 +719,7 @@ fn build_menu<R: tauri::Runtime>(
         &[
             &v_sidebar,
             &v_outline,
+            &v_files,
             &PredefinedMenuItem::separator(app)?,
             &v_focus,
             &v_type,

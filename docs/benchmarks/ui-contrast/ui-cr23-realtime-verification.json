@@ -2,7 +2,7 @@
   "meta": {
     "cr": "CR-24",
     "source": "headed Edge + CDP Input (real ProseMirror)",
-    "capturedAt": "2026-11-23T10:26:32.916Z"
+    "capturedAt": "2026-11-23T10:40:07.609Z"
   },
   "fixes": [
     "CR-24: customMarks 组合插件整体展开 [schemaCtx, plugin]，修复 editor.create() 因 Context not found 而 reject、get() 恒 null 的既有缺陷。",

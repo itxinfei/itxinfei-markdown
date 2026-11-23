@@ -636,6 +636,11 @@ function onGlobalWheel(event: WheelEvent): void {
 const AUTOSAVE_DELAY = 30_000;
 let autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
+/* CR-42 T-056：只读模式（偏好开关，切窗口/重启保持）；editable prop 直连，
+   编辑器就绪与变化由 MilkdownInner watch 应用。 */
+const readOnly = ref(localStorage.getItem("xinfeimd-readonly") === "1");
+const editable = computed(() => !readOnly.value);
+
 onMounted(() => {
   window.addEventListener("keydown", onGlobalKeydown);
   window.addEventListener("wheel", onGlobalWheel, { passive: false });
@@ -735,6 +740,7 @@ const zoomStyle = computed(() => String(zoom.value));
       <MilkdownEditor
         ref="editorRef"
         :model-value="currentDoc"
+        :editable="editable"
         @update:model-value="onContentChange"
       />
       <textarea
@@ -769,7 +775,7 @@ const zoomStyle = computed(() => String(zoom.value));
       <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-html')">复制为 HTML</button>
     </div>
     <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
-    <PreferencesModal :open="prefsOpen" @close="prefsOpen = false" />
+    <PreferencesModal :open="prefsOpen" @close="prefsOpen = false" @readonly-change="readOnly = $event" />
     <div class="status-hotzone" aria-hidden="true"></div>
     <StatusBar
       :word-count="wordCount"

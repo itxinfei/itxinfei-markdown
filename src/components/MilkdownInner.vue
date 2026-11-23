@@ -9,13 +9,14 @@ import { getMarkdown, replaceAll } from "@milkdown/kit/utils";
 import { history } from "@milkdown/kit/plugin/history";
 import { indent } from "@milkdown/kit/plugin/indent";
 import { clipboard } from "@milkdown/kit/plugin/clipboard";
+import { invoke } from "@tauri-apps/api/core";
 import { taskCheckboxPlugin } from "../plugins/taskCheckbox";
 import { githubAlertPlugin } from "../plugins/githubAlert";
 import { customMarksPlugin, registerStringifyHandlers } from "../plugins/customMarks";
 
 /* 不使用 nord 预设主题：视觉由 src/styles/editor.css + tokens.css 接管，
    保证单一事实源，避免两套样式与度量冲突。 */
-const props = defineProps<{ modelValue: string }>();
+const props = defineProps<{ modelValue: string; editable?: boolean }>();
 
 const emit = defineEmits<{ (e: "update:modelValue", value: string): void }>();
 
@@ -68,6 +69,8 @@ watch(
       const view = ctx.get(editorViewCtx);
       if (view && view.dom) {
         cachedView = view;
+        /* CR-42：编辑器就绪晚于父组件 onMounted，只读初值在此兜底应用。 */
+        if (props.editable === false) setEditable(false);
         if (!view.dom.dataset.xinfeiContentBound) {
           view.dom.dataset.xinfeiContentBound = "1";
           view.dom.addEventListener("input", () => {
@@ -78,6 +81,47 @@ watch(
     });
   },
   { immediate: true }
+);
+
+/* T-056（CR-42）：只读模式。ProseMirror setEditable 切换内容可编辑性；
+   只读下单击链接经后端 open_external 打开（Typora 口径），编辑态维持默认。 */
+function setEditable(value: boolean): void {
+  const view = getView();
+  if (!view) return;
+  /* Milkdown 内部 host 插件的 props.editable 恒返回 editableCtx（true），
+     仅 view.setEditable 会在下一次 updateState 时被覆盖回可编辑；
+     用 setProps 直接接管 editable 提议，PM 立即重算 contenteditable。 */
+  view.setProps({ editable: () => value });
+  if (view.dom.dataset.xinfeiLinkBound !== "1") {
+    view.dom.dataset.xinfeiLinkBound = "1";
+    view.dom.addEventListener("click", (event: Event) => {
+      if (view.editable) return;
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      event.preventDefault();
+      void invoke("open_external", { url: anchor.getAttribute("href") ?? "" });
+    });
+  }
+}
+
+/* CR-42：编辑器异步就绪晚于父组件 onMounted，editable prop 变化（含初值）
+   在就绪后（loading 完成）也要应用一次，避免只读初值丢失。 */
+watch(
+  () => props.editable,
+  (value) => {
+    if (value === undefined) return;
+    if (loading.value) return; /* 就绪后由 loading watch 兜底应用 */
+    setEditable(value);
+  }
+);
+watch(
+  () => props.editable,
+  (value) => {
+    if (value === undefined) return;
+    if (loading.value) return; /* 未就绪时由 loading watch 兜底应用 */
+    setEditable(value);
+  }
 );
 
 /* 暴露原生 ProseMirror 视图，供大纲定位与光标跳转。
@@ -106,7 +150,7 @@ function getView(): EditorView | null {
   return view;
 }
 
-defineExpose({ readMarkdown, writeMarkdown, getView });
+defineExpose({ readMarkdown, writeMarkdown, getView, setEditable });
 </script>
 
 <template>

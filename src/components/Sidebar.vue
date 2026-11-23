@@ -158,7 +158,9 @@ function onResizeEnd(): void {
   border: none;
   border-radius: var(--radius-control);
   background: transparent;
-  color: var(--fg-secondary);
+  /* CR-47（用户反馈「不要设计过度的颜色」）：文件/大纲文字统一正文黑（--fg-primary），
+     不再用灰色未选中 + 蓝色选中两套色。 */
+  color: var(--fg-primary);
   font-family: var(--font-ui);
   font-size: var(--fs-sidebar);
   cursor: pointer;
@@ -169,7 +171,7 @@ function onResizeEnd(): void {
   background: var(--bg-sidebar-hover);
 }
 .seg-tab.active {
-  color: var(--fg-selected);
+  color: var(--fg-primary);
   background: var(--bg-sidebar-hover);
   font-weight: var(--fw-semibold);
 }

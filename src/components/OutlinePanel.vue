@@ -203,7 +203,7 @@ onBeforeUnmount(() => {
   padding-bottom: var(--sp-row-pad-y);
   font-size: var(--fs-sidebar);
   line-height: var(--lh-sidebar);
-  color: var(--fg-secondary);
+  color: var(--fg-primary);
   cursor: pointer;
   /* CR-31：紧凑行用 6px 控件圆角，10px 面板圆角只留给药丸容器 */
   border-radius: var(--radius-control);
@@ -211,7 +211,8 @@ onBeforeUnmount(() => {
     box-shadow var(--dur-hover);
 }
 
-/* CR-32：标题层级视觉——级别越高越重、越深，一屏扫得出文档结构 */
+/* CR-32：标题层级视觉——级别越高越重；CR-47（用户反馈「不要设计过度的颜色」）：
+   层级只靠字重区分，文字统一正文黑，不再多级灰阶 */
 .outline-item.lv-1 {
   color: var(--fg-primary);
   font-weight: var(--fw-semibold);
@@ -221,11 +222,11 @@ onBeforeUnmount(() => {
 }
 .outline-item.lv-3,
 .outline-item.lv-4 {
-  color: var(--fg-secondary);
+  color: var(--fg-primary);
 }
 .outline-item.lv-5,
 .outline-item.lv-6 {
-  color: var(--fg-muted);
+  color: var(--fg-primary);
 }
 
 .outline-item:hover {
@@ -234,7 +235,7 @@ onBeforeUnmount(() => {
 }
 .outline-item.active {
   background: var(--bg-selected);
-  color: var(--fg-selected);
+  color: var(--fg-primary);
   font-weight: var(--fw-semibold);
   /* CR-28：柔和抬升替代 accent 硬竖条 */
   box-shadow: var(--shadow-panel);

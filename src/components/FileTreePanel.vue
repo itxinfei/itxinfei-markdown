@@ -408,7 +408,7 @@ onBeforeUnmount(() => {
 }
 .panel-empty-action:hover {
   background: var(--bg-sidebar-hover);
-  color: var(--fg-selected);
+  color: var(--fg-primary);
 }
 
 .file-tree::-webkit-scrollbar {
@@ -493,7 +493,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .ctx-btn-primary {
-  color: var(--fg-selected);
-  background: var(--bg-selected);
+  color: var(--fg-primary);
+  background: var(--bg-sidebar-hover);
 }
 </style>

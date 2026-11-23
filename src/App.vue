@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import MilkdownEditor from "./components/MilkdownEditor.vue";
 import StatusBar from "./components/StatusBar.vue";
 import Sidebar from "./components/Sidebar.vue";
@@ -108,6 +109,14 @@ const documentManager = useDocument(
   }
 );
 const { fileName, dirty, externalChanged } = documentManager;
+
+/* CR-47（用户反馈「顶部名字应该是文件名字」）：原生标题栏跟随文档显示文件名，
+   未保存时加 * 前缀（Typora 0.9.x 惯例）；无文档时显示「无标题」。
+   守卫：无 Tauri internals 的纯浏览器环境（headless 验证实例）跳过，防崩溃。 */
+watch([fileName, dirty], ([name, isDirty]) => {
+  if (!("__TAURI_INTERNALS__" in window)) return;
+  void getCurrentWindow().setTitle(`${isDirty ? "* " : ""}${name}`);
+}, { immediate: true });
 
 /* CR-45：Git diff 状态栏常驻统计 + 浮层。计算收归 useGitDiff 共享 store，
    App 层只在文本/文档路径变化时 notify（内部防抖 1s）；

@@ -1,0 +1,47 @@
+{
+  "cr": "CR-47",
+  "pass": 8,
+  "total": 8,
+  "results": [
+    {
+      "name": "两枚 tab 存在",
+      "ok": true,
+      "detail": "[\"文件\",\"大纲\"]"
+    },
+    {
+      "name": "tab 文字为正文黑（--fg-primary）",
+      "ok": true,
+      "detail": "期望 rgb(51, 51, 51)，实际 rgb(51, 51, 51),rgb(51, 51, 51)"
+    },
+    {
+      "name": "选中不再使用蓝色 --fg-selected",
+      "ok": true,
+      "detail": "[\"rgb(51, 51, 51)\",\"rgb(51, 51, 51)\"]"
+    },
+    {
+      "name": "大纲激活项文字为正文黑",
+      "ok": true,
+      "detail": "{\"color\":\"rgb(51, 51, 51)\",\"text\":\"xinfeimd 骨架验证\"}"
+    },
+    {
+      "name": "打开文档后原生标题栏=文件名",
+      "ok": true,
+      "detail": "title=\"标题栏测试.md\""
+    },
+    {
+      "name": "未保存时标题栏加 * 前缀",
+      "ok": true,
+      "detail": "title=\"* 标题栏测试.md\""
+    },
+    {
+      "name": "撤销后标题栏仍含文件名",
+      "ok": true,
+      "detail": "title=\"* 标题栏测试.md\""
+    },
+    {
+      "name": "截图证据已保存",
+      "ok": true,
+      "detail": "e:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr47.png"
+    }
+  ]
+}

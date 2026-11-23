@@ -3,7 +3,7 @@
     "cr": "CR-27",
     "source": "Tauri 2 desktop window (WebView2) + CDP",
     "note": "直连真实桌面窗口；命令经组件树取得，快捷键用真实键盘事件。",
-    "capturedAt": "2026-11-23T13:05:16.953Z"
+    "capturedAt": "2026-11-23T13:22:18.077Z"
   },
   "passed": 14,
   "total": 14,

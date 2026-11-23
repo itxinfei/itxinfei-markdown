@@ -296,7 +296,14 @@ defineExpose({ openFolder });
         @context="openMenu"
       />
     </div>
-    <p v-else-if="!notice" class="file-empty">尚未打开文件夹</p>
+    <div v-else-if="!notice" class="panel-empty">
+      <svg class="panel-empty-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2.5 6.5v11A1.5 1.5 0 0 0 4 19h16a1.5 1.5 0 0 0 1.5-1.5V9A1.5 1.5 0 0 0 20 7.5h-7.5l-2.2-2.2H4A1.5 1.5 0 0 0 2.5 6.5z" />
+      </svg>
+      <p class="panel-empty-title">尚未打开文件夹</p>
+      <p class="panel-empty-hint">打开后可用方向键浏览、右键管理文件</p>
+      <button class="panel-empty-action" type="button" :disabled="loading" @click="openFolder">打开文件夹</button>
+    </div>
 
     <div
       v-if="menu.visible"
@@ -348,29 +355,60 @@ defineExpose({ openFolder });
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 2px 6px 8px;
+  /* CR-32：左右 8px 内边距，行色块不贴侧栏边缘，与大纲面板一致 */
+  padding: 4px 8px 10px;
 }
 
 .file-notice {
-  margin: 4px 8px 0;
-  padding: 8px 10px;
+  margin: 6px 8px 0;
+  padding: 6px 10px;
   border-radius: var(--radius-control);
   background: var(--bg-menu-hover);
-  font-size: var(--fs-sidebar);
+  font-size: var(--fs-statusbar);
   color: var(--fg-secondary);
 }
 
-/* CR-31：空状态垂直居中，指引用户点头部「打开文件夹」图标 */
-.file-empty {
+/* CR-32：空状态与大纲面板同一体系——图标 + 主文案 + 引导 + 文字按钮 CTA */
+.panel-empty {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin: 8px;
+  gap: var(--sp-btn-gap);
   padding: 16px 12px;
-  font-size: var(--fs-sidebar);
-  color: var(--fg-muted);
   text-align: center;
+}
+.panel-empty-icon {
+  color: var(--fg-muted);
+  opacity: 0.7;
+}
+.panel-empty-title {
+  margin: 0;
+  font-size: var(--fs-sidebar);
+  color: var(--fg-secondary);
+}
+.panel-empty-hint {
+  margin: 0;
+  font-size: var(--fs-statusbar);
+  line-height: var(--lh-sidebar);
+  color: var(--fg-muted);
+}
+.panel-empty-action {
+  margin-top: var(--sp-btn-gap);
+  padding: 4px 12px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sidebar);
+  cursor: pointer;
+  transition: background-color var(--dur-hover), color var(--dur-hover);
+}
+.panel-empty-action:hover {
+  background: var(--bg-sidebar-hover);
+  color: var(--fg-selected);
 }
 
 .file-tree::-webkit-scrollbar {

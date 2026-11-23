@@ -4,7 +4,7 @@
     "source": "Tauri 2 desktop window (WebView2) + CDP",
     "note": "直连真实桌面窗口的 WebView2 调试端口，未启动 Edge/Chrome 代理；按键由 CDP Input 注入到桌面窗口 WebView。",
     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36 Edg/157.",
-    "capturedAt": "2026-11-23T07:21:25.579Z"
+    "capturedAt": "2026-11-23T07:41:15.474Z"
   },
   "passed": 18,
   "total": 18,

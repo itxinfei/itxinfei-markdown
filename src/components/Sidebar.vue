@@ -164,18 +164,20 @@ function onResizeEnd(): void {
 .sidebar-tabs {
   display: flex;
   align-items: center;
-  flex: 1;
+  flex: 0 1 auto; /* CR-32：轨道包住内容，不撑满整行 */
   min-width: 0;
   gap: 2px;
   padding: 2px;
   border-radius: var(--radius-panel);
   background: rgba(128, 128, 128, 0.08);
 }
+/* CR-32：标签紧凑靠左（不再各占一半宽度拉开），与右侧图标形成两极 */
 .seg-tab {
   position: relative;
-  flex: 1;
+  flex: 0 1 auto;
+  min-width: 72px;
   height: calc(var(--ui-control-h) - 4px);
-  padding: 0 8px;
+  padding: 0 14px;
   border: none;
   border-radius: calc(var(--radius-panel) - 2px);
   background: transparent;
@@ -204,6 +206,7 @@ function onResizeEnd(): void {
   display: flex;
   align-items: center;
   gap: var(--sp-actions-gap);
+  margin-left: auto; /* CR-32：图标始终靠右，标签紧凑靠左 */
   padding: 0 var(--sp-actions-pad-x);
 }
 

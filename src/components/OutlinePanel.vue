@@ -149,14 +149,20 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="outline-panel">
-    <p v-if="headings.length === 0" class="outline-empty">暂无标题</p>
+    <div v-if="headings.length === 0" class="panel-empty">
+      <svg class="panel-empty-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 5h16M4 10h16M4 15h10M4 20h7" />
+      </svg>
+      <p class="panel-empty-title">暂无标题</p>
+      <p class="panel-empty-hint">在编辑器中写入 标题 后自动生成</p>
+    </div>
     <ul v-else class="outline-list">
       <li
         v-for="item in headings"
         :key="item.id"
         class="outline-item"
-        :class="{ active: activeId === item.id }"
-        :style="{ paddingLeft: `${8 + (item.level - 1) * 12}px` }"
+        :class="[`lv-${item.level}`, { active: activeId === item.id }]"
+        :style="{ paddingLeft: `${6 + (item.level - 1) * 14}px` }"
         tabindex="0"
         role="button"
         :aria-label="`跳转到 ${item.text}`"
@@ -174,7 +180,8 @@ onBeforeUnmount(() => {
 .outline-panel {
   height: 100%;
   overflow-y: auto;
-  padding: 4px 6px 8px;
+  /* CR-32：左右 8px 内边距，行色块不再贴侧栏边缘 */
+  padding: 6px 8px 10px;
 }
 
 .outline-list {
@@ -190,7 +197,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   min-height: var(--ui-sidebar-row-h);
-  margin: 1px 2px;
+  margin: 1px 0; /* CR-32：色块左右收进由 panel padding 承担 */
   padding-top: var(--sp-row-pad-y);
   padding-right: 8px;
   padding-bottom: var(--sp-row-pad-y);
@@ -203,6 +210,24 @@ onBeforeUnmount(() => {
   transition: background-color var(--dur-hover), color var(--dur-hover),
     box-shadow var(--dur-hover);
 }
+
+/* CR-32：标题层级视觉——级别越高越重、越深，一屏扫得出文档结构 */
+.outline-item.lv-1 {
+  color: var(--fg-primary);
+  font-weight: var(--fw-semibold);
+}
+.outline-item.lv-2 {
+  color: var(--fg-primary);
+}
+.outline-item.lv-3,
+.outline-item.lv-4 {
+  color: var(--fg-secondary);
+}
+.outline-item.lv-5,
+.outline-item.lv-6 {
+  color: var(--fg-muted);
+}
+
 .outline-item:hover {
   background: var(--bg-sidebar-hover);
   color: var(--fg-primary);
@@ -225,12 +250,31 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
 }
 
-.outline-empty {
-  margin: 8px;
+/* CR-32：空状态与文件面板同一体系——图标 + 主文案 + 引导文案 */
+.panel-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-btn-gap);
   padding: 16px 12px;
-  font-size: var(--fs-sidebar);
-  color: var(--fg-muted);
   text-align: center;
+}
+.panel-empty-icon {
+  color: var(--fg-muted);
+  opacity: 0.7;
+}
+.panel-empty-title {
+  margin: 0;
+  font-size: var(--fs-sidebar);
+  color: var(--fg-secondary);
+}
+.panel-empty-hint {
+  margin: 0;
+  font-size: var(--fs-statusbar);
+  line-height: var(--lh-sidebar);
+  color: var(--fg-muted);
 }
 
 .outline-panel::-webkit-scrollbar {

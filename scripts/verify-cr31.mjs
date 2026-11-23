@@ -72,8 +72,8 @@ try {
   const rowRadius = await ctx.ev(`(()=>{const e=document.querySelector('.outline-item');return e?getComputedStyle(e).borderRadius:null})()`);
   ck("大纲紧凑行圆角=6px", rowRadius === "6px", `radius=${rowRadius}`);
 
-  // 6. 空状态存在且垂直居中（文件视图）
-  const empty = await ctx.ev(`(()=>{const e=document.querySelector('.file-empty');if(!e)return null;const s=getComputedStyle(e);const r=e.getBoundingClientRect();const panel=e.parentElement.getBoundingClientRect();return {text:e.textContent.trim(),display:s.display,centered:Math.abs((r.top+r.height/2)-(panel.top+panel.height/2))<40}})()`);
+  // 6. 空状态存在且垂直居中（文件视图；CR-32 起类名为 .panel-empty，兼容旧 .file-empty）
+  const empty = await ctx.ev(`(()=>{const e=document.querySelector('.panel-empty, .file-empty');if(!e)return null;const s=getComputedStyle(e);const r=e.getBoundingClientRect();const panel=e.parentElement.getBoundingClientRect();return {text:e.textContent.trim(),display:s.display,centered:Math.abs((r.top+r.height/2)-(panel.top+panel.height/2))<40}})()`);
   ck("文件空状态垂直居中", empty !== null && empty.centered === true,
     JSON.stringify(empty));
 

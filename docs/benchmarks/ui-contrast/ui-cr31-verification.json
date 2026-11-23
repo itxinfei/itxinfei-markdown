@@ -33,8 +33,8 @@
     {
       "name": "文件空状态垂直居中",
       "status": "PASS",
-      "detail": "{\"text\":\"尚未打开文件夹\",\"display\":\"flex\",\"centered\":true}"
+      "detail": "{\"text\":\"尚未打开文件夹打开后可用方向键浏览、右键管理文件打开文件夹\",\"display\":\"flex\",\"centered\":true}"
     }
   ],
-  "generated_at": "2026-11-23T07:24:09.007Z"
+  "generated_at": "2026-11-23T07:41:38.438Z"
 }

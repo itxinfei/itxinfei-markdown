@@ -131,12 +131,12 @@ function onResizeEnd(): void {
   height: calc(var(--ui-control-h) + 8px);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center; /* CR-33 修订（用户 2026-11-23）：文件/大纲标签轨道在头部左右居中 */
   gap: 6px;
   padding: 4px 8px;
 }
 
-/* CR-33：头部只放 tab 轨道，紧凑靠左，右侧不再有图标区 */
+/* CR-33：头部只放 tab 轨道（水平居中），右侧不再有图标区 */
 .sidebar-tabs {
   display: flex;
   align-items: center;

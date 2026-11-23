@@ -67,6 +67,11 @@ try {
     && header.tabs.includes("文件") && header.tabs.includes("大纲") && header.iconBtns === 0,
     JSON.stringify(header));
 
+  // 3.5 标签轨道在头部水平光学居中（DOM 几何差值 |Δ|≤1px，用户 2026-11-23 硬性要求）
+  const centering = await ctx.ev(`(()=>{const h=document.querySelector('.sidebar-header');const t=document.querySelector('.sidebar-tabs');if(!h||!t)return null;const hr=h.getBoundingClientRect();const tr=t.getBoundingClientRect();return {off:+((tr.left+tr.width/2)-(hr.left+hr.width/2)).toFixed(2)}})()`);
+  ck("文件/大纲标签头部水平居中（|Δ|≤1px）", centering !== null && Math.abs(centering.off) <= 1,
+    JSON.stringify(centering));
+
   // 4. 文件视图空状态文字 CTA 保留（打开文件夹唯一面板内入口）
   const cta = await ctx.ev(`(()=>{const e=document.querySelector('.panel-empty-action');return e?{text:e.textContent.trim(),visible:!!(e.offsetWidth||e.offsetHeight)}:null})()`);
   ck("文件空状态文字 CTA 存在", cta !== null && cta.text.includes("打开文件夹") && cta.visible === true,

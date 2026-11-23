@@ -207,6 +207,11 @@ body.sidebar-resizing * {
   display: block;
 }
 
+/* CR-49：插入图片的隐藏文件选择器（原生对话框由 WebView2 承担）。 */
+.hidden-image-input {
+  display: none;
+}
+
 /* UI-L07：专注模式只减少 chrome 元素，不新增面板、不改排版 token。 */
 .app.is-focus .sidebar,
 .app.is-focus .status-bar {

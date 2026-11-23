@@ -1,5 +1,5 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { DOMParser as ProseDOMParser, DOMSerializer } from "@milkdown/kit/prose/model";
+import { DOMParser as ProseDOMParser, DOMSerializer, type Node as ProseNode, type NodeType } from "@milkdown/kit/prose/model";
 import { TextSelection, type Command } from "@milkdown/kit/prose/state";
 import {
   toggleMark,
@@ -66,6 +66,8 @@ export interface EditorCommands {
   alert: (type: "note" | "tip" | "important" | "warning" | "caution") => void;
   codeBlock: () => void;
   mathBlock: () => void;
+  /** CR-49：在光标处插入 3×3 表格（1 表头行 + 2 内容行）。 */
+  insertTable: () => void;
   bulletList: () => void;
   orderedList: () => void;
   taskList: () => void;
@@ -159,6 +161,44 @@ export function useEditorCommands(getView: () => EditorView | null): EditorComma
   const mathBlock = (): void => {
     const n = node(getView(), "code_block");
     if (n) run(getView(), setBlockType(n, { language: "math" }));
+  };
+
+  /* CR-49：插入 3×3 表格（表头行 + 2 内容行，3 列）。用 gfm preset 的
+     table/table_row/table_header/table_cell 节点装配，Markdown 序列化与
+     解析均由 preset 承担；schema 缺任一节点时保持文档不变（防御）。 */
+  /* CR-49：插入 3×3 表格（表头行 + 2 内容行，3 列）。milkdown gfm 的表格
+     结构为 table{table_header_row(table_header*) + table_row(table_cell*)}，
+     表头行必须用 table_header_row 承载 table_header 单元格（实测普通
+     table_row 装 header 单元格会渲染出畸形 <th><td> 嵌套 DOM）。
+     Markdown 序列化与解析由 preset 承担；schema 缺任一节点时保持文档不变（防御）。 */
+  const insertTable = (): void => {
+    const view = getView();
+    if (!view) return;
+    const nodes = view.state.schema.nodes;
+    const tableType = nodes.table;
+    const headerRowType = nodes.table_header_row;
+    const rowType = nodes.table_row;
+    const headerCellType = nodes.table_header;
+    const cellType = nodes.table_cell;
+    if (!tableType || !headerRowType || !rowType || !headerCellType || !cellType) return;
+    const makeCells = (type: NodeType): ProseNode[] | null => {
+      const cells: ProseNode[] = [];
+      for (let i = 0; i < 3; i += 1) {
+        const cell = type.createAndFill();
+        if (!cell) return null;
+        cells.push(cell);
+      }
+      return cells;
+    };
+    const headerCells = makeCells(headerCellType);
+    const bodyCells1 = makeCells(cellType);
+    const bodyCells2 = makeCells(cellType);
+    if (!headerCells || !bodyCells1 || !bodyCells2) return;
+    const header = headerRowType.create(null, headerCells);
+    const row1 = rowType.create(null, bodyCells1);
+    const row2 = rowType.create(null, bodyCells2);
+    const tableNode = tableType.create(null, [header, row1, row2]);
+    view.dispatch(view.state.tr.replaceSelectionWith(tableNode).scrollIntoView());
   };
 
   /* T-023：粘贴为纯文本。navigator.clipboard.read 会带 text/html，
@@ -414,6 +454,7 @@ export function useEditorCommands(getView: () => EditorView | null): EditorComma
       if (n) run(getView(), setBlockType(n));
     },
     mathBlock,
+    insertTable,
 
     bulletList: () => {
       const n = node(getView(), "bullet_list");

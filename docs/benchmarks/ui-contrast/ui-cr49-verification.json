@@ -1,0 +1,97 @@
+{
+  "cr": "CR-49",
+  "pass": 18,
+  "total": 18,
+  "results": [
+    {
+      "name": "右键弹出菜单",
+      "ok": true,
+      "detail": "[\"剪切\",\"复制\",\"粘贴\",\"粘贴为纯文本\",\"复制为纯文本\",\"复制为 Markdown\",\"复制为 HTML\",\"段落\",\"插入\",\"全选\"]"
+    },
+    {
+      "name": "顶层 10 项齐全（7 剪贴板簇+段落+插入+全选）",
+      "ok": true,
+      "detail": "[\"剪切\",\"复制\",\"粘贴\",\"粘贴为纯文本\",\"复制为纯文本\",\"复制为 Markdown\",\"复制为 HTML\",\"段落\",\"插入\",\"全选\"]"
+    },
+    {
+      "name": "插入子菜单 focus-within 展开",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "插入子菜单 3 项（图片/表格/链接）",
+      "ok": true,
+      "detail": "[\"图片\",\"表格\",\"链接\"]"
+    },
+    {
+      "name": "插入表格真实生效（出现 table）",
+      "ok": true,
+      "detail": "{\"count\":1,\"rows\":3,\"per\":[[\"TH\",\"TH\",\"TH\"],[\"TD\",\"TD\",\"TD\"],[\"TD\",\"TD\",\"TD\"]],\"th\":3}"
+    },
+    {
+      "name": "表格 3 行 × 3 列（表头行 3 th + 2 内容行 3 td）",
+      "ok": true,
+      "detail": "{\"count\":1,\"rows\":3,\"per\":[[\"TH\",\"TH\",\"TH\"],[\"TD\",\"TD\",\"TD\"],[\"TD\",\"TD\",\"TD\"]],\"th\":3}"
+    },
+    {
+      "name": "表头行 3 个 th",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "插入链接生效（选区套 a[href=https://]）",
+      "ok": true,
+      "detail": "{\"href\":\"https://\",\"text\":\"粘贴图片演示\"}"
+    },
+    {
+      "name": "隐藏 file input 存在且接受注入",
+      "ok": true,
+      "detail": "{\"input\":true,\"name\":0}"
+    },
+    {
+      "name": "图片已落盘 assets/image-*.png",
+      "ok": true,
+      "detail": "[\"image-1795444532261.png\"]"
+    },
+    {
+      "name": "落盘字节非空（PNG 1x1≈92B）",
+      "ok": true,
+      "detail": "size=70"
+    },
+    {
+      "name": "编辑器插入 image 节点（相对链接，alt=insert.png）",
+      "ok": true,
+      "detail": "{\"src\":\"assets/image-1795444532261.png\",\"alt\":\"insert.png\"}"
+    },
+    {
+      "name": "Markdown 含插入的表格分隔行",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "Markdown 含 https:// 链接",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "Markdown 含图片引用 assets/image-1795444532261.png",
+      "ok": true,
+      "detail": "1795436533734.png](assets/image-1795436533734.png)\n\n|    |    |    |\n| :- | :- | :- |\n|    |    |    |\n|    |    |    |\n"
+    },
+    {
+      "name": "App.vue 接线：insert-image/insert-table/insert-link + save_image_file + 状态栏提示",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "useEditorCommands：insertTable 装配 gfm 表格节点（table_header_row）且缺节点防御",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "截图证据已保存",
+      "ok": true,
+      "detail": "e:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr49.png"
+    }
+  ]
+}

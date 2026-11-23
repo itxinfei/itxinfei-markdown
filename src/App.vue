@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 import MilkdownEditor from "./components/MilkdownEditor.vue";
 import StatusBar from "./components/StatusBar.vue";
 import Sidebar from "./components/Sidebar.vue";
@@ -406,6 +407,17 @@ function dispatchMenu(id: string): void {
     case "para-outdent":
       commands.outdent();
       break;
+    /* 插入（CR-49）：表格复用 gfm 节点装配，图片经文件选择器 + save_image_file
+       （CR-43 后端）落盘后插入 image 节点，链接复用 fmt-link（选区套 link 标记）。 */
+    case "insert-image":
+      imageInputRef.value?.click();
+      break;
+    case "insert-table":
+      commands.insertTable();
+      break;
+    case "insert-link":
+      commands.link();
+      break;
     /* 格式 */
     case "fmt-bold":
       commands.bold();
@@ -684,6 +696,37 @@ const docDir = computed(() => {
   return index > 0 ? path.slice(0, index) : "";
 });
 
+/* ===== CR-49：右键菜单「插入」组 =====
+   图片：隐藏 file input（WebView2 原生文件选择器，不弹网页对话框——UI 铁律），
+   选定后经 save_image_file 落盘到「文档同目录/assets」（复用 CR-43 后端），
+   再以 schema 的 image 节点插入相对路径；未保存文档由后端拒绝并走状态栏提示。
+   表格走 useEditorCommands.insertTable；链接复用 fmt-link。 */
+const imageInputRef = ref<HTMLInputElement | null>(null);
+async function onImageFileChosen(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0] ?? null;
+  input.value = "";
+  if (!file) return;
+  const view = getEditorView();
+  if (!view) return;
+  const rawExt = file.name.includes(".") ? file.name.split(".").pop()! : "png";
+  const ext = rawExt.toLowerCase().replace("jpeg", "jpg").replace(/[^a-z0-9]/g, "") || "png";
+  const fileName = `image-${Date.now()}.${ext}`;
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const rel = await invoke<string>("save_image_file", {
+      bytes: Array.from(bytes),
+      docDir: docDir.value,
+      fileName,
+    });
+    const imageNode = view.state.schema.nodes.image?.create({ src: rel, alt: file.name });
+    if (!imageNode) return;
+    view.dispatch(view.state.tr.replaceSelectionWith(imageNode).scrollIntoView());
+  } catch (error) {
+    showNotice(`插入图片失败：${String(error)}`);
+  }
+}
+
 onMounted(() => {
   window.addEventListener("keydown", onGlobalKeydown);
   window.addEventListener("wheel", onGlobalWheel, { passive: false });
@@ -844,8 +887,29 @@ const zoomStyle = computed(() => String(zoom.value));
           <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-outdent')">减少缩进</button>
         </div>
       </div>
+      <!-- CR-49（用户反馈「插入组也补上，图片、表格、链接一起」）：复用 ctx-group
+           二级子菜单结构与既有命令（insertTable / fmt-link / save_image_file），
+           不新增能力；对齐 Typora 0.9.98 右键「插入」组。 -->
+      <div class="ctx-group">
+        <button class="ctx-item ctx-parent" type="button" role="menuitem" aria-haspopup="menu">
+          插入<span class="ctx-arrow">›</span>
+        </button>
+        <div class="ctx-submenu" role="menu">
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('insert-image')">图片</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('insert-table')">表格</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('insert-link')">链接</button>
+        </div>
+      </div>
       <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-select-all')">全选</button>
     </div>
+    <!-- CR-49：插入图片的隐藏文件选择器，display:none 不占布局。 -->
+    <input
+      ref="imageInputRef"
+      type="file"
+      accept="image/*"
+      class="hidden-image-input"
+      @change="onImageFileChosen"
+    />
     <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
     <PreferencesModal :open="prefsOpen" @close="prefsOpen = false" @readonly-change="readOnly = $event" />
     <div class="status-hotzone" aria-hidden="true"></div>

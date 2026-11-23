@@ -62,11 +62,11 @@ try {
   const openBtn = await ctx.ev(`!!document.querySelector('.open-btn')`);
   ck("面板内「打开文件夹」大按钮=0", openBtn === false, `found=${openBtn}`);
 
-  // 4. 头部图标恰好 2 枚且语义正确
-  const headerBtns = await ctx.ev(`[...document.querySelectorAll('.sidebar-actions button')].map(b=>b.title)`);
-  ck("头部图标=2（打开文件夹/关闭）", Array.isArray(headerBtns) && headerBtns.length === 2
-    && headerBtns.includes("打开文件夹") && headerBtns.includes("关闭侧边栏"),
-    JSON.stringify(headerBtns));
+  // 4. 头部图标区已删除（CR-33 修订：头部零图标，只剩两枚文字 tab）
+  const headerState = await ctx.ev(`(()=>({actions:document.querySelectorAll('.sidebar-actions').length,close:document.querySelectorAll('.sidebar-close').length,tabs:[...document.querySelectorAll('.sidebar-header .seg-tab .seg-label')].map(b=>b.textContent.trim())}))()`);
+  ck("头部零图标且只剩文件/大纲两 tab", headerState.actions === 0 && headerState.close === 0
+    && headerState.tabs.length === 2 && headerState.tabs.includes("文件") && headerState.tabs.includes("大纲"),
+    JSON.stringify(headerState));
 
   // 5. 紧凑行圆角=6px（以大纲行为准；文件视图未开文件夹时 SKIP 树行）
   const rowRadius = await ctx.ev(`(()=>{const e=document.querySelector('.outline-item');return e?getComputedStyle(e).borderRadius:null})()`);

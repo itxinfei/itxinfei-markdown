@@ -1,0 +1,55 @@
+{
+  "cr": "CR-33",
+  "total": 9,
+  "pass": 9,
+  "fail": 0,
+  "skip": 0,
+  "results": [
+    {
+      "name": "头部 .sidebar-actions 区=0",
+      "status": "PASS",
+      "detail": "count=0"
+    },
+    {
+      "name": "头部关闭叉按钮=0",
+      "status": "PASS",
+      "detail": "count=0"
+    },
+    {
+      "name": "头部只剩文件/大纲两 tab 且无图标按钮",
+      "status": "PASS",
+      "detail": "{\"tabs\":[\"文件\",\"大纲\"],\"iconBtns\":0}"
+    },
+    {
+      "name": "文件空状态文字 CTA 存在",
+      "status": "PASS",
+      "detail": "{\"text\":\"打开文件夹\",\"visible\":true}"
+    },
+    {
+      "name": "lib.rs 含 file-open-folder 菜单项（Ctrl+Shift+O）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "App.vue 转发 xinfeimd:folder-open 事件",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "FileTreePanel 监听 folder-open 且已移除 defineExpose",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "Sidebar 无 treePanel/openFolder 残留",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "lib.rs 不再含 open_folder_list",
+      "status": "PASS",
+      "detail": ""
+    }
+  ],
+  "generated_at": "2026-11-23T07:57:12.967Z"
+}

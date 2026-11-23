@@ -11,15 +11,10 @@ const emit = defineEmits<{
   (e: "command", id: string): void;
 }>();
 
-const { visible, activeView, width, toggleSidebar, setSidebarView, setSidebarWidth } =
-  useSidebar();
+const { visible, activeView, width, setSidebarView, setSidebarWidth } = useSidebar();
 
-/* CR-31：文件视图只保留树（列表/树切换与 FileListPanel 已删），
-   「打开文件夹」入口上移为头部小图标，经模板 ref 调用面板方法。 */
-const treePanel = ref<InstanceType<typeof FileTreePanel> | null>(null);
-function openFolder(): void {
-  treePanel.value?.openFolder();
-}
+/* CR-33：头部只留「文件 / 大纲」两个 tab。侧栏开合走原生「视图」菜单，
+   打开文件夹走「文件」菜单与面板空状态按钮，头部不放任何图标。 */
 
 const resizing = ref(false);
 let startX = 0;
@@ -76,30 +71,11 @@ function onResizeEnd(): void {
             <span class="seg-border"></span>
           </button>
         </div>
-
-        <div class="sidebar-actions">
-          <!-- CR-31：只留「打开文件夹」(仅文件视图) 与「关闭」两个图标，切换器已删 -->
-          <button
-            v-if="activeView === 'files'"
-            class="sidebar-close"
-            title="打开文件夹"
-            @click="openFolder"
-          >
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M1.5 4.5v7A1.5 1.5 0 0 0 3 13h10a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 13 4.5H8L6.2 2.8H3A1.5 1.5 0 0 0 1.5 4.5z" />
-            </svg>
-          </button>
-          <button class="sidebar-close" title="关闭侧边栏" @click="toggleSidebar">
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
-              <path d="M4 4l8 8M12 4l-8 8" />
-            </svg>
-          </button>
-        </div>
       </header>
 
       <div class="sidebar-body">
         <div v-show="activeView === 'files'" class="files-view">
-          <FileTreePanel ref="treePanel" @open-file="(p, c) => emit('open-file', p, c)" />
+          <FileTreePanel @open-file="(p, c) => emit('open-file', p, c)" />
         </div>
         <OutlinePanel v-show="activeView === 'outline'" :get-editor-view="getEditorView" />
       </div>
@@ -160,7 +136,7 @@ function onResizeEnd(): void {
   padding: 4px 8px;
 }
 
-/* 文字分段 tab：两枚圆润药丸，选中用柔和底色，不再有 4px 硬下划线 */
+/* CR-33：头部只放 tab 轨道，紧凑靠左，右侧不再有图标区 */
 .sidebar-tabs {
   display: flex;
   align-items: center;
@@ -171,7 +147,7 @@ function onResizeEnd(): void {
   border-radius: var(--radius-panel);
   background: rgba(128, 128, 128, 0.08);
 }
-/* CR-32：标签紧凑靠左（不再各占一半宽度拉开），与右侧图标形成两极 */
+/* CR-32：标签紧凑（不再各占一半宽度拉开） */
 .seg-tab {
   position: relative;
   flex: 0 1 auto;
@@ -200,33 +176,6 @@ function onResizeEnd(): void {
 }
 .seg-border {
   display: none;
-}
-
-.sidebar-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-actions-gap);
-  margin-left: auto; /* CR-32：图标始终靠右，标签紧凑靠左 */
-  padding: 0 var(--sp-actions-pad-x);
-}
-
-.sidebar-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: var(--border-w) solid transparent;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--fg-muted);
-  cursor: pointer;
-  transition: color var(--dur-hover), background-color var(--dur-hover);
-}
-.sidebar-close:hover {
-  color: var(--fg-primary);
-  background: var(--bg-sidebar-hover);
 }
 
 .sidebar-body {

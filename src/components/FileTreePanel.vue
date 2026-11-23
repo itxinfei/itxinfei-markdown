@@ -257,7 +257,9 @@ function onGlobalClick(event: MouseEvent): void {
   closeMenu();
 }
 
-/* 自动化验证入口：桌面窗口 CDP 无法操作原生目录对话框，
+/* CR-33：打开/切换文件夹的唯一全局入口是「文件 → 打开文件夹」菜单
+   （经 App 转发 xinfeimd:folder-open 事件）与面板空状态的文字按钮。
+   自动化验证入口：桌面窗口 CDP 无法操作原生目录对话框，
    通过派发 xinfeimd:tree-load 事件直接加载已知路径（生产用户仍走按钮弹窗）。 */
 async function onProgrammaticLoad(event: Event): Promise<void> {
   const path = (event as CustomEvent<string>).detail;
@@ -272,14 +274,12 @@ async function onProgrammaticLoad(event: Event): Promise<void> {
 }
 window.addEventListener("click", onGlobalClick);
 window.addEventListener("xinfeimd:tree-load", onProgrammaticLoad);
+window.addEventListener("xinfeimd:folder-open", openFolder);
 onBeforeUnmount(() => {
   window.removeEventListener("click", onGlobalClick);
   window.removeEventListener("xinfeimd:tree-load", onProgrammaticLoad);
-});
-
-/* CR-31：头部「打开文件夹」小图标经模板 ref 调用本方法。 */
-defineExpose({ openFolder });
-</script>
+  window.removeEventListener("xinfeimd:folder-open", openFolder);
+});</script>
 
 <template>
   <div class="file-panel">
@@ -348,8 +348,8 @@ defineExpose({ openFolder });
   flex-direction: column;
 }
 
-/* CR-31：「打开文件夹」入口上移至侧栏头部小图标（Typora 的「+」模式），
-   面板内不再放大按钮行；本组件经 defineExpose 暴露 openFolder 供头部调用。 */
+/* CR-33：「打开文件夹」入口在「文件」菜单与本面板空状态的文字按钮，
+   面板内不放大按钮行、侧栏头部不放图标。 */
 
 .file-tree {
   flex: 1;

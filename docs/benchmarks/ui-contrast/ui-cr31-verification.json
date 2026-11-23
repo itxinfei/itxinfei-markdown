@@ -21,9 +21,9 @@
       "detail": "found=false"
     },
     {
-      "name": "头部图标=2（打开文件夹/关闭）",
+      "name": "头部零图标且只剩文件/大纲两 tab",
       "status": "PASS",
-      "detail": "[\"打开文件夹\",\"关闭侧边栏\"]"
+      "detail": "{\"actions\":0,\"close\":0,\"tabs\":[\"文件\",\"大纲\"]}"
     },
     {
       "name": "大纲紧凑行圆角=6px",
@@ -36,5 +36,5 @@
       "detail": "{\"text\":\"尚未打开文件夹打开后可用方向键浏览、右键管理文件打开文件夹\",\"display\":\"flex\",\"centered\":true}"
     }
   ],
-  "generated_at": "2026-11-23T07:41:38.438Z"
+  "generated_at": "2026-11-23T07:58:33.684Z"
 }

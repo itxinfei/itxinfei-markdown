@@ -208,6 +208,10 @@ function dispatchMenu(id: string): void {
     case "file-open":
       void documentManager.openFile();
       break;
+    /* CR-33：打开文件夹是文件树面板的能力，经自定义事件转发给面板。 */
+    case "file-open-folder":
+      window.dispatchEvent(new CustomEvent("xinfeimd:folder-open"));
+      break;
     case "file-quick-open":
       void quickOpen.open();
       break;

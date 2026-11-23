@@ -5,10 +5,10 @@
     "port": 9222,
     "title": "xinfeimd",
     "url": "http://localhost:1420/",
-    "capturedAt": "2026-11-23T07:41:21.771Z"
+    "capturedAt": "2026-11-23T07:57:47.306Z"
   },
-  "total": 13,
-  "passed": 13,
+  "total": 12,
+  "passed": 12,
   "checks": [
     {
       "name": "标题栏下边界无硬线",
@@ -46,11 +46,6 @@
       "detail": "border-radius=10px"
     },
     {
-      "name": "选中行未使用 accent 硬竖条",
-      "ok": true,
-      "detail": "shadow=NO_ACTIVE (sel=tree-row)"
-    },
-    {
       "name": "正文块圆角仍为 0（Typora 直角不变）",
       "ok": true,
       "detail": "--radius-content=0px"
@@ -76,5 +71,5 @@
       "detail": "hasTauri=true"
     }
   ],
-  "screenshot": "E:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr28.png"
+  "screenshot": "e:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr28.png"
 }

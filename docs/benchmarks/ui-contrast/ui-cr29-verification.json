@@ -5,7 +5,7 @@
     "port": 9222,
     "title": "xinfeimd",
     "url": "http://localhost:1420/",
-    "capturedAt": "2026-11-23T07:41:18.422Z"
+    "capturedAt": "2026-11-23T07:57:44.028Z"
   },
   "total": 12,
   "passed": 12,
@@ -71,5 +71,5 @@
       "detail": "hasTauri=true"
     }
   ],
-  "screenshot": "E:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr29.png"
+  "screenshot": "e:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr29.png"
 }

@@ -10,7 +10,6 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             open_folder_tree,
-            open_folder_list,
             quick_open_scan,
             rescan_folder_tree,
             create_file_entry,
@@ -284,24 +283,6 @@ fn collect_md_files(path: &Path, depth: usize, out: &mut Vec<FileListItem>) {
     }
 }
 
-/* 弹出原生目录选择器，平铺返回 md 文件列表（含摘要）；取消返回 None。 */
-#[tauri::command]
-fn open_folder_list() -> Result<Option<Vec<FileListItem>>, String> {
-    let picked: Option<PathBuf> = rfd::FileDialog::new()
-        .set_title("选择文件夹")
-        .pick_folder();
-
-    let Some(root) = picked else {
-        return Ok(None);
-    };
-
-    let mut items = Vec::new();
-    collect_md_files(&root, 1, &mut items);
-    // 平铺列表按路径（不区分大小写）排序，保证稳定顺序。
-    items.sort_by(|a, b| a.path.to_lowercase().cmp(&b.path.to_lowercase()));
-    Ok(Some(items))
-}
-
 /* ============ 快速打开（Ctrl+P）命令 ============ */
 
 #[derive(Serialize)]
@@ -445,6 +426,15 @@ fn build_menu<R: tauri::Runtime>(
         Some("CmdOrCtrl+Shift+N"),
     )?;
     let f_open = MenuItem::with_id(app, "file-open", "打开(&O)...", true, Some("CmdOrCtrl+O"))?;
+    /* CR-33：「打开文件夹」唯一入口放在文件菜单（Typora 同款），
+       侧栏头部不再放图标，面板空状态的文字按钮保留。 */
+    let f_open_folder = MenuItem::with_id(
+        app,
+        "file-open-folder",
+        "打开文件夹(&F)...",
+        true,
+        Some("CmdOrCtrl+Shift+O"),
+    )?;
     let f_quick = MenuItem::with_id(
         app,
         "file-quick-open",
@@ -477,6 +467,7 @@ fn build_menu<R: tauri::Runtime>(
             &f_new,
             &f_new_win,
             &f_open,
+            &f_open_folder,
             &f_quick,
             &PredefinedMenuItem::separator(app)?,
             &f_save,

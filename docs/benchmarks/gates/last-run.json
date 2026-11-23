@@ -1,14 +1,14 @@
 {
   "schema": "xinfeimd.gate-run/1",
-  "stage": "doc",
-  "produced_at": "2026-11-23T14:39:28.839Z",
+  "stage": "release",
+  "produced_at": "2026-11-23T14:48:12.764Z",
   "producer": "agent",
-  "exit_code": 0,
+  "exit_code": 2,
   "summary": {
-    "PASS": 4,
-    "FAIL": 0,
-    "BLOCK": 0,
-    "SKIP": 11
+    "PASS": 7,
+    "FAIL": 5,
+    "BLOCK": 3,
+    "SKIP": 0
   },
   "baseline_drift": [],
   "numbering": {
@@ -66,10 +66,40 @@
     "requirement_rows_checked": 62
   },
   "ui_tokens": {
-    "nakedColors": [],
-    "offScale": [],
-    "specMissing": [],
-    "extra": []
+    "nakedColors": [
+      "src/components/PreferencesModal.vue:156 rgba(",
+      "src/components/StatusBar.vue:149 rgba(",
+      "src/components/StatusBar.vue:154 rgba(",
+      "src/components/StatusBar.vue:194 rgba("
+    ],
+    "offScale": [
+      "src/components/FileTreeNode.vue:107 1px",
+      "src/components/FileTreePanel.vue:359 10px",
+      "src/components/FileTreePanel.vue:363 6px",
+      "src/components/FileTreePanel.vue:364 6px",
+      "src/components/FileTreePanel.vue:364 10px",
+      "src/components/OutlinePanel.vue:184 6px",
+      "src/components/OutlinePanel.vue:184 10px",
+      "src/components/OutlinePanel.vue:193 1px",
+      "src/components/OutlinePanel.vue:200 1px",
+      "src/components/StatusBar.vue:131 2px",
+      "src/components/StatusBar.vue:182 2px",
+      "src/components/StatusBar.vue:182 6px"
+    ],
+    "specMissing": [
+      "--ui-titlebar-h",
+      "--shadow-divider-bottom",
+      "--shadow-divider-top",
+      "--shadow-divider-right"
+    ],
+    "extra": [
+      "--code-hl-keyword",
+      "--code-hl-string",
+      "--code-hl-comment",
+      "--code-hl-number",
+      "--code-hl-func",
+      "--radius-code"
+    ]
   },
   "results": [
     {
@@ -107,89 +137,89 @@
     {
       "id": "G-05",
       "name": "阶段 0 退出闸门（D-4）",
-      "status": "SKIP",
-      "detail": "未到适用阶段（本 stage 不校验阶段 0 闸门）",
-      "evidence": null,
+      "status": "BLOCK",
+      "detail": "stage0.exit 未由人类批准（当前 pending）；R3 与 S0-1～S0-9 结论未齐，禁止启动阶段 1 全量开发",
+      "evidence": "docs/.gate-state.json",
       "gate": "G-05"
     },
     {
       "id": "G-06",
       "name": "UI token 单一事实源",
-      "status": "SKIP",
-      "detail": "未到适用阶段",
-      "evidence": null,
+      "status": "FAIL",
+      "detail": "裸色值 4 处（例: src/components/PreferencesModal.vue:156 rgba(）；非刻度间距 12 处（例: src/components/FileTreeNode.vue:107 1px）；规范有而 tokens.css 缺: --ui-titlebar-h, --shadow-divider-bottom, --shadow-divider-top, --shadow-divider-right；实现侧额外变量 6 个（WARN，不阻断）",
+      "evidence": "src/styles/tokens.css",
       "gate": "G-06"
     },
     {
       "id": "G-07",
       "name": "UI 证据链完整性",
-      "status": "SKIP",
-      "detail": "未到适用阶段",
-      "evidence": null,
+      "status": "FAIL",
+      "detail": "缺 sample.md, computed-styles.json, dom-metrics.json；61 条当前 0 条可打勾（审查报告 RC-04，归入 S0-1）",
+      "evidence": "docs/benchmarks/ui-contrast/computed-styles.json",
       "gate": "G-07"
     },
     {
       "id": "G-08",
       "name": "UI 61 条 + 12 硬约束 + 16 反模式",
-      "status": "SKIP",
-      "detail": "未到适用阶段",
-      "evidence": null,
+      "status": "BLOCK",
+      "detail": "打勾 0/73；ap-exclusions.md 缺失，16 条反模式无排除记录；发布验收不得开始",
+      "evidence": "docs/benchmarks/ui-contrast/",
       "gate": "G-08"
     },
     {
       "id": "G-09",
       "name": "Round-Trip 100+ 样本",
-      "status": "SKIP",
-      "detail": "未到适用阶段",
-      "evidence": null,
+      "status": "FAIL",
+      "detail": "样本 0/100",
+      "evidence": "tests/roundtrip/report.json",
       "gate": "G-09"
     },
     {
       "id": "G-10",
       "name": "构建与真实窗口证据",
-      "status": "SKIP",
-      "detail": "未到适用阶段",
-      "evidence": null,
+      "status": "PASS",
+      "detail": "构建证据 build-20261123-144807.txt + 窗口截图 1 张",
+      "evidence": "docs/evidence",
       "gate": "G-10"
     },
     {
       "id": "G-11",
       "name": "安全与 Release 基线",
-      "status": "SKIP",
-      "detail": "未到适用阶段",
-      "evidence": null,
+      "status": "PASS",
+      "detail": "csp / capabilities / Release 配置齐备",
+      "evidence": "src-tauri/",
       "gate": "G-11"
     },
     {
       "id": "G-13",
       "name": "稳定性机制与注入演练",
-      "status": "SKIP",
-      "detail": "未到适用阶段",
-      "evidence": null,
+      "status": "FAIL",
+      "detail": "S-01 证据缺失；S-02 证据缺失；S-03 证据缺失；S-04 证据缺失；S-05 证据缺失；S-06 证据缺失；S-07 证据缺失；S-08 证据缺失；recovery.log 缺失",
+      "evidence": "docs/evidence/stability/",
       "gate": "G-13"
     },
     {
       "id": "G-14",
       "name": "内存预算与生命周期台账",
-      "status": "SKIP",
-      "detail": "未到适用阶段",
-      "evidence": null,
+      "status": "PASS",
+      "detail": "预算字段/合计/映射齐备，三接口存在且台账 remaining=0",
+      "evidence": "docs/benchmarks/memory/budget.json",
       "gate": "G-14"
     },
     {
       "id": "G-15",
       "name": "内存采集与性能回归",
-      "status": "SKIP",
-      "detail": "未到适用阶段",
-      "evidence": null,
+      "status": "FAIL",
+      "detail": "large_doc 无有效实测样本",
+      "evidence": "docs/benchmarks/memory/",
       "gate": "G-15"
     },
     {
       "id": "G-12",
       "name": "V1.0 发布总闸",
-      "status": "SKIP",
-      "detail": "未到适用阶段",
-      "evidence": null,
+      "status": "BLOCK",
+      "detail": "前置门禁未全绿: G-05=BLOCK, G-06=FAIL, G-07=FAIL, G-08=BLOCK, G-09=FAIL, G-13=FAIL, G-15=FAIL；功能清单关闭 0/69（不复制 4 条不计入分母）；不发版",
+      "evidence": "docs/evidence/release-checklist.md",
       "gate": "G-12"
     }
   ]

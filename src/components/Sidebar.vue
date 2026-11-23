@@ -125,44 +125,41 @@ function onResizeEnd(): void {
   flex-direction: column;
 }
 
-/* CR-21：header 不再用整条下边框，留白 + 内部分段药丸形成层次 */
+/* CR-38（用户反馈「高度有点低了……样式不要搞边框样式，直接一半」）：
+   头部加高（28→44px），标签不再是药丸轨道——去容器底色/圆角/投影，
+   两枚 tab 各占一半宽度平铺，选中态只用柔和底色加粗。 */
 .sidebar-header {
   flex: 0 0 auto;
-  height: calc(var(--ui-control-h) + 8px);
+  height: 44px;
   display: flex;
-  align-items: center;
-  justify-content: center; /* CR-33 修订（用户 2026-11-23）：文件/大纲标签轨道在头部左右居中 */
-  gap: 6px;
-  padding: 4px 8px;
+  align-items: stretch;
+  padding: 8px;
 }
 
-/* CR-33：头部只放 tab 轨道（水平居中），右侧不再有图标区 */
+/* CR-38：标签轨道铺满整行，两枚 tab 各占一半 */
 .sidebar-tabs {
   display: flex;
-  align-items: center;
-  flex: 0 1 auto; /* CR-32：轨道包住内容，不撑满整行 */
+  align-items: stretch;
+  flex: 1;
   min-width: 0;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-panel);
-  background: rgba(128, 128, 128, 0.08);
+  gap: 4px;
 }
-/* CR-32：标签紧凑（不再各占一半宽度拉开） */
 .seg-tab {
   position: relative;
-  flex: 0 1 auto;
-  min-width: 72px;
-  height: calc(var(--ui-control-h) - 4px);
-  padding: 0 14px;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: none;
-  border-radius: calc(var(--radius-panel) - 2px);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--fg-secondary);
   font-family: var(--font-ui);
   font-size: var(--fs-sidebar);
   cursor: pointer;
-  transition: color var(--dur-hover), background-color var(--dur-hover),
-    box-shadow var(--dur-hover);
+  transition: color var(--dur-hover), background-color var(--dur-hover);
 }
 .seg-tab:hover {
   color: var(--fg-primary);
@@ -170,8 +167,7 @@ function onResizeEnd(): void {
 }
 .seg-tab.active {
   color: var(--fg-selected);
-  background: var(--bg-menu);
-  box-shadow: var(--shadow-panel);
+  background: var(--bg-sidebar-hover);
   font-weight: var(--fw-semibold);
 }
 .seg-border {

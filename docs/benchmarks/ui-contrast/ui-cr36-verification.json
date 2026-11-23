@@ -33,7 +33,7 @@
     {
       "name": "默认视图写入且不弹侧栏",
       "status": "PASS",
-      "detail": "view=files visibleBefore=1 visibleAfter=1"
+      "detail": "view=files visibleBefore=0 visibleAfter=0"
     },
     {
       "name": "Escape 关闭模态",
@@ -41,5 +41,5 @@
       "detail": "stillOpen=false"
     }
   ],
-  "generated_at": "2026-11-23T09:32:24.335Z"
+  "generated_at": "2026-11-23T09:39:47.064Z"
 }

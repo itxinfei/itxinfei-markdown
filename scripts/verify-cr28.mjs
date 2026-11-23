@@ -72,9 +72,10 @@ ck("侧栏底栏上边界无硬线", footBorderTop === "0px", `border-top-width=
 const sidebarShadow = await cs(".sidebar", "box-shadow");
 ck("侧栏右缘柔和分界生效", !!sidebarShadow && sidebarShadow !== "none", `box-shadow=${sidebarShadow}`);
 
-// 3. Tab 药丸容器与选中项圆角放大到 --radius-panel (10px)
-const tabRadius = await cs(".sidebar-tabs", "border-radius");
-ck("标签容器圆角=10px", tabRadius === "10px", `border-radius=${tabRadius}`);
+// 3. CR-38（用户反馈）：标签不再用药丸轨道——容器无底色，两枚 tab 各占一半
+const tabBg = await cs(".sidebar-tabs", "background-color");
+const tabFlex = await ev(`(()=>{const t=document.querySelector('.sidebar-tabs');const s=getComputedStyle(t);const tabs=[...t.querySelectorAll('.seg-tab')];const w=tabs.map(b=>b.getBoundingClientRect().width);const ok=tabs.length===2&&Math.abs(w[0]-w[1])<=1;return {bg:s.backgroundColor,ok,w}})()`);
+ck("标签容器无药丸底色且两枚各占一半", (tabBg === "rgba(0, 0, 0, 0)" || tabBg === "transparent") && tabFlex.ok, `bg=${tabBg} widths=${JSON.stringify(tabFlex.w)}`);
 
 // 4. 选中行无 accent 硬竖条（inset），改用柔和抬升阴影；确保有可选行。
 // 脚本自包含：前序脚本可能清空编辑器导致大纲为空，此时回退到文件列表 tab。

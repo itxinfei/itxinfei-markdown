@@ -5,7 +5,7 @@
     "port": 9222,
     "title": "xinfeimd",
     "url": "http://localhost:1420/",
-    "capturedAt": "2026-11-23T09:33:29.893Z"
+    "capturedAt": "2026-11-23T09:39:00.288Z"
   },
   "total": 13,
   "passed": 13,
@@ -41,9 +41,9 @@
       "detail": "box-shadow=rgba(0, 0, 0, 0.05) 2px 0px 6px 0px"
     },
     {
-      "name": "标签容器圆角=10px",
+      "name": "标签容器无药丸底色且两枚各占一半",
       "ok": true,
-      "detail": "border-radius=10px"
+      "detail": "bg=rgba(0, 0, 0, 0) widths=[110,110]"
     },
     {
       "name": "选中行未使用 accent 硬竖条",

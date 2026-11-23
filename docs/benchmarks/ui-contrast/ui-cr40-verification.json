@@ -1,0 +1,55 @@
+{
+  "cr": "CR-40",
+  "total": 9,
+  "pass": 9,
+  "fail": 0,
+  "skip": 0,
+  "results": [
+    {
+      "name": "Ctrl+D 选词=three",
+      "status": "PASS",
+      "detail": "sel=\"three\""
+    },
+    {
+      "name": "Ctrl+L 选行=整段",
+      "status": "PASS",
+      "detail": "sel=\"one two three\""
+    },
+    {
+      "name": "Ctrl+Shift+D 删词",
+      "status": "PASS",
+      "detail": "doc=\" two three\""
+    },
+    {
+      "name": "智能粘贴 HTML→标题+加粗",
+      "status": "PASS",
+      "detail": "{\"h1\":\"大标题\",\"strong\":\"加粗\",\"text\":\"大标题段落 加粗 结尾 two three\"}"
+    },
+    {
+      "name": "Ctrl+E 选样式范围=加粗",
+      "status": "PASS",
+      "detail": "sel=\"加粗\""
+    },
+    {
+      "name": "复制含 text/html+text/plain",
+      "status": "PASS",
+      "detail": "html=<h1 id=\"大标题\">大标题</h1><p>段落 <strong>加粗</strong> 结尾 two three</p> plain=大标题\r\n段落 加粗 结尾 two three"
+    },
+    {
+      "name": "text/html 为语义 HTML 且含 strong",
+      "status": "PASS",
+      "detail": "<h1 id=\"大标题\">大标题</h1><p>段落 <strong>加粗</strong> 结尾 two three</p>"
+    },
+    {
+      "name": "菜单含选择样式范围/删除当前词",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "前端快捷键 Ctrl+E→样式范围、Ctrl+Shift+D→删词",
+      "status": "PASS",
+      "detail": ""
+    }
+  ],
+  "generated_at": "2026-11-23T10:12:18.002Z"
+}

@@ -303,6 +303,12 @@ function dispatchMenu(id: string): void {
     case "edit-select-word":
       commands.selectWord();
       break;
+    case "edit-select-mark-range":
+      commands.selectMarkRange();
+      break;
+    case "edit-delete-word":
+      commands.deleteWordAtCursor();
+      break;
     case "edit-select-paragraph":
       commands.selectParagraph();
       break;
@@ -479,6 +485,14 @@ onBeforeUnmount(() => window.removeEventListener("click", onGlobalClickForMenu))
 
 /* CR-21：保存 listen 返回的 unlisten，组件卸载时逐一释放，避免监听器泄漏。 */
 const unlisteners: (() => void)[] = [];
+/* CR-40 自动化入口：CDP 无法触发 muda 原生加速器（同 CR-30 口径），
+   验证脚本经 window CustomEvent「menu-command」直发命令 id。 */
+function onWindowMenuCommand(event: Event): void {
+  const detail = (event as CustomEvent<string>).detail;
+  if (detail) dispatchMenu(detail);
+}
+window.addEventListener(MENU_EVENT, onWindowMenuCommand);
+onBeforeUnmount(() => window.removeEventListener(MENU_EVENT, onWindowMenuCommand));
 async function bindMenus(): Promise<void> {
   if (!isTauri()) return;
   unlisteners.push(await listen<string>(MENU_EVENT, (event) => dispatchMenu(event.payload)));
@@ -550,8 +564,8 @@ function onGlobalKeydown(event: KeyboardEvent): void {
     void commands.pasteAsPlainText();
     return;
   }
-  /* T-026：选区命令。Ctrl+L 选行 / Ctrl+D 选词 / Ctrl+E 选段，
-     覆盖浏览器默认（地址栏 / 书签 / 搜索）。 */
+  /* T-026：选区命令。Ctrl+L 选行 / Ctrl+D 选词 / Ctrl+E 选样式范围 /
+     Ctrl+Shift+D 删词，覆盖浏览器默认（地址栏 / 书签 / 搜索）。 */
   if (mod && !event.shiftKey && key === "l") {
     event.preventDefault();
     commands.selectLine();
@@ -564,7 +578,12 @@ function onGlobalKeydown(event: KeyboardEvent): void {
   }
   if (mod && !event.shiftKey && key === "e") {
     event.preventDefault();
-    commands.selectParagraph();
+    commands.selectMarkRange();
+    return;
+  }
+  if (mod && event.shiftKey && key === "d") {
+    event.preventDefault();
+    commands.deleteWordAtCursor();
     return;
   }
   /* T-027：跳到文档首 / 尾。 */

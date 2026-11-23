@@ -541,6 +541,8 @@ fn build_menu<R: tauri::Runtime>(
     let e_copy_html = MenuItem::with_id(app, "edit-copy-html", "复制为 HTML", true, None::<&str>)?;
     let e_sel_line = MenuItem::with_id(app, "edit-select-line", "选择当前行", true, None::<&str>)?;
     let e_sel_word = MenuItem::with_id(app, "edit-select-word", "选择当前词", true, None::<&str>)?;
+    let e_sel_mark = MenuItem::with_id(app, "edit-select-mark-range", "选择样式范围", true, None::<&str>)?;
+    let e_del_word = MenuItem::with_id(app, "edit-delete-word", "删除当前词", true, None::<&str>)?;
     let e_sel_para = MenuItem::with_id(app, "edit-select-paragraph", "选择当前段落", true, None::<&str>)?;
     let e_goto_start = MenuItem::with_id(app, "edit-goto-start", "跳到文档开头", true, None::<&str>)?;
     let e_goto_end = MenuItem::with_id(app, "edit-goto-end", "跳到文档末尾", true, None::<&str>)?;
@@ -563,6 +565,8 @@ fn build_menu<R: tauri::Runtime>(
             &e_all,
             &e_sel_line,
             &e_sel_word,
+            &e_sel_mark,
+            &e_del_word,
             &e_sel_para,
             &PredefinedMenuItem::separator(app)?,
             &e_find,

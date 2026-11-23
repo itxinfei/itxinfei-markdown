@@ -1,5 +1,5 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { DOMSerializer } from "@milkdown/kit/prose/model";
+import { DOMParser as ProseDOMParser, DOMSerializer } from "@milkdown/kit/prose/model";
 import { TextSelection, type Command } from "@milkdown/kit/prose/state";
 import {
   toggleMark,
@@ -39,6 +39,10 @@ export interface EditorCommands {
   selectLine: () => void;
   /** 选中光标所在词。 */
   selectWord: () => void;
+  /** T-026：选中光标所在样式范围（如整段加粗文本，Ctrl+E）。 */
+  selectMarkRange: () => void;
+  /** T-026：删除光标所在词（Ctrl+Shift+D）。 */
+  deleteWordAtCursor: () => void;
   /** 选中光标所在段落。 */
   selectParagraph: () => void;
   /** 跳到文档开头。 */
@@ -239,6 +243,39 @@ export function useEditorCommands(getView: () => EditorView | null): EditorComma
     view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(pos))));
   };
 
+  /* T-026：选中光标所在样式范围（Ctrl+E）。取光标处的第一个非 code 标记，
+     在父文本块内沿文本节点扫描该标记的连续区间并整体选中。 */
+  const selectMarkRange = (): void => {
+    const view = getView();
+    if (!view) return;
+    const { $from } = view.state.selection;
+    if (!$from.parent.isTextblock) return;
+    const mark = $from.marks().find((m) => m.type.name !== "code");
+    if (!mark) return;
+    const parent = $from.parent;
+    const base = $from.start();
+    let start = -1;
+    let end = -1;
+    parent.forEach((child, offset) => {
+      if (!child.isText || !child.marks.some((m) => m.eq(mark))) return;
+      const s = offset;
+      const e = offset + child.nodeSize;
+      if (start < 0 || s > end) start = s; /* 遇到不连续区间重新开段 */
+      end = e;
+    });
+    if (start < 0 || end <= start) return;
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, base + start, base + end)));
+  };
+
+  /* T-026：删除光标所在词（Ctrl+Shift+D）。先按词边界选中，再走 deleteSelection 保留 history。 */
+  const deleteWordAtCursor = (): void => {
+    const view = getView();
+    if (!view) return;
+    selectWordAtCursor();
+    if (view.state.selection.empty) return;
+    run(view, deleteSelection);
+  };
+
   return {
     undo: () => run(getView(), undo),
     redo: () => run(getView(), redo),
@@ -259,12 +296,48 @@ export function useEditorCommands(getView: () => EditorView | null): EditorComma
       const { from, to } = view.state.selection;
       if (from === to) return;
       const text = view.state.doc.textBetween(from, to, "\n");
-      await navigator.clipboard.writeText(text);
+      /* T-021/T-024：默认复制=富文本。text/html 为 schema 语义 HTML
+         （无主题 CSS 注入，天然「不带主题样式」），text/plain 兜底。 */
+      const slice = view.state.doc.slice(from, to);
+      const serializer = DOMSerializer.fromSchema(view.state.schema);
+      const container = document.createElement("div");
+      container.appendChild(serializer.serializeFragment(slice.content));
+      const html = container.innerHTML;
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/plain": new Blob([text], { type: "text/plain" }),
+            "text/html": new Blob([html], { type: "text/html" }),
+          }),
+        ]);
+      } catch {
+        await navigator.clipboard.writeText(text);
+      }
     },
 
     paste: async () => {
       const view = getView();
       if (!view) return;
+      /* T-025：智能粘贴——剪贴板带 text/html 时按 schema 解析为
+         标题/列表/加粗等结构（Word/网页粘贴清洗为干净 Markdown），否则退纯文本。 */
+      let html = "";
+      try {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          if (item.types.includes("text/html")) {
+            html = await (await item.getType("text/html")).text();
+            break;
+          }
+        }
+      } catch { /* 权限受限时退纯文本 */ }
+      if (html) {
+        try {
+          const dom = new window.DOMParser().parseFromString(html, "text/html");
+          const slice = ProseDOMParser.fromSchema(view.state.schema).parseSlice(dom.body);
+          view.dispatch(view.state.tr.replaceSelection(slice).scrollIntoView());
+          return;
+        } catch { /* 解析失败退纯文本 */ }
+      }
       const text = await navigator.clipboard.readText();
       if (!text) return;
       const { from, to } = view.state.selection;
@@ -279,6 +352,8 @@ export function useEditorCommands(getView: () => EditorView | null): EditorComma
     remove: () => run(getView(), deleteSelection),
     selectLine: () => selectTextBlock(),
     selectWord: () => selectWordAtCursor(),
+    selectMarkRange,
+    deleteWordAtCursor,
     selectParagraph: () => selectTextBlock(),
     moveToDocStart: () => jumpTo("start"),
     moveToDocEnd: () => jumpTo("end"),

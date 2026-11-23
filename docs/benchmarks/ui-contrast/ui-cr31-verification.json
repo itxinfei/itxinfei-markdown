@@ -21,9 +21,9 @@
       "detail": "found=false"
     },
     {
-      "name": "头部零图标且只剩文件/大纲两 tab",
+      "name": "头部零图标且为文件/大纲/Git 三 tab",
       "status": "PASS",
-      "detail": "{\"actions\":0,\"close\":0,\"tabs\":[\"文件\",\"大纲\"]}"
+      "detail": "{\"actions\":0,\"close\":0,\"tabs\":[\"文件\",\"大纲\",\"Git\"]}"
     },
     {
       "name": "大纲紧凑行圆角=6px",
@@ -36,5 +36,5 @@
       "detail": "{\"text\":\"尚未打开文件夹打开后可用方向键浏览、右键管理文件打开文件夹\",\"display\":\"flex\",\"centered\":true}"
     }
   ],
-  "generated_at": "2026-11-23T11:17:35.015Z"
+  "generated_at": "2026-11-23T12:26:07.655Z"
 }

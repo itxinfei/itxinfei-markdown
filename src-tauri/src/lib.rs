@@ -18,6 +18,7 @@ pub fn run() {
             read_text_file,
             open_external,
             save_image_file,
+            git_head_text,
             pick_file_path,
             pick_save_path,
             pick_export_path,
@@ -43,6 +44,10 @@ pub fn run() {
                 }
                 "view-files" => {
                     let _ = app.emit("sidebar-command", "view-files");
+                }
+                // CR-44：Git diff 视图（无原生加速器，Ctrl+Shift+G 由前端接管，D-27）
+                "view-git-diff" => {
+                    let _ = app.emit("sidebar-command", "view-git-diff");
                 }
                 "file-new" => {
                     let _ = app.emit("file-command", "new");
@@ -212,6 +217,132 @@ fn save_image_file(bytes: Vec<u8>, doc_dir: String, file_name: String) -> Result
 }
 
 /* ============ 文件打开 / 保存命令 ============ */
+
+/* CR-44 Git diff 视图：只读执行一条 git 子命令（设计硬规则：仅允许 rev-parse /
+   show 两条只读子命令，零写操作；不触碰 .git 目录，一切经 git 子命令）。
+   - 显式 -c core.quotepath=false（预验证实测：默认行为因环境而异，中文路径会被八进制转义）；
+   - 3 秒超时（预验证口径），超时 kill 进程；
+   - stdout 只按 UTF-8 文本返回，非 UTF-8（二进制）按 binary 错误分类。 */
+fn run_git(dir: &Path, args: &[&str]) -> Result<String, String> {
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    let mut child = Command::new("git")
+        .arg("-c")
+        .arg("core.quotepath=false")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|_| "no-git".to_string())?;
+
+    let deadline = Instant::now() + Duration::from_millis(3000);
+    let status;
+    loop {
+        match child.try_wait() {
+            Ok(Some(s)) => {
+                status = Some(s);
+                break;
+            }
+            Ok(None) => {
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    return Err("timeout".into());
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(_) => return Err("spawn-failed".into()),
+        }
+    }
+    let status = status.expect("loop exits only with status");
+    let mut stdout = String::new();
+    if let Some(mut pipe) = child.stdout.take() {
+        pipe.read_to_string(&mut stdout).map_err(|_| "binary".to_string())?;
+    }
+    if !status.success() {
+        return Err(format!("exit-{}", status.code().unwrap_or(-1)));
+    }
+    Ok(stdout)
+}
+
+/* CR-44：当前文档 vs 最近一次提交（HEAD）的旧文本。
+   分类错误（no-git / not-repo / not-in-repo / binary / timeout / invoke-failed）
+   均以结构化结果返回，前端据此呈现空态，不报错、不 panic。 */
+#[derive(Serialize)]
+struct GitHeadResult {
+    repo_root: Option<String>,
+    tracked: bool,
+    text: Option<String>,
+    error: Option<String>,
+}
+
+#[tauri::command]
+fn git_head_text(doc_path: String) -> Result<GitHeadResult, String> {
+    let failed = |error: &str| GitHeadResult {
+        repo_root: None,
+        tracked: false,
+        text: None,
+        error: Some(error.to_string()),
+    };
+    let path = PathBuf::from(doc_path.trim());
+    if doc_path.trim().is_empty() || !path.is_file() {
+        return Ok(failed("not-file"));
+    }
+    let doc_dir = match path.parent() {
+        Some(dir) => dir.to_path_buf(),
+        None => return Ok(failed("not-file")),
+    };
+
+    /* 1. 是否在 Git 仓库内 */
+    let root_output = match run_git(&doc_dir, &["rev-parse", "--show-toplevel"]) {
+        Ok(output) => output,
+        Err(e) if e == "no-git" || e == "timeout" || e == "binary" => return Ok(failed(&e)),
+        Err(_) => return Ok(failed("not-repo")), /* exit-128 = not a git repository */
+    };
+    let root = PathBuf::from(root_output.trim());
+    let canonical_doc = match path.canonicalize() {
+        Ok(p) => p,
+        Err(_) => return Ok(failed("not-file")),
+    };
+    let canonical_root = match root.canonicalize() {
+        Ok(p) => p,
+        Err(_) => return Ok(failed("not-repo")),
+    };
+
+    /* 2. relpath 计算并做前缀校验（防路径穿越：必须仍在 repo_root 内） */
+    let rel = match canonical_doc.strip_prefix(&canonical_root) {
+        Ok(rel) => rel,
+        Err(_) => return Ok(failed("not-in-repo")),
+    };
+    let relpath = rel
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().to_string())
+        .collect::<Vec<_>>()
+        .join("/");
+    if relpath.is_empty() || relpath.contains("..") {
+        return Ok(failed("not-in-repo"));
+    }
+
+    /* 3. 取 HEAD 版本文本；未跟踪或仓库无 HEAD → tracked=false（旧文本视为空） */
+    match run_git(&canonical_root, &["show", &format!("HEAD:{relpath}")]) {
+        Ok(text) => Ok(GitHeadResult {
+            repo_root: Some(canonical_root.to_string_lossy().to_string()),
+            tracked: true,
+            text: Some(text),
+            error: None,
+        }),
+        Err(e) if e.starts_with("exit-") => Ok(GitHeadResult {
+            repo_root: Some(canonical_root.to_string_lossy().to_string()),
+            tracked: false,
+            text: None,
+            error: None,
+        }),
+        Err(e) => Ok(failed(&e)),
+    }
+}
+
 
 /* 弹出原生文件选择器（仅 .md），用户取消时返回 None。 */
 #[tauri::command]
@@ -723,6 +854,8 @@ fn build_menu<R: tauri::Runtime>(
        Ctrl+Shift+2 Articles 面板不存在——CR-31 减法后文件视图即树，标注不适用）。 */
     let v_outline = MenuItem::with_id(app, "view-outline", "大纲(&O)", true, Some("CmdOrCtrl+Shift+1"))?;
     let v_files = MenuItem::with_id(app, "view-files", "文件树(&T)", true, Some("CmdOrCtrl+Shift+3"))?;
+    /* CR-44：Git Diff（无加速器，快捷键 Ctrl+Shift+G 由前端接管——D-27 单一归属）。 */
+    let v_git = MenuItem::with_id(app, "view-git-diff", "Git Diff(&D)", true, None::<&str>)?;
     let v_focus = MenuItem::with_id(app, "view-focus", "专注模式(&F)", true, Some("F8"))?;
     let v_type = MenuItem::with_id(app, "view-typewriter", "打字机模式(&T)", true, Some("F9"))?;
     let v_full = MenuItem::with_id(app, "view-fullscreen", "全屏(&G)", true, Some("F11"))?;
@@ -746,6 +879,7 @@ fn build_menu<R: tauri::Runtime>(
             &v_sidebar,
             &v_outline,
             &v_files,
+            &v_git,
             &PredefinedMenuItem::separator(app)?,
             &v_focus,
             &v_type,

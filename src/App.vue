@@ -415,6 +415,10 @@ function dispatchMenu(id: string): void {
     case "view-files":
       setSidebarView("files");
       break;
+    /* CR-44：Git diff 视图（菜单无加速器；Ctrl+Shift+G 前端接管，D-27 单一归属） */
+    case "view-git-diff":
+      setSidebarView("git");
+      break;
     case "view-focus":
       view.toggleFocus();
       break;
@@ -528,6 +532,13 @@ function onGlobalKeydown(event: KeyboardEvent): void {
   if (mod && event.shiftKey && key === "t") {
     event.preventDefault();
     void reopenLastFile();
+    return;
+  }
+
+  /* CR-44：Git diff 视图 Ctrl+Shift+G（无原生加速器，D-27 单一归属）。 */
+  if (mod && event.shiftKey && key === "g") {
+    event.preventDefault();
+    setSidebarView("git");
     return;
   }
 
@@ -734,6 +745,8 @@ const zoomStyle = computed(() => String(zoom.value));
     />
     <Sidebar
       :get-editor-view="getEditorView"
+      :doc-path="documentManager.filePath.value"
+      :doc-text="currentDoc"
       @open-file="onOpenFile"
       @command="dispatchMenu"
     />

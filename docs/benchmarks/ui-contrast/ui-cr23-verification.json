@@ -2,7 +2,7 @@
   "meta": {
     "cr": "CR-23",
     "source": "app CDP headless",
-    "capturedAt": "2026-11-23T07:41:46.632Z"
+    "capturedAt": "2026-11-23T12:26:00.959Z"
   },
   "limitations": [
     "headless 下 getEditorView() 为 null，渲染模式 Alt+↑/↓ 与真实文件重开流程未覆盖；需真实 Tauri 窗口证据。",
@@ -47,9 +47,9 @@
       "detail": "focusable=true"
     },
     {
-      "name": "设置入口只给状态提示",
+      "name": "设置入口打开偏好模态",
       "ok": true,
-      "detail": "notice=偏好设置尚未实现"
+      "detail": "open=true"
     },
     {
       "name": "AI入口默认离线提示",

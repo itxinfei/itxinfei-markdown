@@ -79,8 +79,11 @@ ck("底栏入口键盘可达(button)", footerFocusable, `focusable=${footerFocus
 
 await ev(`document.querySelectorAll('.sidebar-footer .footer-entry')[1].click()`);
 await sleep(150);
-const prefNotice = await ev(`document.querySelector('.status-note')?.textContent || ''`);
-ck("设置入口只给状态提示", prefNotice.includes("偏好设置尚未实现"), `notice=${prefNotice}`);
+/* CR-36 起设置打开真实偏好模态（不再是状态提示）；CR-44 回归同步断言 */
+const prefsOpen = await ev(`!!document.querySelector('.prefs-dialog')`);
+ck("设置入口打开偏好模态", prefsOpen, `open=${prefsOpen}`);
+await ev(`document.querySelector('.prefs-dialog .prefs-close')?.click()`);
+await sleep(150);
 
 await ev(`document.querySelectorAll('.sidebar-footer .footer-entry')[2].click()`);
 await sleep(150);

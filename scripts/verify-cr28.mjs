@@ -73,10 +73,10 @@ const sidebarBorderW = await cs(".sidebar", "border-right-width");
 const sidebarShadow = await cs(".sidebar", "box-shadow");
 ck("侧栏右缘为 1px 细线且无阴影", sidebarBorderW === "1px" && (sidebarShadow === "none" || sidebarShadow === ""), `border=${sidebarBorderW} shadow=${sidebarShadow}`);
 
-// 3. CR-38（用户反馈）：标签不再用药丸轨道——容器无底色，两枚 tab 各占一半
+// 3. CR-38（用户反馈）：标签不再用药丸轨道——容器无底色；CR-44 起三枚 tab 各占三分之一
 const tabBg = await cs(".sidebar-tabs", "background-color");
-const tabFlex = await ev(`(()=>{const t=document.querySelector('.sidebar-tabs');const s=getComputedStyle(t);const tabs=[...t.querySelectorAll('.seg-tab')];const w=tabs.map(b=>b.getBoundingClientRect().width);const ok=tabs.length===2&&Math.abs(w[0]-w[1])<=1;return {bg:s.backgroundColor,ok,w}})()`);
-ck("标签容器无药丸底色且两枚各占一半", (tabBg === "rgba(0, 0, 0, 0)" || tabBg === "transparent") && tabFlex.ok, `bg=${tabBg} widths=${JSON.stringify(tabFlex.w)}`);
+const tabFlex = await ev(`(()=>{const t=document.querySelector('.sidebar-tabs');const s=getComputedStyle(t);const tabs=[...t.querySelectorAll('.seg-tab')];const w=tabs.map(b=>b.getBoundingClientRect().width);const ok=tabs.length===3&&w.every(x=>Math.abs(x-w[0])<=1);return {bg:s.backgroundColor,ok,w}})()`);
+ck("标签容器无药丸底色且三枚各占三分之一", (tabBg === "rgba(0, 0, 0, 0)" || tabBg === "transparent") && tabFlex.ok, `bg=${tabBg} widths=${JSON.stringify(tabFlex.w)}`);
 
 // 4. 选中行无 accent 硬竖条（inset），改用柔和抬升阴影；确保有可选行。
 // 脚本自包含：前序脚本可能清空编辑器导致大纲为空，此时回退到文件列表 tab。

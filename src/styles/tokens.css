@@ -112,6 +112,9 @@
   --alert-important: #8250df;       /* [目标] IMPORTANT 紫 */
   --alert-warning: #9a6700;         /* [目标] WARNING 黄 */
   --alert-caution: #cf222e;         /* [目标] CAUTION 红 */
+  /* CR-44 Git diff 视图（v1.3 简约稿）：仅两组行底色，由 alert 色派生 */
+  --diff-del-bg: color-mix(in srgb, var(--alert-caution) 12%, transparent);  /* [目标] 删除行淡红底 */
+  --diff-add-bg: color-mix(in srgb, var(--alert-tip) 16%, transparent);      /* [目标] 新增行淡绿底 */
   /* 代码高亮：低饱和，禁止荧光色（[目标]，0.9.98 无高亮主题实测） */
   --code-hl-keyword: #4183c4;
   --code-hl-string: #6a8759;
@@ -187,5 +190,8 @@
   --alert-important: #ab7df8;       /* [目标] 深色 IMPORTANT 紫 */
   --alert-warning: #d29922;         /* [目标] 深色 WARNING 黄 */
   --alert-caution: #f85149;         /* [目标] 深色 CAUTION 红 */
+  /* CR-44 Git diff 视图（v1.3 简约稿）：仅两组行底色，由 alert 色派生 */
+  --diff-del-bg: color-mix(in srgb, var(--alert-caution) 20%, transparent);  /* [目标] 删除行淡红底 */
+  --diff-add-bg: color-mix(in srgb, var(--alert-tip) 22%, transparent);      /* [目标] 新增行淡绿底 */
   --shadow-panel: 0 1px 3px rgba(0, 0, 0, 0.42);           /* [目标] */
 }

@@ -1,0 +1,41 @@
+{
+  "generated_at": "2026-11-23T11:54:47.849Z",
+  "purpose": "GitDiff 设计预验证（CR-44 前置，未实现）",
+  "summary": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 0
+  },
+  "results": [
+    {
+      "name": "现有侧栏标签结构",
+      "status": "PASS",
+      "detail": "现有 2 个标签 [文件,大纲] 头宽 223px"
+    },
+    {
+      "name": "Ctrl+Shift+G 无既有处理器（可安全接管）",
+      "status": "PASS",
+      "detail": "按键前后状态一致 {\"active\":\"文件\",\"zoom\":\"1\",\"panelCount\":0} vs {\"active\":\"文件\",\"zoom\":\"1\",\"panelCount\":0}"
+    },
+    {
+      "name": "三标签 flex:1 1 0 等宽",
+      "status": "PASS",
+      "detail": "探针三标签宽度 [71.7,71.7,71.7]px 头宽 223px"
+    },
+    {
+      "name": "光学居中（标签文本左右留白差 ≤2px）",
+      "status": "PASS",
+      "detail": "留白 [{\"left\":22.8,\"right\":22.8},{\"left\":22.8,\"right\":22.8},{\"left\":0,\"right\":0}]"
+    },
+    {
+      "name": "键入生效（编辑通道可用）",
+      "status": "PASS",
+      "detail": "键入前后内容变化=true"
+    },
+    {
+      "name": "撤销后 RT 无损（基线）",
+      "status": "PASS",
+      "detail": "撤销后与原文一致=true"
+    }
+  ]
+}

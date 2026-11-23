@@ -2,7 +2,7 @@
   "meta": {
     "cr": "CR-24",
     "source": "headed Edge + CDP Input (real ProseMirror)",
-    "capturedAt": "2026-11-23T11:18:45.207Z"
+    "capturedAt": "2026-11-23T12:23:58.046Z"
   },
   "fixes": [
     "CR-24: customMarks 组合插件整体展开 [schemaCtx, plugin]，修复 editor.create() 因 Context not found 而 reject、get() 恒 null 的既有缺陷。",
@@ -67,7 +67,7 @@
     {
       "name": "状态栏行列字段存在",
       "ok": true,
-      "detail": "metrics=UTF-8 · LF · Markdown · 2 词 · 2:1 · 光标 6"
+      "detail": "metrics=UTF-8 · LF · Markdown · 3 词 · 2:1 · 光标 6"
     },
     {
       "name": "无未接线命令告警",

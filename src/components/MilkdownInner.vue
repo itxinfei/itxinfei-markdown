@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from "vue";
+import { onBeforeUnmount, watch } from "vue";
 import { Milkdown, useEditor } from "@milkdown/vue";
 import { Editor, rootCtx, defaultValueCtx, editorViewCtx } from "@milkdown/kit/core";
 import type { EditorView } from "@milkdown/kit/prose/view";
@@ -49,7 +49,25 @@ function readMarkdown(): string {
 }
 
 function writeMarkdown(markdown: string): void {
+  /* CR-44：程序性写入期间的 DOM 变更不视为用户编辑（抑制 emit，防「打开即脏」）。
+     MutationObserver 回调在微任务期送达，80ms 后解除抑制足够覆盖。 */
+  suppressContentEmit = true;
   get()?.action(replaceAll(markdown));
+  setTimeout(() => { suppressContentEmit = false; }, 80);
+}
+
+/* CR-44：内容变化向上 emit 的统一通道。此前只挂 view.dom 的 input 事件——
+   ProseMirror 在部分键入路径（beforeinput 被 PM preventDefault）下不再派发
+   input 事件，导致 emit 丢失；补 MutationObserver 双通道兜底，80ms 合并。 */
+let contentEmitTimer: ReturnType<typeof setTimeout> | null = null;
+let suppressContentEmit = false;
+function emitContentChanged(): void {
+  if (suppressContentEmit) return;
+  if (contentEmitTimer) clearTimeout(contentEmitTimer);
+  contentEmitTimer = setTimeout(() => {
+    contentEmitTimer = null;
+    emit("update:modelValue", readMarkdown());
+  }, 80);
 }
 
 /* UI-F05 / UI-L04：编辑器就绪后在 ProseMirror 视图上监听 input 事件，
@@ -59,6 +77,12 @@ function writeMarkdown(markdown: string): void {
 /* CR-21：loading 完成时把真实 view 缓存到实例变量，供 getView 同步返回。
    部分 Milkdown 版本下 editor.action 回调非同步，直接 action 取 view 会拿到 null。 */
 let cachedView: EditorView | null = null;
+let contentObserver: MutationObserver | null = null;
+onBeforeUnmount(() => {
+  contentObserver?.disconnect();
+  contentObserver = null;
+  if (contentEmitTimer) { clearTimeout(contentEmitTimer); contentEmitTimer = null; }
+});
 watch(
   loading,
   (isLoading) => {
@@ -73,9 +97,10 @@ watch(
         if (props.editable === false) setEditable(false);
         if (!view.dom.dataset.xinfeiContentBound) {
           view.dom.dataset.xinfeiContentBound = "1";
-          view.dom.addEventListener("input", () => {
-            emit("update:modelValue", readMarkdown());
-          });
+          view.dom.addEventListener("input", emitContentChanged);
+          /* CR-44：DOM 变更观察兜底（覆盖 input 事件被 PM 拦截的场景） */
+          contentObserver = new MutationObserver(emitContentChanged);
+          contentObserver.observe(view.dom, { childList: true, characterData: true, subtree: true });
           /* CR-43：粘贴图片落盘。clipboardData 含图片时拦截，经后端
              save_image_file 存「文档同目录/assets」，插入 image 节点相对链接；
              无图片或未保存文档时不拦截（后者由命令返回错误提示）。 */

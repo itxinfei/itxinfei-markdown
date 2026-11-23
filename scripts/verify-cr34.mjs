@@ -65,9 +65,10 @@ try {
   await new Promise(r => setTimeout(r, 300));
   const menu = await ctx.ev(`(()=>{const m=document.querySelector('.editor-context-menu');if(!m)return null;return {items:[...m.querySelectorAll('.ctx-item')].map(b=>b.textContent.trim()),visible:m.offsetWidth>0}})()`);
   ck("右键菜单出现", menu !== null && menu.visible === true, JSON.stringify(menu));
-  ck("剪贴板簇 7 项齐全", menu !== null && menu.items.length === 7
-    && menu.items.includes("复制为纯文本") && menu.items.includes("粘贴为纯文本")
-    && menu.items.includes("复制为 Markdown") && menu.items.includes("复制为 HTML"),
+  /* CR-48 同步：菜单扩为 7 项剪贴板簇 + 段落子菜单 15 项 + 全选 = 24 项（querySelectorAll 含子菜单项） */
+  ck("剪贴板簇 7 项齐全", menu !== null
+    && ["剪切", "复制", "粘贴", "粘贴为纯文本", "复制为纯文本", "复制为 Markdown", "复制为 HTML"].every(t => menu.items.includes(t))
+    && menu.items.includes("段落›") && menu.items.includes("全选") && menu.items.length === 24,
     JSON.stringify(menu?.items));
 
   // 2. 聚焦编辑器 → 全选 → 点「复制为纯文本」→ 剪贴板为无标记纯文本

@@ -815,6 +815,36 @@ const zoomStyle = computed(() => String(zoom.value));
       <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-plain')">复制为纯文本</button>
       <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-markdown')">复制为 Markdown</button>
       <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-html')">复制为 HTML</button>
+      <div class="ctx-sep"></div>
+      <!-- CR-48（用户反馈「右键菜单你要完成一下」）：补「段落」二级子菜单与全选，
+           全部复用既有 para-* 命令与编辑命令，不新增能力；对齐 Typora 0.9.98 右键结构。 -->
+      <div class="ctx-group">
+        <button class="ctx-item ctx-parent" type="button" role="menuitem" aria-haspopup="menu">
+          段落<span class="ctx-arrow">›</span>
+        </button>
+        <div class="ctx-submenu" role="menu">
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-text')">正文</button>
+          <div class="ctx-sep"></div>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-h1')">标题 1</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-h2')">标题 2</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-h3')">标题 3</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-h4')">标题 4</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-h5')">标题 5</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-h6')">标题 6</button>
+          <div class="ctx-sep"></div>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-blockquote')">引用</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-code')">代码块</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-math')">公式块</button>
+          <div class="ctx-sep"></div>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-ul')">无序列表</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-ol')">有序列表</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-task')">任务列表</button>
+          <div class="ctx-sep"></div>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-indent')">增加缩进</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-outdent')">减少缩进</button>
+        </div>
+      </div>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-select-all')">全选</button>
     </div>
     <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
     <PreferencesModal :open="prefsOpen" @close="prefsOpen = false" @readonly-change="readOnly = $event" />

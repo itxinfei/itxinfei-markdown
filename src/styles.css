@@ -174,6 +174,39 @@ body.sidebar-resizing * {
   background: var(--border);
 }
 
+/* CR-48：「段落」二级子菜单——hover 展开的 flyout，与主菜单同一视觉体系；
+   子菜单整体包在 .ctx-group 内，点子项经 runEditorMenu 统一关闭。 */
+.editor-context-menu .ctx-group {
+  position: relative;
+}
+.editor-context-menu .ctx-parent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-btn-gap);
+}
+.editor-context-menu .ctx-arrow {
+  color: var(--fg-secondary);
+  font-size: var(--fs-statusbar);
+  line-height: 1;
+}
+.editor-context-menu .ctx-submenu {
+  display: none;
+  position: absolute;
+  left: 100%;
+  top: calc(-1 * var(--sp-row-pad-y));
+  min-width: 124px;
+  padding: var(--sp-row-pad-y) 0;
+  background: var(--bg-menu);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-float);
+  box-shadow: var(--shadow-float);
+}
+.editor-context-menu .ctx-group:hover > .ctx-submenu,
+.editor-context-menu .ctx-group:focus-within > .ctx-submenu {
+  display: block;
+}
+
 /* UI-L07：专注模式只减少 chrome 元素，不新增面板、不改排版 token。 */
 .app.is-focus .sidebar,
 .app.is-focus .status-bar {

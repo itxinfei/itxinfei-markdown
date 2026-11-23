@@ -5,10 +5,10 @@
     "port": 9222,
     "title": "xinfeimd",
     "url": "http://localhost:1420/",
-    "capturedAt": "2026-11-23T13:22:21.533Z"
+    "capturedAt": "2026-11-23T14:13:53.627Z"
   },
-  "total": 11,
-  "passed": 11,
+  "total": 10,
+  "passed": 10,
   "checks": [
     {
       "name": "DOM 标题栏已移除（CR-46）",
@@ -38,11 +38,6 @@
       "name": "标签容器无药丸底色且两枚各占一半",
       "ok": true,
       "detail": "bg=rgba(0, 0, 0, 0) widths=[109.5,109.5]"
-    },
-    {
-      "name": "选中行未使用 accent 硬竖条",
-      "ok": true,
-      "detail": "shadow=rgba(0, 0, 0, 0.08) 0px 1px 3px 0px (sel=tree-row selected)"
     },
     {
       "name": "正文块圆角仍为 0（Typora 直角不变）",

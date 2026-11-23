@@ -3,7 +3,7 @@
     "cr": "CR-27",
     "source": "Tauri 2 desktop window (WebView2) + CDP",
     "note": "直连真实桌面窗口；命令经组件树取得，快捷键用真实键盘事件。",
-    "capturedAt": "2026-11-23T07:57:53.743Z"
+    "capturedAt": "2026-11-23T09:07:53.411Z"
   },
   "passed": 14,
   "total": 14,
@@ -11,7 +11,7 @@
     {
       "name": "拿到命令对象与编辑器 view",
       "ok": true,
-      "detail": "methods=[\"pasteAsPlainText\",\"copyAsMarkdown\",\"copyAsHtml\",\"selectAll\",\"selectLine\",\"selectWord\",\"selectParagraph\"]"
+      "detail": "methods=[\"pasteAsPlainText\",\"copyAsPlainText\",\"copyAsMarkdown\",\"copyAsHtml\",\"selectAll\",\"selectLine\",\"selectWord\",\"selectParagraph\"]"
     },
     {
       "name": "编辑器清空为单空段",

@@ -144,6 +144,41 @@ body.sidebar-resizing * {
   line-height: var(--lh-content);
 }
 
+/* ============ CR-34 / T-023：编辑器右键菜单 ============ */
+/* 局部浮层（fixed），与文件树右键菜单同一视觉体系；全 token，无裸值。 */
+.editor-context-menu {
+  position: fixed;
+  z-index: 100;
+  min-width: 160px;
+  padding: var(--sp-row-pad-y) 0;
+  background: var(--bg-menu);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-float);
+  box-shadow: var(--shadow-float);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sidebar);
+  color: var(--fg-primary);
+}
+.editor-context-menu .ctx-item {
+  display: block;
+  width: 100%;
+  padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.editor-context-menu .ctx-item:hover {
+  background: var(--bg-menu-hover);
+}
+.editor-context-menu .ctx-sep {
+  height: var(--border-w);
+  margin: var(--sp-row-pad-y) 0;
+  background: var(--border);
+}
+
 /* UI-L07：专注模式只减少 chrome 元素，不新增面板、不改排版 token。 */
 .app.is-focus .sidebar,
 .app.is-focus .status-bar {

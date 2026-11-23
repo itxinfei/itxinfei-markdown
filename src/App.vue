@@ -153,7 +153,12 @@ function toggleSourceMode(): void {
   if (!source.value) {
     sourceText.value = editorRef.value?.readMarkdown() ?? currentDoc.value;
     source.value = true;
-    restoreScroll(ratio);
+    /* T-052 修复：textarea 先按内容撑高（autosize），.editor-wrap 才有
+       可滚动高度，滚动比例恢复才有效；否则比例恒 0、视口位置丢失。 */
+    void nextTick(() => {
+      autosizeSourceEditor();
+      restoreScroll(ratio);
+    });
     return;
   }
   const next = sourceText.value;
@@ -167,12 +172,26 @@ function toggleSourceMode(): void {
   restoreScroll(ratio);
 }
 
+/* T-052：源码 textarea 高度跟随内容，保证 .editor-wrap 是唯一滚动容器。 */
+function autosizeSourceEditor(): void {
+  const area = document.querySelector<HTMLTextAreaElement>(".source-editor");
+  if (!area) return;
+  area.style.height = "auto";
+  area.style.height = `${area.scrollHeight}px`;
+}
+
 function onSourceInputEvent(event: Event): void {
   const value = (event.target as HTMLTextAreaElement).value;
   sourceText.value = value;
   currentDoc.value = value;
   documentManager.markDirty();
+  autosizeSourceEditor();
 }
+
+/* 打开新文件等外部写入同样要重算高度（T-052）。 */
+watch(sourceText, () => {
+  if (source.value) void nextTick(autosizeSourceEditor);
+});
 
 /* T-030 源码模式：交换 textarea 当前行与相邻行；边界不动，撤销交浏览器原生栈。 */
 function moveSourceLine(delta: -1 | 1): void {
@@ -245,6 +264,9 @@ function dispatchMenu(id: string): void {
       break;
     case "edit-copy-markdown":
       void commands.copyAsMarkdown();
+      break;
+    case "edit-copy-plain":
+      void commands.copyAsPlainText();
       break;
     case "edit-copy-html":
       void commands.copyAsHtml();
@@ -402,6 +424,30 @@ const MENU_EVENT = "menu-command";
 function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
+
+/* ===== CR-34 / T-023：编辑器右键菜单 =====
+   只聚合既有剪贴板命令（剪切/复制/粘贴/粘贴为纯文本/复制为纯文本/复制为
+   Markdown/复制为 HTML），不新增能力；属局部浮层非顶部工具区（同 CR-30
+   文件树菜单口径，不违反 UI-W01）。源码模式 textarea 保留原生菜单。 */
+const editorMenu = ref({ visible: false, x: 0, y: 0 });
+function onEditorContextmenu(event: MouseEvent): void {
+  if (source.value) return;
+  event.preventDefault();
+  editorMenu.value = { visible: true, x: event.clientX, y: event.clientY };
+}
+function runEditorMenu(id: string): void {
+  editorMenu.value.visible = false;
+  dispatchMenu(id);
+}
+function onGlobalClickForMenu(event: MouseEvent): void {
+  if (!editorMenu.value.visible) return;
+  const target = event.target as HTMLElement;
+  if (target.closest(".editor-context-menu")) return;
+  editorMenu.value.visible = false;
+}
+window.addEventListener("click", onGlobalClickForMenu);
+onBeforeUnmount(() => window.removeEventListener("click", onGlobalClickForMenu));
+
 /* CR-21：保存 listen 返回的 unlisten，组件卸载时逐一释放，避免监听器泄漏。 */
 const unlisteners: (() => void)[] = [];
 async function bindMenus(): Promise<void> {
@@ -615,6 +661,7 @@ const zoomStyle = computed(() => String(zoom.value));
       class="editor-wrap"
       :class="{ 'is-source': source }"
       :style="{ zoom: zoomStyle }"
+      @contextmenu="onEditorContextmenu"
     >
       <MilkdownEditor
         ref="editorRef"
@@ -635,6 +682,23 @@ const zoomStyle = computed(() => String(zoom.value));
       :source-mode="source"
       @close="findReplace.close()"
     />
+    <!-- CR-34 / T-023：编辑器右键菜单（剪贴板命令簇） -->
+    <div
+      v-if="editorMenu.visible"
+      class="editor-context-menu"
+      :style="{ left: `${editorMenu.x}px`, top: `${editorMenu.y}px` }"
+      role="menu"
+      @contextmenu.prevent
+    >
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-cut')">剪切</button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy')">复制</button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-paste')">粘贴</button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-paste-plain')">粘贴为纯文本</button>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-plain')">复制为纯文本</button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-markdown')">复制为 Markdown</button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-html')">复制为 HTML</button>
+    </div>
     <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
     <div class="status-hotzone" aria-hidden="true"></div>
     <StatusBar

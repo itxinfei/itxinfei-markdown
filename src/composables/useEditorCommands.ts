@@ -26,6 +26,8 @@ export interface EditorCommands {
   paste: () => Promise<void>;
   /** T-023：粘贴为纯文本，剥离浏览器剪贴板里的 HTML 样式。 */
   pasteAsPlainText: () => Promise<void>;
+  /** T-023：复制为纯文本（右键 Copy as Plain Text），选区不带任何 Markdown 语法与 HTML。 */
+  copyAsPlainText: () => Promise<void>;
   /** T-022：复制选区为 Markdown 源码（与磁盘 .md 同源口径）。 */
   copyAsMarkdown: () => Promise<void>;
   /** T-022：复制选区为 HTML（ProseMirror DOMSerializer 输出）。 */
@@ -164,6 +166,16 @@ export function useEditorCommands(getView: () => EditorView | null): EditorComma
     view.dispatch(view.state.tr.insertText(text, from, to));
   };
 
+  /* T-023：复制为纯文本（右键 Copy as Plain Text）。与「复制为 Markdown 源码」
+     的差异点是语义而非实现：textBetween 本身即渲染后纯文本，块级以 \n 分隔。 */
+  const copyAsPlainText = async (): Promise<void> => {
+    const view = getView();
+    if (!view) return;
+    const { from, to, empty } = view.state.selection;
+    if (empty) return;
+    await navigator.clipboard.writeText(view.state.doc.textBetween(from, to, "\n"));
+  };
+
   /* T-022：把选区序列化为 Markdown 源码。选区通常在单个段落内，
      直接取该片段的 textBetween（含 mark 时退化为纯文本，语义为「复制为 Markdown 源码」；
      块级选区则按块分割）。 */
@@ -259,6 +271,7 @@ export function useEditorCommands(getView: () => EditorView | null): EditorComma
       view.dispatch(view.state.tr.insertText(text, from, to));
     },
     pasteAsPlainText,
+    copyAsPlainText,
     copyAsMarkdown,
     copyAsHtml,
 

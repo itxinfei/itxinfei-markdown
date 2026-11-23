@@ -18,6 +18,7 @@ defineProps<{
 const emit = defineEmits<{
   (e: "toggle", path: string): void;
   (e: "select", node: FileNodeData): void;
+  (e: "context", node: FileNodeData, x: number, y: number): void;
 }>();
 </script>
 
@@ -29,11 +30,13 @@ const emit = defineEmits<{
       :style="{ paddingLeft: `${4 + depth * 12}px` }"
       tabindex="0"
       role="button"
+      :data-tree-row="node.path"
       :aria-expanded="node.isDir ? expandedPaths.has(node.path) : undefined"
       :aria-label="node.name"
       @click="node.isDir ? emit('toggle', node.path) : emit('select', node)"
       @keydown.enter="node.isDir ? emit('toggle', node.path) : emit('select', node)"
       @keydown.space.prevent="node.isDir ? emit('toggle', node.path) : emit('select', node)"
+      @contextmenu.prevent="emit('context', node, $event.clientX, $event.clientY)"
     >
       <span
         class="tree-arrow"
@@ -90,6 +93,7 @@ const emit = defineEmits<{
         :selected-path="selectedPath"
         @toggle="(path) => emit('toggle', path)"
         @select="(node) => emit('select', node)"
+        @context="(node, x, y) => emit('context', node, x, y)"
       />
     </template>
   </div>

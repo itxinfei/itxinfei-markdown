@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, nextTick, onBeforeUnmount } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import FileTreeNode from "./FileTreeNode.vue";
 
@@ -20,6 +20,22 @@ const selectedPath = ref<string | null>(null);
 const loading = ref(false);
 const notice = ref("");
 
+/* CR-30：右键菜单状态（上下文菜单是文件树局部浮层，非顶部工具区，不违反 UI-W01）。 */
+interface MenuState {
+  visible: boolean;
+  x: number;
+  y: number;
+  node: FileNodeData | null;
+  mode: "idle" | "create" | "rename";
+  createIsDir: boolean;
+  draft: string;
+}
+const menu = ref<MenuState>({
+  visible: false, x: 0, y: 0, node: null, mode: "idle", createIsDir: false, draft: "",
+});
+const treeEl = ref<HTMLElement | null>(null);
+const draftInput = ref<HTMLInputElement | null>(null);
+
 function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
@@ -34,15 +50,31 @@ async function openFolder(): Promise<void> {
   try {
     const node = await invoke<FileNodeData | null>("open_folder_tree");
     if (node) {
-      root.value = node;
-      expandedPaths.value = new Set([node.path]);
-      selectedPath.value = null;
+      applyTree(node);
     }
   } catch (error) {
     notice.value = String(error);
   } finally {
     loading.value = false;
   }
+}
+
+/* 统一应用新树：保留已展开集合（根始终展开），清空失效选中。 */
+function applyTree(node: FileNodeData): void {
+  root.value = node;
+  const kept = new Set([...expandedPaths.value].filter((p) => p !== node.path));
+  kept.add(node.path);
+  expandedPaths.value = kept;
+  if (selectedPath.value && !findNode(node, selectedPath.value)) selectedPath.value = null;
+}
+
+function findNode(node: FileNodeData, path: string): FileNodeData | null {
+  if (node.path === path) return node;
+  for (const child of node.children) {
+    const hit = findNode(child, path);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 function toggle(path: string): void {
@@ -73,6 +105,177 @@ async function selectFile(node: FileNodeData): Promise<void> {
     notice.value = String(error);
   }
 }
+
+/* ============ CR-30 键盘导航 ============
+ * 方向键在「当前可见的行」之间移动焦点，左右键折叠/展开目录。
+ * 可见行由 DOM 的 [data-tree-row] 顺序决定（折叠节点不渲染，天然排除）。 */
+function visibleRows(): HTMLElement[] {
+  return treeEl.value ? Array.from(treeEl.value.querySelectorAll<HTMLElement>("[data-tree-row]")) : [];
+}
+
+function onTreeKeydown(event: KeyboardEvent): void {
+  if (menu.value.visible) return;
+  const rows = visibleRows();
+  if (!rows.length) return;
+  const active = document.activeElement as HTMLElement | null;
+  const idx = active ? rows.indexOf(active) : -1;
+  let next = -1;
+  if (event.key === "ArrowDown") next = idx < 0 ? 0 : Math.min(idx + 1, rows.length - 1);
+  else if (event.key === "ArrowUp") next = idx < 0 ? rows.length - 1 : Math.max(idx - 1, 0);
+  else if (event.key === "Home") next = 0;
+  else if (event.key === "End") next = rows.length - 1;
+  if (next >= 0) {
+    event.preventDefault();
+    rows[next].focus();
+    return;
+  }
+  if (idx < 0 || !active) return;
+  const path = active.dataset.treeRow;
+  if (!path) return;
+  const node = root.value ? findNode(root.value, path) : null;
+  if (!node) return;
+  if ((event.key === "ArrowRight" || event.key === "ArrowLeft") && node.isDir) {
+    event.preventDefault();
+    const expanded = expandedPaths.value.has(path);
+    if (event.key === "ArrowRight" && !expanded) toggle(path);
+    else if (event.key === "ArrowLeft" && expanded) toggle(path);
+  } else if (event.key === "Delete") {
+    event.preventDefault();
+    openMenu(node, active.getBoundingClientRect().left, active.getBoundingClientRect().bottom);
+  }
+}
+
+/* ============ CR-30 右键菜单 ============ */
+function openMenu(node: FileNodeData, x: number, y: number): void {
+  selectedPath.value = node.path;
+  menu.value = { visible: true, x, y, node, mode: "idle", createIsDir: false, draft: "" };
+}
+
+function closeMenu(): void {
+  menu.value.visible = false;
+  menu.value.mode = "idle";
+}
+
+function startCreate(isDir: boolean): void {
+  menu.value.mode = "create";
+  menu.value.createIsDir = isDir;
+  menu.value.draft = isDir ? "新建文件夹" : "未命名.md";
+  nextTick(() => draftInput.value?.select());
+}
+
+function startRename(): void {
+  if (!menu.value.node) return;
+  menu.value.mode = "rename";
+  menu.value.draft = menu.value.node.name;
+  nextTick(() => draftInput.value?.select());
+}
+
+/* 目标父目录：根目录本身，或选中节点（文件夹用自身，文件用其父目录）。 */
+function targetParent(): string {
+  if (!root.value) return "";
+  const node = menu.value.node;
+  if (!node) return root.value.path;
+  if (node.isDir) return node.path;
+  const parts = node.path.split(/[/\\]/);
+  parts.pop();
+  return parts.join("\\") || root.value.path;
+}
+
+/* 操作成功后整树重扫，保证视图与磁盘一致（F-05 验收）。 */
+async function refreshTree(): Promise<boolean> {
+  if (!root.value) return false;
+  try {
+    const fresh = await invoke<FileNodeData>("rescan_folder_tree", { root: root.value.path });
+    applyTree(fresh);
+    return true;
+  } catch (error) {
+    notice.value = String(error);
+    return false;
+  }
+}
+
+async function submitDraft(): Promise<void> {
+  if (!root.value) return;
+  const draft = menu.value.draft.trim();
+  if (!draft) return;
+  try {
+    if (menu.value.mode === "create") {
+      await invoke("create_file_entry", {
+        root: root.value.path,
+        parent: targetParent(),
+        name: draft,
+        isDir: menu.value.createIsDir,
+      });
+      notice.value = `已新建${menu.value.createIsDir ? "文件夹" : "文件"}：${draft}`;
+    } else if (menu.value.mode === "rename" && menu.value.node) {
+      const newPath = await invoke<string>("rename_file_entry", {
+        root: root.value.path,
+        oldPath: menu.value.node.path,
+        newName: draft,
+      });
+      selectedPath.value = newPath;
+      notice.value = `已重命名：${draft}`;
+    }
+    await refreshTree();
+    closeMenu();
+  } catch (error) {
+    notice.value = String(error);
+  }
+}
+
+async function doTrash(): Promise<void> {
+  if (!root.value || !menu.value.node) return;
+  const node = menu.value.node;
+  /* F-05：删除为不可逆目录操作，先二次确认；删除走回收站可找回。 */
+  if (!window.confirm(`确定删除「${node.name}」？文件将移入系统回收站，可找回。`)) return;
+  try {
+    await invoke("trash_file_entry", { root: root.value.path, path: node.path });
+    notice.value = `已移入回收站：${node.name}`;
+    selectedPath.value = null;
+    await refreshTree();
+    closeMenu();
+  } catch (error) {
+    notice.value = String(error);
+  }
+}
+
+async function doCopyPath(): Promise<void> {
+  if (!menu.value.node) return;
+  try {
+    await navigator.clipboard.writeText(menu.value.node.path);
+    notice.value = "已复制路径到剪贴板";
+  } catch {
+    notice.value = "复制路径失败，请检查剪贴板权限";
+  }
+  closeMenu();
+}
+
+function onGlobalClick(event: MouseEvent): void {
+  if (!menu.value.visible) return;
+  const target = event.target as HTMLElement;
+  if (target.closest(".tree-context-menu")) return;
+  closeMenu();
+}
+
+/* 自动化验证入口：桌面窗口 CDP 无法操作原生目录对话框，
+   通过派发 xinfeimd:tree-load 事件直接加载已知路径（生产用户仍走按钮弹窗）。 */
+async function onProgrammaticLoad(event: Event): Promise<void> {
+  const path = (event as CustomEvent<string>).detail;
+  if (!path || !isTauri()) return;
+  try {
+    const fresh = await invoke<FileNodeData>("rescan_folder_tree", { root: path });
+    applyTree(fresh);
+    notice.value = "";
+  } catch (error) {
+    notice.value = String(error);
+  }
+}
+window.addEventListener("click", onGlobalClick);
+window.addEventListener("xinfeimd:tree-load", onProgrammaticLoad);
+onBeforeUnmount(() => {
+  window.removeEventListener("click", onGlobalClick);
+  window.removeEventListener("xinfeimd:tree-load", onProgrammaticLoad);
+});
 </script>
 
 <template>
@@ -88,7 +291,7 @@ async function selectFile(node: FileNodeData): Promise<void> {
 
     <p v-if="notice" class="file-notice">{{ notice }}</p>
 
-    <div v-if="root" class="file-tree">
+    <div v-if="root" ref="treeEl" class="file-tree" @keydown="onTreeKeydown">
       <FileTreeNode
         :node="root"
         :depth="0"
@@ -96,9 +299,44 @@ async function selectFile(node: FileNodeData): Promise<void> {
         :selected-path="selectedPath"
         @toggle="toggle"
         @select="selectFile"
+        @context="openMenu"
       />
     </div>
     <p v-else-if="!notice" class="file-empty">尚未打开文件夹</p>
+
+    <div
+      v-if="menu.visible"
+      class="tree-context-menu"
+      :style="{ left: `${menu.x}px`, top: `${menu.y}px` }"
+      role="menu"
+      @click.stop
+    >
+      <template v-if="menu.mode === 'idle'">
+        <button class="ctx-item" type="button" role="menuitem" @click="startCreate(false)">新建文件</button>
+        <button class="ctx-item" type="button" role="menuitem" @click="startCreate(true)">新建文件夹</button>
+        <button class="ctx-item" type="button" role="menuitem" @click="startRename">重命名</button>
+        <button class="ctx-item" type="button" role="menuitem" @click="doCopyPath">复制路径</button>
+        <div class="ctx-sep"></div>
+        <button class="ctx-item ctx-danger" type="button" role="menuitem" @click="doTrash">删除（移入回收站）</button>
+      </template>
+      <template v-else>
+        <div class="ctx-form">
+          <label class="ctx-label">{{ menu.mode === 'create' ? (menu.createIsDir ? '新建文件夹' : '新建文件') : '重命名' }}</label>
+          <input
+            ref="draftInput"
+            v-model="menu.draft"
+            class="ctx-input"
+            type="text"
+            @keydown.enter.prevent="submitDraft"
+            @keydown.esc.prevent="closeMenu"
+          />
+          <div class="ctx-form-actions">
+            <button class="ctx-btn" type="button" @click="closeMenu">取消</button>
+            <button class="ctx-btn ctx-btn-primary" type="button" @click="submitDraft">确定</button>
+          </div>
+        </div>
+      </template>
+    </div>
   </div>
 </template>
 
@@ -173,5 +411,80 @@ async function selectFile(node: FileNodeData): Promise<void> {
 }
 .file-tree::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* CR-30 右键菜单：fixed 浮层，样式取既有 token，不新增裸色值或刻度外间距。 */
+.tree-context-menu {
+  position: fixed;
+  z-index: 100;
+  min-width: 160px;
+  padding: var(--sp-row-pad-y) 0;
+  background: var(--bg-menu);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-float);
+  box-shadow: var(--shadow-float);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sidebar);
+  color: var(--fg-primary);
+}
+.ctx-item {
+  display: block;
+  width: 100%;
+  padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ctx-item:hover {
+  background: var(--bg-menu-hover);
+}
+.ctx-danger {
+  color: var(--fg-danger, var(--fg-primary));
+}
+.ctx-sep {
+  height: var(--border-w);
+  margin: var(--sp-row-pad-y) 0;
+  background: var(--border);
+}
+.ctx-form {
+  padding: var(--sp-btn-pad-x);
+}
+.ctx-label {
+  display: block;
+  margin-bottom: var(--sp-row-pad-y);
+  color: var(--fg-secondary);
+}
+.ctx-input {
+  width: 100%;
+  height: var(--ui-control-h);
+  padding: 0 var(--sp-row-pad-y);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-chrome);
+  color: var(--fg-primary);
+  font: inherit;
+}
+.ctx-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-btn-gap);
+  margin-top: var(--sp-row-pad-y);
+}
+.ctx-btn {
+  height: var(--ui-control-h);
+  padding: 0 var(--sp-btn-pad-x);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-menu);
+  color: var(--fg-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.ctx-btn-primary {
+  color: var(--fg-selected);
+  background: var(--bg-selected);
 }
 </style>

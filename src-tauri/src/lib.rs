@@ -12,6 +12,10 @@ pub fn run() {
             open_folder_tree,
             open_folder_list,
             quick_open_scan,
+            rescan_folder_tree,
+            create_file_entry,
+            rename_file_entry,
+            trash_file_entry,
             read_text_file,
             pick_file_path,
             pick_save_path,
@@ -334,6 +338,98 @@ fn quick_open_scan(root: Option<String>) -> Result<Option<QuickOpenResult>, Stri
         root: picked.to_string_lossy().to_string(),
         files,
     }))
+}
+
+/* ============ CR-30 文件树操作命令 ============
+ * 所有命令均带路径白名单校验：目标必须落在已打开根目录内（F-05 安全约束），
+ * 删除统一走系统回收站（F-05：可找回，禁止永久删除）。
+ */
+
+/* 校验 child 是否位于 root 之内（含 root 本身）；路径一律规范化后比较。 */
+fn is_within(root: &str, child: &Path) -> Result<(), String> {
+    let root_path = Path::new(root);
+    let root_canon = root_path
+        .canonicalize()
+        .map_err(|error| format!("根目录不可访问: {}", error))?;
+    let child_canon = child
+        .canonicalize()
+        .unwrap_or_else(|_| child.to_path_buf());
+    if child_canon.starts_with(&root_canon) {
+        Ok(())
+    } else {
+        Err("目标路径不在当前文件夹内".to_string())
+    }
+}
+
+/* 重扫根目录，返回整棵树；文件树右键操作成功后统一调用，保证磁盘与视图一致。 */
+#[tauri::command]
+fn rescan_folder_tree(root: String) -> Result<FileNode, String> {
+    let root_path = Path::new(&root);
+    if !root_path.is_dir() {
+        return Err(format!("目录不存在或不可访问: {}", root));
+    }
+    let name = root_path
+        .file_name()
+        .map(|value| value.to_string_lossy().to_string())
+        .unwrap_or_else(|| root.clone());
+    let children = scan_dir(root_path, 1);
+    Ok(FileNode {
+        name,
+        path: root,
+        is_dir: true,
+        children,
+    })
+}
+
+/* 新建文件或文件夹；parent 必须落在根目录内，name 不含路径分隔符。 */
+#[tauri::command]
+fn create_file_entry(root: String, parent: String, name: String, is_dir: bool) -> Result<String, String> {
+    let trimmed = name.trim();
+    if trimmed.is_empty() || trimmed.contains('/') || trimmed.contains('\\') {
+        return Err("名称不能为空且不能包含路径分隔符".to_string());
+    }
+    let parent_path = Path::new(&parent);
+    is_within(&root, parent_path)?;
+    if !parent_path.is_dir() {
+        return Err("目标文件夹不存在".to_string());
+    }
+    let target = parent_path.join(trimmed);
+    if target.exists() {
+        return Err("同名文件或文件夹已存在".to_string());
+    }
+    if is_dir {
+        fs::create_dir(&target).map_err(|error| format!("新建文件夹失败: {}", error))?;
+    } else {
+        let content = format!("# {}\n", trimmed.trim_end_matches(".md"));
+        fs::write(&target, content).map_err(|error| format!("新建文件失败: {}", error))?;
+    }
+    Ok(target.to_string_lossy().to_string())
+}
+
+/* 重命名；old_path 与目标的父目录都必须落在根目录内。 */
+#[tauri::command]
+fn rename_file_entry(root: String, old_path: String, new_name: String) -> Result<String, String> {
+    let trimmed = new_name.trim();
+    if trimmed.is_empty() || trimmed.contains('/') || trimmed.contains('\\') {
+        return Err("名称不能为空且不能包含路径分隔符".to_string());
+    }
+    let old = Path::new(&old_path);
+    is_within(&root, old)?;
+    let parent = old.parent().ok_or_else(|| "无效路径：无父目录".to_string())?;
+    let target = parent.join(trimmed);
+    if target.exists() {
+        return Err("同名文件或文件夹已存在".to_string());
+    }
+    fs::rename(old, &target).map_err(|error| format!("重命名失败: {}", error))?;
+    Ok(target.to_string_lossy().to_string())
+}
+
+/* 删除到系统回收站（F-05：禁止永久删除）。 */
+#[tauri::command]
+fn trash_file_entry(root: String, path: String) -> Result<(), String> {
+    let target = Path::new(&path);
+    is_within(&root, target)?;
+    trash::delete(target).map_err(|error| format!("删除到回收站失败: {}", error))
 }
 
 fn build_menu<R: tauri::Runtime>(

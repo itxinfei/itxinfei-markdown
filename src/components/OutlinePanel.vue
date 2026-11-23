@@ -198,7 +198,8 @@ onBeforeUnmount(() => {
   line-height: var(--lh-sidebar);
   color: var(--fg-secondary);
   cursor: pointer;
-  border-radius: var(--radius-panel);
+  /* CR-31：紧凑行用 6px 控件圆角，10px 面板圆角只留给药丸容器 */
+  border-radius: var(--radius-control);
   transition: background-color var(--dur-hover), color var(--dur-hover),
     box-shadow var(--dur-hover);
 }
@@ -227,7 +228,6 @@ onBeforeUnmount(() => {
 .outline-empty {
   margin: 8px;
   padding: 16px 12px;
-  border-radius: var(--radius-control);
   font-size: var(--fs-sidebar);
   color: var(--fg-muted);
   text-align: center;

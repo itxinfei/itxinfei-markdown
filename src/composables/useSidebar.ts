@@ -8,12 +8,10 @@ import { ref } from "vue";
 import { listen } from "@tauri-apps/api/event";
 
 export type SidebarView = "outline" | "files";
-export type FileStyle = "list" | "tree";
 
 const VISIBLE_KEY = "xinfeimd-sidebar-visible";
 const VIEW_KEY = "xinfeimd-sidebar-view";
 const WIDTH_KEY = "xinfeimd-sidebar-width";
-const FILE_STYLE_KEY = "xinfeimd-file-style";
 const SIDEBAR_EVENT = "sidebar-command";
 
 /* 宽度拖拽约束，避免过窄不可用或过宽侵占编辑区。
@@ -36,26 +34,15 @@ function loadWidth(): number {
     ? raw
     : DEFAULT_WIDTH;
 }
-function loadFileStyle(): FileStyle {
-  return localStorage.getItem(FILE_STYLE_KEY) === "tree" ? "tree" : "list";
-}
-
 /* 模块级单例：整个应用共享同一份侧边栏状态。 */
 const visible = ref<boolean>(loadVisible());
 const activeView = ref<SidebarView>(loadView());
 const width = ref<number>(loadWidth());
-const fileStyle = ref<FileStyle>(loadFileStyle());
 
 function persist(): void {
   localStorage.setItem(VISIBLE_KEY, visible.value ? "1" : "0");
   localStorage.setItem(VIEW_KEY, activeView.value);
   localStorage.setItem(WIDTH_KEY, String(width.value));
-  localStorage.setItem(FILE_STYLE_KEY, fileStyle.value);
-}
-
-export function setFileStyle(style: FileStyle): void {
-  fileStyle.value = style;
-  persist();
 }
 
 export function toggleSidebar(): void {
@@ -85,14 +72,12 @@ export function useSidebar() {
     visible,
     activeView,
     width,
-    fileStyle,
     minWidth: MIN_WIDTH,
     maxWidth: MAX_WIDTH,
     toggleSidebar,
     setSidebarVisible,
     setSidebarView,
     setSidebarWidth,
-    setFileStyle,
   };
 }
 

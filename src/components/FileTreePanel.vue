@@ -276,19 +276,13 @@ onBeforeUnmount(() => {
   window.removeEventListener("click", onGlobalClick);
   window.removeEventListener("xinfeimd:tree-load", onProgrammaticLoad);
 });
+
+/* CR-31：头部「打开文件夹」小图标经模板 ref 调用本方法。 */
+defineExpose({ openFolder });
 </script>
 
 <template>
   <div class="file-panel">
-    <div class="file-toolbar">
-      <button class="open-btn" type="button" :disabled="loading" @click="openFolder">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M1.5 4.5v7A1.5 1.5 0 0 0 3 13h10a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 13 4.5H8L6.2 2.8H3A1.5 1.5 0 0 0 1.5 4.5z" />
-        </svg>
-        <span>{{ root ? "切换文件夹" : "打开文件夹" }}</span>
-      </button>
-    </div>
-
     <p v-if="notice" class="file-notice">{{ notice }}</p>
 
     <div v-if="root" ref="treeEl" class="file-tree" @keydown="onTreeKeydown">
@@ -347,35 +341,8 @@ onBeforeUnmount(() => {
   flex-direction: column;
 }
 
-.file-toolbar {
-  flex: 0 0 auto;
-  padding: 8px 8px 4px;
-}
-
-.open-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-btn-gap);
-  height: var(--ui-control-h);
-  padding: 0 var(--sp-btn-pad-x);
-  font-family: var(--font-ui);
-  font-size: var(--fs-sidebar);
-  color: var(--fg-secondary);
-  background: var(--bg-menu);
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  cursor: pointer;
-  transition: color var(--dur-hover), background-color var(--dur-hover),
-    box-shadow var(--dur-hover);
-}
-.open-btn:hover:not(:disabled) {
-  color: var(--fg-selected);
-  background: var(--bg-menu-hover);
-}
-.open-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
+/* CR-31：「打开文件夹」入口上移至侧栏头部小图标（Typora 的「+」模式），
+   面板内不再放大按钮行；本组件经 defineExpose 暴露 openFolder 供头部调用。 */
 
 .file-tree {
   flex: 1;
@@ -393,10 +360,14 @@ onBeforeUnmount(() => {
   color: var(--fg-secondary);
 }
 
+/* CR-31：空状态垂直居中，指引用户点头部「打开文件夹」图标 */
 .file-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin: 8px;
   padding: 16px 12px;
-  border-radius: var(--radius-control);
   font-size: var(--fs-sidebar);
   color: var(--fg-muted);
   text-align: center;

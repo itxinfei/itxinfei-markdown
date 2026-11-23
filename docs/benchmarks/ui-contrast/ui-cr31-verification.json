@@ -1,0 +1,40 @@
+{
+  "cr": "CR-31",
+  "total": 6,
+  "pass": 6,
+  "fail": 0,
+  "skip": 0,
+  "results": [
+    {
+      "name": "列表/树切换按钮=0",
+      "status": "PASS",
+      "detail": "count=0"
+    },
+    {
+      "name": "FileListPanel DOM 不存在",
+      "status": "PASS",
+      "detail": "found=false"
+    },
+    {
+      "name": "面板内「打开文件夹」大按钮=0",
+      "status": "PASS",
+      "detail": "found=false"
+    },
+    {
+      "name": "头部图标=2（打开文件夹/关闭）",
+      "status": "PASS",
+      "detail": "[\"打开文件夹\",\"关闭侧边栏\"]"
+    },
+    {
+      "name": "大纲紧凑行圆角=6px",
+      "status": "PASS",
+      "detail": "radius=6px"
+    },
+    {
+      "name": "文件空状态垂直居中",
+      "status": "PASS",
+      "detail": "{\"text\":\"尚未打开文件夹\",\"display\":\"flex\",\"centered\":true}"
+    }
+  ],
+  "generated_at": "2026-11-23T07:24:09.007Z"
+}

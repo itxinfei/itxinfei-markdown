@@ -4,7 +4,6 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { useSidebar } from "../composables/useSidebar";
 import OutlinePanel from "./OutlinePanel.vue";
 import FileTreePanel from "./FileTreePanel.vue";
-import FileListPanel from "./FileListPanel.vue";
 
 defineProps<{ getEditorView: () => EditorView | null }>();
 const emit = defineEmits<{
@@ -12,16 +11,15 @@ const emit = defineEmits<{
   (e: "command", id: string): void;
 }>();
 
-const {
-  visible,
-  activeView,
-  width,
-  fileStyle,
-  toggleSidebar,
-  setSidebarView,
-  setSidebarWidth,
-  setFileStyle,
-} = useSidebar();
+const { visible, activeView, width, toggleSidebar, setSidebarView, setSidebarWidth } =
+  useSidebar();
+
+/* CR-31：文件视图只保留树（列表/树切换与 FileListPanel 已删），
+   「打开文件夹」入口上移为头部小图标，经模板 ref 调用面板方法。 */
+const treePanel = ref<InstanceType<typeof FileTreePanel> | null>(null);
+function openFolder(): void {
+  treePanel.value?.openFolder();
+}
 
 const resizing = ref(false);
 let startX = 0;
@@ -80,24 +78,12 @@ function onResizeEnd(): void {
         </div>
 
         <div class="sidebar-actions">
-          <!-- 文件视图：列表 / 树 切换 -->
+          <!-- CR-31：只留「打开文件夹」(仅文件视图) 与「关闭」两个图标，切换器已删 -->
           <button
             v-if="activeView === 'files'"
-            class="style-switch"
-            :class="{ active: fileStyle === 'list' }"
-            title="文件列表"
-            @click="setFileStyle('list')"
-          >
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
-              <path d="M2.5 4h11M2.5 8h11M2.5 12h11" />
-            </svg>
-          </button>
-          <button
-            v-if="activeView === 'files'"
-            class="style-switch"
-            :class="{ active: fileStyle === 'tree' }"
-            title="文件树"
-            @click="setFileStyle('tree')"
+            class="sidebar-close"
+            title="打开文件夹"
+            @click="openFolder"
           >
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
               <path d="M1.5 4.5v7A1.5 1.5 0 0 0 3 13h10a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 13 4.5H8L6.2 2.8H3A1.5 1.5 0 0 0 1.5 4.5z" />
@@ -113,8 +99,7 @@ function onResizeEnd(): void {
 
       <div class="sidebar-body">
         <div v-show="activeView === 'files'" class="files-view">
-          <FileListPanel v-show="fileStyle === 'list'" @open-file="(p, c) => emit('open-file', p, c)" />
-          <FileTreePanel v-show="fileStyle === 'tree'" @open-file="(p, c) => emit('open-file', p, c)" />
+          <FileTreePanel ref="treePanel" @open-file="(p, c) => emit('open-file', p, c)" />
         </div>
         <OutlinePanel v-show="activeView === 'outline'" :get-editor-view="getEditorView" />
       </div>
@@ -222,7 +207,6 @@ function onResizeEnd(): void {
   padding: 0 var(--sp-actions-pad-x);
 }
 
-.style-switch,
 .sidebar-close {
   display: inline-flex;
   align-items: center;
@@ -237,13 +221,9 @@ function onResizeEnd(): void {
   cursor: pointer;
   transition: color var(--dur-hover), background-color var(--dur-hover);
 }
-.style-switch:hover,
 .sidebar-close:hover {
   color: var(--fg-primary);
   background: var(--bg-sidebar-hover);
-}
-.style-switch.active {
-  color: var(--accent);
 }
 
 .sidebar-body {

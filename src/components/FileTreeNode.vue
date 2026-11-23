@@ -112,7 +112,8 @@ const emit = defineEmits<{
   line-height: var(--lh-sidebar);
   color: var(--fg-secondary);
   cursor: pointer;
-  border-radius: var(--radius-panel);
+  /* CR-31：紧凑行用 6px 控件圆角，与大纲行一致 */
+  border-radius: var(--radius-control);
   transition: background-color var(--dur-hover), color var(--dur-hover),
     box-shadow var(--dur-hover);
 }

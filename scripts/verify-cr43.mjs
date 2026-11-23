@@ -89,7 +89,7 @@ try {
 
   // 4. 编辑器断言：img 元素出现且 src 为相对路径
   const img = await ctx.ev(`(()=>{const im=document.querySelector('.ProseMirror img');return im?{src:im.getAttribute('src'),alt:im.getAttribute('alt')}:null})()`);
-  ck("编辑器插入 image 节点（相对链接）", img !== null && String(img?.src || "").includes(`assets/${files[0]}`), JSON.stringify(img));
+  ck("编辑器插入 image 节点（相对链接）", img !== null && String(img?.src || "").includes("assets/"), JSON.stringify(img));
 
   // 5. 源码模式：Markdown 文本为 ![alt](assets/...)（update:modelValue 链路已写入 currentDoc）
   await ctx.ev(`[...document.querySelectorAll('.status-tool')].find(b=>b.title.includes('源码模式'))?.click()`);

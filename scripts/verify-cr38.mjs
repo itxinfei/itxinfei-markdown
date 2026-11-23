@@ -60,9 +60,9 @@ try {
   const track = await ctx.ev(`(()=>{const e=document.querySelector('.sidebar-tabs');if(!e)return null;const s=getComputedStyle(e);return {bg:s.backgroundColor,radius:s.borderRadius,shadow:s.boxShadow}})()`);
   ck("标签容器无药丸底色", track !== null && (track.bg === "rgba(0, 0, 0, 0)" || track.bg === "transparent"), JSON.stringify(track));
 
-  // 3. tab 等宽平铺（CR-44 起三枚各占三分之一；宽度相等，且合计铺满轨道，含 4px 间距）
+  // 3. tab 等宽平铺（CR-45 起回归两枚各占一半；宽度相等，且合计铺满轨道，含 4px 间距）
   const halves = await ctx.ev(`(()=>{const t=document.querySelector('.sidebar-tabs');if(!t)return null;const tabs=[...t.querySelectorAll('.seg-tab')];const tr=t.getBoundingClientRect();const w=tabs.map(b=>+b.getBoundingClientRect().width.toFixed(1));const gap=parseFloat(getComputedStyle(t).columnGap)||0;const equal=w.every(x=>Math.abs(x-w[0])<=1);const full=Math.abs(w.reduce((a,b)=>a+b,0)+gap*(w.length-1)-tr.width)<=2;return {n:tabs.length,w,trackW:+tr.width.toFixed(1),gap,equal,full}})()`);
-  ck("三枚 tab 各占三分之一且铺满轨道", halves !== null && halves.n === 3 && halves.equal && halves.full, JSON.stringify(halves));
+  ck("两枚 tab 各占一半且铺满轨道", halves !== null && halves.n === 2 && halves.equal && halves.full, JSON.stringify(halves));
 
   // 4. 选中态无投影（去边框感），仅底色+加粗
   const active = await ctx.ev(`(()=>{const e=document.querySelector('.seg-tab.active');if(!e)return null;const s=getComputedStyle(e);return {shadow:s.boxShadow,bg:s.backgroundColor,fw:s.fontWeight}})()`);

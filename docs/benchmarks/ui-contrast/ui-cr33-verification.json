@@ -16,9 +16,9 @@
       "detail": "count=0"
     },
     {
-      "name": "头部为文件/大纲/Git 三 tab 且无图标按钮",
+      "name": "头部为文件/大纲两 tab 且无图标按钮",
       "status": "PASS",
-      "detail": "{\"tabs\":[\"文件\",\"大纲\",\"Git\"],\"iconBtns\":0}"
+      "detail": "{\"tabs\":[\"文件\",\"大纲\"],\"iconBtns\":0}"
     },
     {
       "name": "文件/大纲标签头部水平居中（|Δ|≤1px）",
@@ -56,5 +56,5 @@
       "detail": ""
     }
   ],
-  "generated_at": "2026-11-23T12:23:16.388Z"
+  "generated_at": "2026-11-23T12:56:29.449Z"
 }

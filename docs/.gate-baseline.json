@@ -1,11 +1,11 @@
 {
   "schema": "xinfeimd.gate-baseline/1",
   "note": "只读基线。改动其中任一文件须先走 CR 变更评估（docs/大模型开发契约.md 7.3）",
-  "cr": "CR-44",
-  "generated_at": "2026-11-23T12:26:46.185Z",
+  "cr": "CR-45",
+  "generated_at": "2026-11-23T13:00:31.397Z",
   "files": {
     "CLAUDE.md": "c621f24c6c1f9831d3633796f5aa86da100c9b2309f236e5a22466552d73bdef",
-    "docs/PRD.md": "4af6a0673027d8dfb061fb07e3bef17a055c79ed7e2714731b31929c42aaf753",
+    "docs/PRD.md": "a3b65ba9b160d34e1be5f0667a360d37652aaf4d67f22e2286d2bb8402e1391e",
     "docs/UI设计规范.md": "b19b3155da2287c6570b003361e35509535294bad07f4da37400cfeb069e84f3",
     "docs/Typora功能清单.md": "297db99a85b7fc24be987111b89bf7e284b767999a64a476cb18064b56c42fc4",
     "docs/大模型开发契约.md": "9ab5b8f57fce646cd21abca0eb70aecb91c45df6abfe239dfbe85fe44c9f9b9c",

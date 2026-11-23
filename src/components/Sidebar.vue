@@ -4,13 +4,9 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { useSidebar } from "../composables/useSidebar";
 import OutlinePanel from "./OutlinePanel.vue";
 import FileTreePanel from "./FileTreePanel.vue";
-import GitDiffPanel from "./GitDiffPanel.vue";
 
 defineProps<{
   getEditorView: () => EditorView | null;
-  /* CR-44：Git diff 视图所需的当前文档路径与编辑器文本（含未保存修改） */
-  docPath: string;
-  docText: string;
 }>();
 const emit = defineEmits<{
   (e: "open-file", path: string, content: string): void;
@@ -76,17 +72,6 @@ function onResizeEnd(): void {
             <span class="seg-label">大纲</span>
             <span class="seg-border"></span>
           </button>
-          <!-- CR-44：第三标签「Git」，三枚 tab 各占三分之一（延续 CR-38 平铺 + 光学居中） -->
-          <button
-            class="seg-tab"
-            :class="{ active: activeView === 'git' }"
-            role="tab"
-            :aria-selected="activeView === 'git'"
-            @click="setSidebarView('git')"
-          >
-            <span class="seg-label">Git</span>
-            <span class="seg-border"></span>
-          </button>
         </div>
       </header>
 
@@ -95,13 +80,6 @@ function onResizeEnd(): void {
           <FileTreePanel @open-file="(p, c) => emit('open-file', p, c)" />
         </div>
         <OutlinePanel v-show="activeView === 'outline'" :get-editor-view="getEditorView" />
-        <!-- CR-44：Git diff 视图（active 控制零开销：标签不在前台不计算） -->
-        <GitDiffPanel
-          v-show="activeView === 'git'"
-          :active="activeView === 'git'"
-          :path="docPath"
-          :text="docText"
-        />
       </div>
 
       <!-- UI-F10 / OPT-01 B8：侧栏底部信息/操作区。只接已有能力或状态提示，
@@ -151,7 +129,8 @@ function onResizeEnd(): void {
 
 /* CR-38（用户反馈「高度有点低了……样式不要搞边框样式，直接一半」）：
    头部加高（28→44px），标签不再是药丸轨道——去容器底色/圆角/投影，
-   tab 平铺各占等宽，选中态只用柔和底色加粗。CR-44：第三枚「Git」同规则。 */
+   tab 平铺各占等宽，选中态只用柔和底色加粗。
+   CR-45：第三枚「Git」标签移除（改状态栏常驻字段 + 浮层），回归两枚各半。 */
 .sidebar-header {
   flex: 0 0 auto;
   height: 44px;

@@ -1,8 +1,11 @@
 /*
- * CR-44 Git diff 视图（v1.3 简约稿）：
+ * CR-44 Git diff 视图（v1.3 简约稿）→ CR-45 状态栏常驻化改造：
  * - Rust 只读命令 git_head_text 取 HEAD 旧文本（见 src-tauri/src/lib.rs）；
  * - 前端 jsdiff diffLines 行级对比，只有三种行：context / del / add；
- * - 性能规则（设计 §7）只有三条：过大跳过、相似度守卫、标签不可见不计算。
+ * - 性能规则（设计 §7）三条：过大跳过、相似度守卫、防抖 1s。
+ * CR-45：模块级共享 store——状态栏统计字段与浮层共用同一份计算结果；
+ * 防抖重算不再依赖侧栏标签可见（统计字段常驻），非仓库/无 git 结果按
+ * 文档路径缓存，避免每次键入都 spawn git 进程。
  * 依赖：diff（jsdiff）。安全口径：diff 内容一律作为文本节点渲染，不经 HTML。
  */
 import { diffLines } from "diff";
@@ -11,7 +14,7 @@ import { ref } from "vue";
 
 export type DiffRow = { type: "context" | "del" | "add"; text: string };
 export type DiffKind =
-  | "idle"      /* 标签未激活，未计算 */
+  | "idle"      /* 无文档 / 未计算 */
   | "loading"
   | "ok"        /* 有差异，rows 可渲染 */
   | "empty"     /* 与上次提交一致 */
@@ -20,6 +23,9 @@ export type DiffKind =
   | "not-repo"  /* 当前文件夹不是 Git 仓库 */
   | "no-git"    /* 未检测到 Git */
   | "error";
+
+/* CR-45：状态栏统计（+新增行数 / -删除行数）；null = 不渲染字段 */
+export type GitStats = { add: number; del: number; hasChanges: boolean } | null;
 
 const MAX_CHARS = 1_000_000; /* 设计 §7：>1MB 不计算 */
 const MAX_LINES = 20_000;    /* 设计 §7：>2 万行不计算 */
@@ -84,6 +90,19 @@ export function computeDiffRows(
   return { kind: "ok", rows };
 }
 
+/* 从 rows 聚合行数统计：块内可能含多行（rewritten 单块），按 \n 拆分计 */
+function statsOf(kind: DiffKind, rows: DiffRow[]): GitStats {
+  if (kind === "too-large" || kind === "error") return { add: 0, del: 0, hasChanges: false };
+  let add = 0;
+  let del = 0;
+  for (const row of rows) {
+    const n = row.text.split("\n").length;
+    if (row.type === "add") add += n;
+    else if (row.type === "del") del += n;
+  }
+  return { add, del, hasChanges: add + del > 0 };
+}
+
 function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
@@ -95,51 +114,86 @@ interface GitHeadResult {
   error: string | null;
 }
 
-export function useGitDiff() {
-  const kind = ref<DiffKind>("idle");
-  const rows = ref<DiffRow[]>([]);
-  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+/* ===== CR-45：模块级共享状态（状态栏字段与浮层同一份结果，不重复计算） ===== */
+const kind = ref<DiffKind>("idle");
+const rows = ref<DiffRow[]>([]);
+const stats = ref<GitStats>(null);
 
-  async function refresh(editorText: string, filePath: string): Promise<void> {
-    if (!filePath) {
-      kind.value = "not-repo";
-      rows.value = [];
-      return;
-    }
-    kind.value = "loading";
-    rows.value = [];
-    let head: GitHeadResult | null = null;
-    if (isTauri()) {
-      try {
-        head = await invoke<GitHeadResult>("git_head_text", { docPath: filePath });
-      } catch {
-        head = { repo_root: null, tracked: false, text: null, error: "invoke-failed" };
-      }
-    } else {
-      /* headless 浏览器：无法取 HEAD 文本，按非仓库口径呈现（不报错） */
-      head = { repo_root: null, tracked: false, text: null, error: "not-repo" };
-    }
-    if (head.error === "no-git") { kind.value = "no-git"; return; }
-    if (!head.repo_root) { kind.value = "not-repo"; return; }
-    /* 未跟踪 / 无 HEAD：旧文本为空 → 整篇新增 */
-    const oldText = head.text ?? "";
-    const result = computeDiffRows(oldText, editorText);
-    kind.value = result.kind;
-    rows.value = result.rows;
-  }
+/* 仓库判定缓存：key = 文档绝对路径。not-repo / no-git 是目录级稳定结论，
+   缓存后防抖重算不再 spawn git；"in-repo" 仅表示目录在仓库内，HEAD 文本仍每次取。 */
+type RepoCacheValue = "in-repo" | "not-repo" | "no-git";
+const repoCache = new Map<string, RepoCacheValue>();
 
-  /* 编辑器变更防抖 1s 重算（设计 §5.2，仅当 Git 标签可见时由面板触发） */
-  function scheduleRefresh(editorText: string, filePath: string, delayMs = 1000): void {
-    if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => { void refresh(editorText, filePath); }, delayMs);
-  }
+let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-  function reset(): void {
-    if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = null;
+async function refresh(editorText: string, filePath: string): Promise<void> {
+  if (!filePath) {
     kind.value = "idle";
     rows.value = [];
+    stats.value = null;
+    return;
   }
+  const cached = repoCache.get(filePath);
+  if (cached === "not-repo" || cached === "no-git") {
+    kind.value = cached;
+    rows.value = [];
+    stats.value = null;
+    return;
+  }
+  kind.value = "loading";
+  let head: GitHeadResult | null = null;
+  if (isTauri()) {
+    try {
+      head = await invoke<GitHeadResult>("git_head_text", { docPath: filePath });
+    } catch {
+      head = { repo_root: null, tracked: false, text: null, error: "invoke-failed" };
+    }
+  } else {
+    /* headless 浏览器：无法取 HEAD 文本，按非仓库口径呈现（不报错） */
+    head = { repo_root: null, tracked: false, text: null, error: "not-repo" };
+  }
+  if (head.error === "no-git") {
+    repoCache.set(filePath, "no-git");
+    kind.value = "no-git";
+    rows.value = [];
+    stats.value = null;
+    return;
+  }
+  if (!head.repo_root) {
+    repoCache.set(filePath, "not-repo");
+    kind.value = "not-repo";
+    rows.value = [];
+    stats.value = null;
+    return;
+  }
+  repoCache.set(filePath, "in-repo");
+  /* 未跟踪 / 无 HEAD：旧文本为空 → 整篇新增 */
+  const oldText = head.text ?? "";
+  const result = computeDiffRows(oldText, editorText);
+  kind.value = result.kind;
+  rows.value = result.rows;
+  stats.value = statsOf(result.kind, result.rows);
+}
 
-  return { kind, rows, refresh, scheduleRefresh, reset };
+/* CR-45：编辑器变更 / 切换文档入口——防抖 1s 重算（统计常驻，不要求任何面板可见） */
+function notify(editorText: string, filePath: string, delayMs = 1000): void {
+  if (debounceTimer) clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => { void refresh(editorText, filePath); }, delayMs);
+}
+
+/* 打开浮层等需要立即结果的场景 */
+function refreshNow(editorText: string, filePath: string): Promise<void> {
+  if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
+  return refresh(editorText, filePath);
+}
+
+function reset(): void {
+  if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
+  kind.value = "idle";
+  rows.value = [];
+  stats.value = null;
+}
+
+export function useGitDiff() {
+  return { kind, rows, stats, refresh, refreshNow, notify, reset };
 }

@@ -62,10 +62,10 @@ try {
   const openBtn = await ctx.ev(`!!document.querySelector('.open-btn')`);
   ck("面板内「打开文件夹」大按钮=0", openBtn === false, `found=${openBtn}`);
 
-  // 4. 头部图标区已删除（CR-33 修订：头部零图标；CR-44 起为文件/大纲/Git 三枚文字 tab）
+  // 4. 头部图标区已删除（CR-33 修订：头部零图标；CR-45 起回归文件/大纲两枚文字 tab）
   const headerState = await ctx.ev(`(()=>({actions:document.querySelectorAll('.sidebar-actions').length,close:document.querySelectorAll('.sidebar-close').length,tabs:[...document.querySelectorAll('.sidebar-header .seg-tab .seg-label')].map(b=>b.textContent.trim())}))()`);
-  ck("头部零图标且为文件/大纲/Git 三 tab", headerState.actions === 0 && headerState.close === 0
-    && headerState.tabs.length === 3 && headerState.tabs.includes("文件") && headerState.tabs.includes("大纲") && headerState.tabs.includes("Git"),
+  ck("头部零图标且为文件/大纲两 tab", headerState.actions === 0 && headerState.close === 0
+    && headerState.tabs.length === 2 && headerState.tabs.includes("文件") && headerState.tabs.includes("大纲"),
     JSON.stringify(headerState));
 
   // 5. 紧凑行圆角=6px（以大纲行为准；文件视图未开文件夹时 SKIP 树行）

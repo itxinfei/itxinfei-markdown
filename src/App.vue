@@ -8,6 +8,8 @@ import Sidebar from "./components/Sidebar.vue";
 import FindReplaceBar from "./components/FindReplaceBar.vue";
 import QuickOpen from "./components/QuickOpen.vue";
 import PreferencesModal from "./components/PreferencesModal.vue";
+import GitDiffPopup from "./components/GitDiffPopup.vue";
+import { useGitDiff } from "./composables/useGitDiff";
 import { initTheme, bindThemeMenu } from "./composables/useTheme";
 import {
   bindSidebarMenu,
@@ -107,6 +109,19 @@ const documentManager = useDocument(
   }
 );
 const { fileName, dirty, externalChanged } = documentManager;
+
+/* CR-45：Git diff 状态栏常驻统计 + 浮层。计算收归 useGitDiff 共享 store，
+   App 层只在文本/文档路径变化时 notify（内部防抖 1s）；
+   非 Git 仓库时 stats 为 null，状态栏字段不渲染（零占用）。 */
+const gitPopupOpen = ref(false);
+const { stats: gitStats, notify: gitNotify } = useGitDiff();
+function toggleGitDiff(): void {
+  gitPopupOpen.value = !gitPopupOpen.value;
+}
+watch(
+  [currentDoc, () => documentManager.filePath.value],
+  ([text, path]) => gitNotify(text, path),
+);
 
 /* 供侧边栏大纲、编辑器命令与查找替换共用同一个 ProseMirror 视图。 */
 function getEditorView() {
@@ -415,9 +430,11 @@ function dispatchMenu(id: string): void {
     case "view-files":
       setSidebarView("files");
       break;
-    /* CR-44：Git diff 视图（菜单无加速器；Ctrl+Shift+G 前端接管，D-27 单一归属） */
+    /* CR-45：Git diff 改为状态栏浮层开关（CR-44 的侧栏第三标签已移除）；
+       view-git-diff 来自视图菜单/Ctrl+Shift+G，toggle-git-diff 来自状态栏字段 */
     case "view-git-diff":
-      setSidebarView("git");
+    case "toggle-git-diff":
+      toggleGitDiff();
       break;
     case "view-focus":
       view.toggleFocus();
@@ -535,10 +552,10 @@ function onGlobalKeydown(event: KeyboardEvent): void {
     return;
   }
 
-  /* CR-44：Git diff 视图 Ctrl+Shift+G（无原生加速器，D-27 单一归属）。 */
+  /* CR-45：Git diff 浮层 Ctrl+Shift+G（无原生加速器，D-27 单一归属）。 */
   if (mod && event.shiftKey && key === "g") {
     event.preventDefault();
-    setSidebarView("git");
+    toggleGitDiff();
     return;
   }
 
@@ -745,8 +762,6 @@ const zoomStyle = computed(() => String(zoom.value));
     />
     <Sidebar
       :get-editor-view="getEditorView"
-      :doc-path="documentManager.filePath.value"
-      :doc-text="currentDoc"
       @open-file="onOpenFile"
       @command="dispatchMenu"
     />
@@ -815,7 +830,16 @@ const zoomStyle = computed(() => String(zoom.value));
       :column="cursorColumn"
       :cursor-offset="cursorOffset"
       :notice="statusNotice"
+      :git="gitStats"
+      :git-active="gitPopupOpen"
       @command="dispatchMenu"
+    />
+    <!-- CR-45：Git diff 浮层，状态栏字段 / Ctrl+Shift+G 开关，点外部收起 -->
+    <GitDiffPopup
+      v-if="gitPopupOpen"
+      :text="currentDoc"
+      :path="documentManager.filePath.value"
+      @close="gitPopupOpen = false"
     />
   </main>
 </template>

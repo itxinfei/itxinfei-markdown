@@ -16,9 +16,9 @@
       "detail": "{\"bg\":\"rgba(0, 0, 0, 0)\",\"radius\":\"0px\",\"shadow\":\"none\"}"
     },
     {
-      "name": "三枚 tab 各占三分之一且铺满轨道",
+      "name": "两枚 tab 各占一半且铺满轨道",
       "status": "PASS",
-      "detail": "{\"n\":3,\"w\":[71.7,71.7,71.7],\"trackW\":223,\"gap\":4,\"equal\":true,\"full\":true}"
+      "detail": "{\"n\":2,\"w\":[109.5,109.5],\"trackW\":223,\"gap\":4,\"equal\":true,\"full\":true}"
     },
     {
       "name": "选中态无 box-shadow",
@@ -36,5 +36,5 @@
       "detail": "radius=6px"
     }
   ],
-  "generated_at": "2026-11-23T12:23:18.842Z"
+  "generated_at": "2026-11-23T12:56:31.953Z"
 }

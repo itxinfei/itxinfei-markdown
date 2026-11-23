@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-23T12:19:52.825Z",
+  "generated_at": "2026-11-23T12:56:21.586Z",
   "purpose": "CR-44 Git diff 视图验证（v1.3 简约稿）",
   "summary": {
     "pass": 15,
@@ -8,24 +8,24 @@
   },
   "results": [
     {
-      "name": "三标签结构 [文件,大纲,Git]",
+      "name": "侧栏两 tab [文件,大纲]（无 Git 标签）",
       "status": "PASS",
-      "detail": "文件,大纲,Git 宽度 71.7,71.7,71.7"
+      "detail": "文件,大纲 宽度 109.5,109.5"
     },
     {
-      "name": "三标签等宽（差 ≤1px）",
+      "name": "两 tab 等宽（差 ≤1px）",
       "status": "PASS",
-      "detail": "71.7,71.7,71.7"
+      "detail": "109.5,109.5"
     },
     {
       "name": "光学居中（文本左右留白对称）",
       "status": "PASS",
-      "detail": "[[22.8,22.8],[22.8,22.8],[26.8,26.8]]"
+      "detail": "[[41.8,41.8],[41.8,41.8]]"
     },
     {
-      "name": "menu-command 打开 Git 标签",
+      "name": "menu-command 打开 Git diff 浮层",
       "status": "PASS",
-      "detail": "active=Git"
+      "detail": ""
     },
     {
       "name": "diff 行存在（del/add/context）",
@@ -78,9 +78,9 @@
       "detail": "empty=\"当前文件夹不是 Git 仓库\""
     },
     {
-      "name": "Ctrl+Shift+G 打开 Git 标签",
+      "name": "Ctrl+Shift+G 打开 Git diff 浮层",
       "status": "PASS",
-      "detail": "active=Git"
+      "detail": ""
     }
   ]
 }

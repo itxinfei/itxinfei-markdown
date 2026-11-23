@@ -61,10 +61,10 @@ try {
   const closeBtns = await ctx.ev(`document.querySelectorAll('.sidebar-close').length`);
   ck("头部关闭叉按钮=0", closeBtns === 0, `count=${closeBtns}`);
 
-  // 3. 头部只剩文字 tab（CR-44 起为「文件/大纲/Git」三枚），且无 svg 图标按钮
+  // 3. 头部只剩文字 tab（CR-45 起回归「文件/大纲」两枚，Git 移至状态栏浮层），且无 svg 图标按钮
   const header = await ctx.ev(`(()=>{const tabs=[...document.querySelectorAll('.sidebar-header .seg-tab .seg-label')].map(b=>b.textContent.trim());const iconBtns=[...document.querySelectorAll('.sidebar-header button')].filter(b=>b.querySelector('svg')).length;return {tabs,iconBtns}})()`);
-  ck("头部为文件/大纲/Git 三 tab 且无图标按钮", header.tabs.length === 3
-    && header.tabs.includes("文件") && header.tabs.includes("大纲") && header.tabs.includes("Git") && header.iconBtns === 0,
+  ck("头部为文件/大纲两 tab 且无图标按钮", header.tabs.length === 2
+    && header.tabs.includes("文件") && header.tabs.includes("大纲") && header.iconBtns === 0,
     JSON.stringify(header));
 
   // 3.5 标签轨道在头部水平光学居中（DOM 几何差值 |Δ|≤1px，用户 2026-11-23 硬性要求）

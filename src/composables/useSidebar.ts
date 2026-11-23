@@ -7,7 +7,7 @@
 import { ref } from "vue";
 import { listen } from "@tauri-apps/api/event";
 
-export type SidebarView = "outline" | "files" | "git";
+export type SidebarView = "outline" | "files";
 
 const VISIBLE_KEY = "xinfeimd-sidebar-visible";
 const VIEW_KEY = "xinfeimd-sidebar-view";
@@ -27,7 +27,8 @@ function loadVisible(): boolean {
 }
 function loadView(): SidebarView {
   const v = localStorage.getItem(VIEW_KEY);
-  return v === "files" ? "files" : v === "git" ? "git" : "outline";
+  /* CR-45：历史遗留的 "git" 视图值回退到 outline */
+  return v === "files" ? "files" : "outline";
 }
 function loadWidth(): number {
   const raw = Number(localStorage.getItem(WIDTH_KEY));
@@ -105,10 +106,7 @@ export async function bindSidebarMenu(): Promise<void> {
       case "view-files":
         setSidebarView("files");
         break;
-      /* CR-44：视图菜单「Git Diff」（无原生加速器，D-27 单一归属：Ctrl+Shift+G 由前端接管）。 */
-      case "view-git-diff":
-        setSidebarView("git");
-        break;
+      /* CR-45：view-git-diff 改由 App 层处理（状态栏浮层开关），不再属于侧栏视图 */
       default:
         break;
     }

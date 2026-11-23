@@ -22,6 +22,11 @@ const props = defineProps<{
   cursorOffset: number;
   /** 一次性非阻塞提示（UI-W10 / UI-F05），不弹 toast。 */
   notice: string;
+  /* CR-45：Git 统计字段——null = 非 Git 仓库/无文档，不渲染（零占用）；
+     hasChanges=false 淡色「Git」，true 显示 +N -M。 */
+  git: { add: number; del: number; hasChanges: boolean } | null;
+  /* 浮层展开中：字段高亮 */
+  gitActive: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -85,6 +90,19 @@ const tools = computed(() => [
     </div>
     <div class="status-right">
       <span class="status-field status-note">{{ statusText }}</span>
+      <!-- CR-45：Git 统计常驻字段，点击开关 diff 浮层 -->
+      <button
+        v-if="git"
+        class="status-field status-git"
+        :class="{ 'has-changes': git.hasChanges, active: gitActive }"
+        type="button"
+        :title="gitActive ? '收起 Git 变更 (Ctrl+Shift+G)' : '查看 Git 变更 (Ctrl+Shift+G)'"
+        :aria-expanded="gitActive"
+        @click="emit('command', 'toggle-git-diff')"
+      >
+        <span v-if="git.hasChanges" class="git-changes">+{{ git.add }} <span class="git-del">-{{ git.del }}</span></span>
+        <span v-else>Git</span>
+      </button>
       <span class="status-field status-metrics">{{ fields.join(" · ") }}</span>
     </div>
   </footer>
@@ -156,5 +174,32 @@ const tools = computed(() => [
 .status-metrics {
   flex: 0 0 auto;
   color: var(--fg-secondary);
+}
+
+/* CR-45：Git 统计字段——按钮化但视觉融入状态栏，无底色；有改动才上色 */
+.status-git {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.status-git:hover,
+.status-git.active {
+  background: var(--item-hover-bg, rgba(0, 0, 0, 0.06));
+  color: var(--fg-primary);
+}
+
+.status-git.has-changes {
+  color: var(--accent);
+}
+
+.status-git .git-del {
+  color: var(--alert-caution);
 }
 </style>

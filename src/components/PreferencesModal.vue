@@ -16,10 +16,7 @@ const { activeView } = useSidebar();
 const theme = ref<Theme>(getStoredTheme());
 const autosave = ref(localStorage.getItem("xinfeimd-autosave") !== "0");
 const wheelZoom = ref(localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0");
-const defaultView = ref<"files" | "outline">(
-  /* CR-44：SidebarView 新增 "git"，但「默认视图」偏好仍是 files/outline 二选一 */
-  activeView.value === "git" ? "files" : activeView.value
-);
+const defaultView = ref<"files" | "outline">(activeView.value);
 /* CR-37 / T-017：默认导出目录模式（"last"=上次导出目录 / "same"=文档同目录）。 */
 const exportDirMode = ref<"last" | "same">(
   localStorage.getItem("xinfeimd-export-dir") === "same" ? "same" : "last"
@@ -34,7 +31,7 @@ watch(
       theme.value = getStoredTheme();
       autosave.value = localStorage.getItem("xinfeimd-autosave") !== "0";
       wheelZoom.value = localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0";
-      defaultView.value = activeView.value === "git" ? "files" : activeView.value;
+      defaultView.value = activeView.value;
       exportDirMode.value =
         localStorage.getItem("xinfeimd-export-dir") === "same" ? "same" : "last";
       document.addEventListener("keydown", onKeydown);

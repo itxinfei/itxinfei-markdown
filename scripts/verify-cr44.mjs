@@ -1,12 +1,12 @@
 /*
  * CR-44 Git diff 视图验证（真实 Tauri 桌面窗口 CDP + 真实磁盘 git fixture）
- * 口径（docs/GitDiff功能设计.md v1.3 简约稿）：
- * 1) 三标签 Git 激活 + 等宽 + 光学居中；
+ * 口径（docs/GitDiff功能设计.md v1.3 简约稿；CR-45 起呈收归状态栏浮层，断言同步）：
+ * 1) 侧栏回归文件/大纲两 tab（无 Git 标签）；
  * 2) diff 三种行样式（del 淡红底 / add 淡绿底 / context 无底色）+ 轻提示；
  * 3) 未保存修改（编辑器内存文本）参与 diff（防抖 1s）；
  * 4) 未跟踪文件整篇新增；
  * 5) 非 Git 仓库空态不报错；
- * 6) menu-command 与 Ctrl+Shift+G 两条路径均可打开 Git 标签；
+ * 6) menu-command 与 Ctrl+Shift+G 两条路径均可打开 Git diff 浮层；
  * 7) diff 面板打开下编辑/撤销 RT 无损。
  * 运行前提：pnpm tauri dev 已以 --remote-debugging-port=9222 启动。
  */
@@ -72,7 +72,7 @@ try {
   ctx = await connect();
   await sleep(2500);
 
-  /* 1. 三标签结构 + 等宽 + 光学居中 */
+  /* 1. 侧栏回归两 tab（CR-45：Git 移至状态栏浮层）+ 等宽 + 光学居中 */
   const tabs = await ctx.ev(`(()=>{
     const segs=[...document.querySelectorAll('.sidebar-tabs .seg-tab')];
     const widths=segs.map(s=>Math.round(s.getBoundingClientRect().width*10)/10);
@@ -80,19 +80,19 @@ try {
     const pad=segs.map(s=>{const r=s.getBoundingClientRect();const l=(s.querySelector('span')||s).getBoundingClientRect();return [Math.round((l.left-r.left)*10)/10, Math.round((r.right-l.right)*10)/10];});
     return {count:segs.length,labels,widths,pad};
   })()`);
-  ck("三标签结构 [文件,大纲,Git]", tabs?.count === 3 && tabs.labels[2] === "Git", `${tabs?.labels} 宽度 ${tabs?.widths}`);
-  ck("三标签等宽（差 ≤1px）", tabs.widths.every(w => Math.abs(w - tabs.widths[0]) <= 1), `${tabs.widths}`);
+  ck("侧栏两 tab [文件,大纲]（无 Git 标签）", tabs?.count === 2 && !tabs.labels.includes("Git"), `${tabs?.labels} 宽度 ${tabs?.widths}`);
+  ck("两 tab 等宽（差 ≤1px）", tabs.widths.every(w => Math.abs(w - tabs.widths[0]) <= 1), `${tabs.widths}`);
   ck("光学居中（文本左右留白对称）", tabs.pad.every(p => Math.abs(p[0] - p[1]) <= 2), JSON.stringify(tabs.pad));
 
-  /* 2. 打开 fixture 仓库文档，经 menu-command 打开 Git 标签 */
+  /* 2. 打开 fixture 仓库文档，经 menu-command 打开 Git diff 浮层 */
   await ctx.ev(`window.dispatchEvent(new CustomEvent('xinfeimd:tree-load',{detail:${JSON.stringify(fixtureRoot)}}))`);
   await sleep(800);
   await ctx.ev(`(()=>{const e=[...document.querySelectorAll('[data-tree-row]')].find(e=>e.getAttribute('data-tree-row').endsWith('diff-doc.md'));if(e)e.click();return !!e})()`);
   await sleep(900);
   await ctx.ev(`window.dispatchEvent(new CustomEvent('menu-command',{detail:'view-git-diff'}))`);
   await sleep(1500);
-  const active = await ctx.ev(`document.querySelector('.seg-tab.active')?.textContent?.trim()`);
-  ck("menu-command 打开 Git 标签", active === "Git", `active=${active}`);
+  const popupUp = await ctx.ev(`!!document.querySelector('[data-git-diff-popup]')`);
+  ck("menu-command 打开 Git diff 浮层", popupUp);
 
   /* 3. diff 三种行样式 + 轻提示 */
   const diff = await ctx.ev(`(()=>{
@@ -163,14 +163,16 @@ try {
   const empty = await ctx.ev(`document.querySelector('[data-git-diff] .diff-empty')?.textContent?.trim()`);
   ck("非 Git 仓库空态（不报错）", empty === "当前文件夹不是 Git 仓库", `empty="${empty}"`);
 
-  /* 8. Ctrl+Shift+G 键盘路径（modifiers: Ctrl=2 + Shift=8 = 10） */
-  await ctx.ev(`window.dispatchEvent(new CustomEvent('menu-command',{detail:'view-files'}))`);
+  /* 8. Ctrl+Shift+G 键盘路径（modifiers: Ctrl=2 + Shift=8 = 10）打开浮层 */
+  await ctx.ev(`window.dispatchEvent(new CustomEvent('menu-command',{detail:'view-git-diff'}))`);
   await sleep(400);
+  await ctx.ev(`document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))`);
+  await sleep(300); /* 先关掉（点外部收起），保证快捷键从关闭态开 */
   await ctx.send("Input.dispatchKeyEvent", { type: "keyDown", modifiers: 10, key: "g", code: "KeyG", windowsVirtualKeyCode: 71 });
   await ctx.send("Input.dispatchKeyEvent", { type: "keyUp", modifiers: 10, key: "g", code: "KeyG", windowsVirtualKeyCode: 71 });
   await sleep(600);
-  const active2 = await ctx.ev(`document.querySelector('.seg-tab.active')?.textContent?.trim()`);
-  ck("Ctrl+Shift+G 打开 Git 标签", active2 === "Git", `active=${active2}`);
+  const hotkeyUp = await ctx.ev(`!!document.querySelector('[data-git-diff-popup]')`);
+  ck("Ctrl+Shift+G 打开 Git diff 浮层", hotkeyUp);
 
   /* 截图证据 */
   await ctx.ev(`window.dispatchEvent(new CustomEvent('xinfeimd:tree-load',{detail:${JSON.stringify(fixtureRoot)}}))`);

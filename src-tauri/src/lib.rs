@@ -586,6 +586,12 @@ fn build_menu<R: tauri::Runtime>(
     let p_h5 = MenuItem::with_id(app, "para-h5", "标题 5(&5)", true, Some("CmdOrCtrl+5"))?;
     let p_h6 = MenuItem::with_id(app, "para-h6", "标题 6(&6)", true, Some("CmdOrCtrl+6"))?;
     let p_quote = MenuItem::with_id(app, "para-blockquote", "引用(&Q)", true, None::<&str>)?;
+    /* T-037 GitHub Alert：五型转换（无加速器，D-27）。 */
+    let p_alert_note = MenuItem::with_id(app, "para-alert-note", "Alert：Note", true, None::<&str>)?;
+    let p_alert_tip = MenuItem::with_id(app, "para-alert-tip", "Alert：Tip", true, None::<&str>)?;
+    let p_alert_important = MenuItem::with_id(app, "para-alert-important", "Alert：Important", true, None::<&str>)?;
+    let p_alert_warning = MenuItem::with_id(app, "para-alert-warning", "Alert：Warning", true, None::<&str>)?;
+    let p_alert_caution = MenuItem::with_id(app, "para-alert-caution", "Alert：Caution", true, None::<&str>)?;
     let p_code = MenuItem::with_id(app, "para-code", "代码块(&C)", true, None::<&str>)?;
     let p_math = MenuItem::with_id(app, "para-math", "公式块(&M)", true, None::<&str>)?;
     let p_ul = MenuItem::with_id(app, "para-ul", "无序列表(&U)", true, None::<&str>)?;
@@ -607,6 +613,11 @@ fn build_menu<R: tauri::Runtime>(
             &p_h6,
             &PredefinedMenuItem::separator(app)?,
             &p_quote,
+            &p_alert_note,
+            &p_alert_tip,
+            &p_alert_important,
+            &p_alert_warning,
+            &p_alert_caution,
             &p_code,
             &p_math,
             &PredefinedMenuItem::separator(app)?,

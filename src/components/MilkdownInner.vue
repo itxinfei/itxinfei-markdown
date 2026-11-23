@@ -10,6 +10,7 @@ import { history } from "@milkdown/kit/plugin/history";
 import { indent } from "@milkdown/kit/plugin/indent";
 import { clipboard } from "@milkdown/kit/plugin/clipboard";
 import { taskCheckboxPlugin } from "../plugins/taskCheckbox";
+import { githubAlertPlugin } from "../plugins/githubAlert";
 import { customMarksPlugin, registerStringifyHandlers } from "../plugins/customMarks";
 
 /* 不使用 nord 预设主题：视觉由 src/styles/editor.css + tokens.css 接管，
@@ -34,12 +35,16 @@ const { get, loading } = useEditor(
       .use(indent)
       .use(clipboard)
       .use(taskCheckboxPlugin)
+      .use(githubAlertPlugin)
       .use(customMarksPlugin)
 );
 
 function readMarkdown(): string {
   const editor = get();
-  return editor ? editor.action(getMarkdown()) : "";
+  const md = editor ? editor.action(getMarkdown()) : "";
+  /* T-037（CR-41）：remark-stringify 会把 `[!NOTE]` 转义为 `\[!NOTE]`（防链接歧义），
+     但 GitHub/Typora 不认转义形式；此处有界还原五种 Alert 标记，其余 `[` 转义保留。 */
+  return md.replace(/\\(\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\])/g, "$1");
 }
 
 function writeMarkdown(markdown: string): void {

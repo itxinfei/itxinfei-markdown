@@ -6,7 +6,7 @@
     "title": "xinfeimd",
     "url": "http://localhost:1420/",
     "fixture": "e:\\MyCode\\xinfeimd\\docs\\benchmarks\\tree-fixture",
-    "capturedAt": "2026-11-23T10:14:28.867Z"
+    "capturedAt": "2026-11-23T10:25:34.137Z"
   },
   "total": 16,
   "passed": 16,
@@ -14,12 +14,12 @@
     {
       "name": "文件树加载出节点",
       "ok": true,
-      "detail": "rows=6"
+      "detail": "rows=7"
     },
     {
       "name": "树节点含 fixture 文件",
       "ok": true,
-      "detail": "paths=[\"tree-fixture\",\"sub\",\"alpha.md\",\"beta.md\",\"export-out.html\",\"long-doc.md\"]"
+      "detail": "paths=[\"tree-fixture\",\"sub\",\"alert-doc.md\",\"alpha.md\",\"beta.md\",\"export-out.html\",\"long-doc.md\"]"
     },
     {
       "name": "ArrowDown 焦点下移一行",
@@ -34,7 +34,7 @@
     {
       "name": "End 跳到末行",
       "ok": true,
-      "detail": "activeIdx=5 last=5"
+      "detail": "activeIdx=6 last=6"
     },
     {
       "name": "Home 跳到首行",

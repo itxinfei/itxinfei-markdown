@@ -355,6 +355,13 @@ function dispatchMenu(id: string): void {
     case "para-blockquote":
       commands.blockquote();
       break;
+    case "para-alert-note":
+    case "para-alert-tip":
+    case "para-alert-important":
+    case "para-alert-warning":
+    case "para-alert-caution":
+      commands.alert(id.replace("para-alert-", "") as "note" | "tip" | "important" | "warning" | "caution");
+      break;
     case "para-code":
       commands.codeBlock();
       break;

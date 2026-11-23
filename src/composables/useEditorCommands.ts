@@ -62,6 +62,8 @@ export interface EditorCommands {
   heading: (level: number) => void;
   text: () => void;
   blockquote: () => void;
+  /** T-037：GitHub Alert——当前段落包进 blockquote 并在段首插入 [!TYPE] 标记。 */
+  alert: (type: "note" | "tip" | "important" | "warning" | "caution") => void;
   codeBlock: () => void;
   mathBlock: () => void;
   bulletList: () => void;
@@ -396,6 +398,16 @@ export function useEditorCommands(getView: () => EditorView | null): EditorComma
     blockquote: () => {
       const n = node(getView(), "blockquote");
       if (n) run(getView(), setBlockType(n));
+    },
+    /* T-037：GitHub Alert。当前块包进 blockquote（wrapIn 保留 history），
+       再在包裹后段落开头插入 [!TYPE] 标记；已在 blockquote 内则只插标记。 */
+    alert: (type) => {
+      const view = getView();
+      if (!view) return;
+      run(view, wrapIn(view.state.schema.nodes.blockquote));
+      const { $from } = view.state.selection;
+      if ($from.depth < 1) return;
+      view.dispatch(view.state.tr.insertText(`[!${type.toUpperCase()}] `, $from.start()));
     },
     codeBlock: () => {
       const n = node(getView(), "code_block");

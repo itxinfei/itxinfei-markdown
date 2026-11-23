@@ -111,6 +111,35 @@
   color: var(--fg-secondary);
 }
 
+/* T-037 GitHub Alert（CR-41）：blockquote 首段以 [!TYPE] 开头时由 githubAlert
+   插件打 md-alert 类；色板取 GitHub 官方 Alert 配色（token 按主题切换），
+   底色用 color-mix 从主色派生，避免另设 5 组背景 token。标记文本保留为字面内容。 */
+.milkdown-host .ProseMirror blockquote.md-alert {
+  padding: var(--sp-block) 12px;
+  border-radius: var(--radius-control);
+  color: var(--fg-primary);
+}
+.milkdown-host .ProseMirror blockquote.md-alert.alert-note {
+  border-left-color: var(--alert-note);
+  background: color-mix(in srgb, var(--alert-note) 8%, transparent);
+}
+.milkdown-host .ProseMirror blockquote.md-alert.alert-tip {
+  border-left-color: var(--alert-tip);
+  background: color-mix(in srgb, var(--alert-tip) 8%, transparent);
+}
+.milkdown-host .ProseMirror blockquote.md-alert.alert-important {
+  border-left-color: var(--alert-important);
+  background: color-mix(in srgb, var(--alert-important) 8%, transparent);
+}
+.milkdown-host .ProseMirror blockquote.md-alert.alert-warning {
+  border-left-color: var(--alert-warning);
+  background: color-mix(in srgb, var(--alert-warning) 10%, transparent);
+}
+.milkdown-host .ProseMirror blockquote.md-alert.alert-caution {
+  border-left-color: var(--alert-caution);
+  background: color-mix(in srgb, var(--alert-caution) 8%, transparent);
+}
+
 /* 列表 */
 .milkdown-host .ProseMirror ul,
 .milkdown-host .ProseMirror ol {

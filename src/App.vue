@@ -394,6 +394,9 @@ function dispatchMenu(id: string): void {
     case "view-zoom-out":
       view.zoomOut();
       break;
+    case "view-zoom-reset":
+      view.zoomReset();
+      break;
     /* UI-F10：侧栏底栏三入口。主页接真实的快速打开；设置/AI 只给状态栏提示，
        不创建空面板、不发起网络请求。 */
     case "home":
@@ -554,11 +557,23 @@ function onGlobalKeydown(event: KeyboardEvent): void {
     event.preventDefault();
     void quickOpen.open();
   }
+  /* T-054：缩放快捷键兜底（D-27：键位只由前端处理，原生菜单项无加速器）。
+     覆盖 Ctrl+Shift+0 / Ctrl+Shift+= / Ctrl+Shift+- 及无 Shift 变体
+     （后者同时阻止 WebView2 自身的页面缩放默认键）。Shift 变形：
+     Shift+= 产生 "+"、Shift+- 产生 "_"，两者按同义处理。 */
+  if (mod && (key === "0" || key === "+" || key === "=" || key === "_" || key === "-")) {
+    event.preventDefault();
+    if (key === "0") view.zoomReset();
+    else if (key === "_" || key === "-") view.zoomOut();
+    else view.zoomIn();
+  }
 }
 
-/* T-054：Ctrl + 滚轮缩放编辑区，阻止 WebView2 自身的页面缩放。 */
+/* T-054：Ctrl + 滚轮缩放编辑区，阻止 WebView2 自身的页面缩放。
+   偏好开关 localStorage['xinfeimd-ctrl-wheel-zoom']='0' 时关闭（CR-36 接入偏好面板）。 */
 function onGlobalWheel(event: WheelEvent): void {
   if (!event.ctrlKey) return;
+  if (localStorage.getItem("xinfeimd-ctrl-wheel-zoom") === "0") return;
   event.preventDefault();
   if (event.deltaY < 0) view.zoomIn();
   else if (event.deltaY > 0) view.zoomOut();

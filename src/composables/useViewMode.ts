@@ -28,6 +28,15 @@ export interface ViewMode {
   toggleFullscreen: () => Promise<void>;
   zoomIn: () => void;
   zoomOut: () => void;
+  zoomReset: () => void;
+}
+
+const ZOOM_KEY = "xinfeimd-zoom";
+
+/* T-054：缩放状态持久化——无记录或非法值回到 100%。 */
+function loadZoom(): number {
+  const raw = Number(localStorage.getItem(ZOOM_KEY));
+  return Number.isFinite(raw) && raw >= ZOOM_MIN && raw <= ZOOM_MAX ? raw : 1;
 }
 
 export function useViewMode(): ViewMode {
@@ -35,7 +44,7 @@ export function useViewMode(): ViewMode {
   const focus = ref(false);
   const typewriter = ref(false);
   const fullscreen = ref(false);
-  const zoom = ref(1);
+  const zoom = ref(loadZoom());
 
   function toggleSource(): void {
     source.value = !source.value;
@@ -65,12 +74,24 @@ export function useViewMode(): ViewMode {
     return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 100) / 100));
   }
 
+  function persistZoom(): void {
+    localStorage.setItem(ZOOM_KEY, String(zoom.value));
+  }
+
   function zoomIn(): void {
     zoom.value = clampZoom(zoom.value + ZOOM_STEP);
+    persistZoom();
   }
 
   function zoomOut(): void {
     zoom.value = clampZoom(zoom.value - ZOOM_STEP);
+    persistZoom();
+  }
+
+  /* T-054：实际大小（Ctrl+Shift+0），回到 100% 并持久化。 */
+  function zoomReset(): void {
+    zoom.value = 1;
+    persistZoom();
   }
 
   return {
@@ -85,5 +106,6 @@ export function useViewMode(): ViewMode {
     toggleFullscreen,
     zoomIn,
     zoomOut,
+    zoomReset,
   };
 }

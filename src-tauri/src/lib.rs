@@ -635,8 +635,11 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+/"),
     )?;
-    let v_in = MenuItem::with_id(app, "view-zoom-in", "放大(&I)", true, Some("CmdOrCtrl+="))?;
-    let v_out = MenuItem::with_id(app, "view-zoom-out", "缩小(&O)", true, Some("CmdOrCtrl+-"))?;
+    /* T-054：缩放键位由前端全局监听处理（D-27 单一归属，避免双触发）；
+       原生菜单只放无加速器入口供鼠标可达。 */
+    let v_in = MenuItem::with_id(app, "view-zoom-in", "放大", true, None::<&str>)?;
+    let v_out = MenuItem::with_id(app, "view-zoom-out", "缩小", true, None::<&str>)?;
+    let v_reset = MenuItem::with_id(app, "view-zoom-reset", "实际大小", true, None::<&str>)?;
     let view = Submenu::with_items(
         app,
         "视图(&V)",
@@ -653,6 +656,7 @@ fn build_menu<R: tauri::Runtime>(
             &PredefinedMenuItem::separator(app)?,
             &v_in,
             &v_out,
+            &v_reset,
         ],
     )?;
 

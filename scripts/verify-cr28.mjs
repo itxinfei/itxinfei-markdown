@@ -54,11 +54,10 @@ const ck = (name, ok, detail) => { checks.push({ name, ok: !!ok, detail }); cons
 
 const cs = (sel, prop) => ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});return e?getComputedStyle(e).getPropertyValue(${JSON.stringify(prop)}):null})()`);
 
-// 1. 分区边界（CR-39 修订，用户「模糊特效删除掉」）：阴影晕染删除，改回 1px 细分界线
-const titleBorderBottom = await cs(".title-bar", "border-bottom-width");
-const titleShadow = await cs(".title-bar", "box-shadow");
-ck("标题栏下边界为 1px 细线", titleBorderBottom === "1px", `border-bottom-width=${titleBorderBottom}`);
-ck("标题栏下边界无阴影晕染", titleShadow === "none" || titleShadow === "", `box-shadow=${titleShadow}`);
+// 1. 分区边界（CR-39 修订，用户「模糊特效删除掉」）：阴影晕染删除，改回 1px 细分界线。
+//    CR-46：DOM 标题栏已移除，下边界断言转移到底栏顶边（同一细分界线口径）。
+const titleBarGone = await ev(`!document.querySelector('.title-bar')`);
+ck("DOM 标题栏已移除（CR-46）", titleBarGone);
 
 const statusBorderTop = await cs(".status-bar", "border-top-width");
 const statusShadow = await cs(".status-bar", "box-shadow");
@@ -92,11 +91,9 @@ if (hasOutline) {
   console.log("SKIP  选中行样式校验 :: 当前工作区无可选行（前置条件缺失）");
 }
 
-// 5. 正文排版度量未被本轮改动（--radius-content=0、标题栏 24px、侧栏 270px）
+// 5. 正文排版度量未被本轮改动（--radius-content=0、侧栏 270px）；CR-46：标题栏已删，高度断言移除
 const contentRadius = await ev(`getComputedStyle(document.documentElement).getPropertyValue('--radius-content').trim()`);
 ck("正文块圆角仍为 0（Typora 直角不变）", contentRadius === "0px", `--radius-content=${contentRadius}`);
-const titleH = await cs(".title-bar", "height");
-ck("标题栏高度仍为 24px", titleH === "24px", `height=${titleH}`);
 // 侧栏宽度为用户可拖拽的持久化状态（默认 270，宽/窄屏自适应 240），本轮未改，
 // 只校验 DOM 宽度与 localStorage 持久化值一致（不被本轮样式改动破坏）。
 const sidebarW = await cs(".sidebar", "width");

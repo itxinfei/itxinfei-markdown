@@ -33,7 +33,7 @@
     {
       "name": "长文档可滚动（scrollHeight-clientHeight>300）",
       "status": "PASS",
-      "detail": "{\"sh\":22906,\"ch\":726}"
+      "detail": "{\"sh\":22906,\"ch\":750}"
     },
     {
       "name": "进入源码模式滚动比例保持",
@@ -51,5 +51,5 @@
       "detail": "before=0.5 after=0.5"
     }
   ],
-  "generated_at": "2026-11-23T12:53:25.378Z"
+  "generated_at": "2026-11-23T13:05:44.452Z"
 }

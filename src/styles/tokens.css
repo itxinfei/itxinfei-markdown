@@ -15,8 +15,8 @@
   /* 1.1 布局与尺寸（[已校准 0.9.48]：CSS 原文，见 typora-0.9.48-css-truth.md；[目标]：无实测来源）
      CR-19：纠正 CR-18 基于 file:// CDP 度量的偏差（注入主题+隐藏节点干扰）。 */
   --ui-root-font: 16px;            /* [已校准 0.9.48] html{font-size:1rem}=16px */
-  --ui-titlebar-h: 24px;           /* [已校准 0.9.48] window.css #top-titlebar{height:24px;top:4px} */
   --ui-menubar-h: 28px;            /* [目标] */
+  /* CR-46：--ui-titlebar-h 随 DOM 标题栏移除（窗口拖拽/控制由原生标题栏承担） */
   --ui-statusbar-h: 30px;          /* [已校准 0.9.48] window.css footer{height:30px;display:none}；CR-19 由错误 50px 纠正 */
   --ui-tabbar-h: 32px;             /* [目标] */
   --ui-sidebar-w: 270px;           /* [已校准 0.9.48] 宽屏 270/窄屏 240（窗口级 --sidebar-width） */

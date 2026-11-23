@@ -91,7 +91,7 @@ try {
 
   // 7. 源码静态断言：shadow-divider token 与引用全部清除
   const tokens = fs.readFileSync("src/styles/tokens.css", "utf8");
-  const files = ["src/components/TitleBar.vue", "src/components/StatusBar.vue", "src/components/Sidebar.vue"];
+  const files = ["src/components/StatusBar.vue", "src/components/Sidebar.vue"];
   const refs = files.map(f => [f, fs.readFileSync(f, "utf8").includes("shadow-divider")]);
   ck("tokens.css 无 shadow-divider 残留", !tokens.includes("shadow-divider"));
   ck("组件无 shadow-divider 引用", refs.every(([, has]) => !has), JSON.stringify(Object.fromEntries(refs)));

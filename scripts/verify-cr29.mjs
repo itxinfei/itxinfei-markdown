@@ -65,17 +65,11 @@ const winBtns = await ev(`document.querySelectorAll('.win-btn,.win-close,[aria-l
 ck("自绘按钮容器已移除", controls === 0, `titleControls=${controls}`);
 ck("DOM 中无自绘窗口按钮", winBtns === 0, `winButtons=${winBtns}`);
 
-// 2. 标题栏主体保留：文件名拖拽区 + 24px + CR-28 柔和分界
+// 2. 标题栏主体（CR-46 起整体移除：文件名走状态栏、拖拽归原生标题栏）
 const hasName = await ev(`!!document.querySelector('.title-bar .title-name')`);
 const hasDrag = await ev(`!!document.querySelector('.title-bar .title-drag[data-tauri-drag-region]')`);
-ck("文件名显示保留", hasName, `hasName=${hasName}`);
-ck("标题栏拖拽区保留", hasDrag, `hasDrag=${hasDrag}`);
-const titleH = await cs(".title-bar", "height");
-ck("标题栏高度仍为 24px", titleH === "24px", `height=${titleH}`);
-const titleBorder = await cs(".title-bar", "border-bottom-width");
-const titleShadow = await cs(".title-bar", "box-shadow");
-ck("CR-39 分界线口径未被破坏（1px 细线、无阴影）", titleBorder === "1px" && (titleShadow === "none" || titleShadow === ""),
-  `border=${titleBorder} shadow=${titleShadow}`);
+ck("DOM 标题栏已整体移除（CR-46）", !hasName && !hasDrag, `hasName=${hasName} hasDrag=${hasDrag}`);
+ck("文件名在状态栏呈现", await ev(`(document.querySelector('.status-note')?.textContent || '').length > 0`));
 
 // 3. 系统原生窗口装饰仍开启（唯一一套按钮的来源）
 const decorated = await ipc("plugin:window|is_decorated");

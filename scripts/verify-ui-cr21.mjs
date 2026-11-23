@@ -66,8 +66,8 @@ const ck = (name, ok, detail) => { checks.push({ name, ok: !!ok, detail }); cons
 const domMenuCount = await ev(`document.querySelectorAll('.menu-bar,.menu-group-btn,.menu-popup,[data-menu-id]').length`);
 ck("DOM 顶部工具区元素数=0（原生菜单）", domMenuCount === 0, `domMenuCount=${domMenuCount}`);
 
-const titleHasName = await ev(`!!document.querySelector('.title-bar .title-name')`);
-ck("标题栏仅保留文件名拖拽区", titleHasName, `titleName=${titleHasName}`);
+const titleHasName = await ev(`!document.querySelector('.title-bar')`);
+ck("DOM 标题栏已移除（CR-46：文件名走状态栏）", titleHasName, `titleBarGone=${titleHasName}`);
 
 // ---- 2) 侧栏视觉 ----
 const fileListBorder = await ev(`(()=>{const li=document.querySelector('.file-list-item'); return li?getComputedStyle(li).borderBottomWidth:'n/a'})()`);

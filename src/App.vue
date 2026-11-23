@@ -2,7 +2,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import MilkdownEditor from "./components/MilkdownEditor.vue";
-import TitleBar from "./components/TitleBar.vue";
 import StatusBar from "./components/StatusBar.vue";
 import Sidebar from "./components/Sidebar.vue";
 import FindReplaceBar from "./components/FindReplaceBar.vue";
@@ -755,11 +754,9 @@ const zoomStyle = computed(() => String(zoom.value));
     @mousemove="onPointerMove"
     @mouseleave="onPointerLeave"
   >
-    <TitleBar
-      :file-name="fileName"
-      :dirty="dirty"
-      :fullscreen="fullscreen"
-    />
+    <!-- CR-46：DOM 标题栏移除（用户反馈「编辑器上方标题多余」）——
+         窗口控制与拖拽由 Windows 原生标题栏承担（CR-29 起唯一一套），
+         文件名与脏标记由状态栏呈现，DOM 顶部零占用。 -->
     <Sidebar
       :get-editor-view="getEditorView"
       @open-file="onOpenFile"

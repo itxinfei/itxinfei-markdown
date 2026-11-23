@@ -79,8 +79,8 @@ if (shot?.data) writeFileSync(SHOT, Buffer.from(shot.data, "base64"));
 
 const checks = [];
 function ck(name, ok, detail) { checks.push({ name, ok, detail }); }
-ck("标题栏存在且高24px", before.titlebar?.h === 24, `h=${before.titlebar?.h}`);
-ck("标题栏在编辑区列(y≈0)", before.titlebar?.y === 0 && before.titlebar?.left >= 0, `y=${before.titlebar?.y} left=${before.titlebar?.left}`);
+ck("DOM 标题栏已移除（CR-46）", !before.titlebar, `titlebar=${JSON.stringify(before.titlebar)}`);
+ck("编辑区顶缘贴窗口内容区顶（无标题栏行）", Math.abs((before.editor?.y ?? -1) - (before.app?.y ?? -2)) <= 1, `editor.y=${before.editor?.y} app.y=${before.app?.y}`);
 ck("底栏高30px", before.statusbar?.h === 30, `h=${before.statusbar?.h}`);
 ck("底栏默认隐藏(opacity 0)", before.statusbar?.opacity === "0", `opacity=${before.statusbar?.opacity}`);
 ck("底栏仅右侧(左边界=侧栏右缘)", Math.abs((before.statusbar?.left ?? -1) - (before.sidebar?.right ?? -2)) <= 1, `statusbar.left=${before.statusbar?.left} sidebar.right=${before.sidebar?.right}`);

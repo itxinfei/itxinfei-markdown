@@ -2,7 +2,7 @@
   "meta": {
     "cr": "CR-21",
     "source": "app CDP headless",
-    "capturedAt": "2026-11-23T12:57:20.326Z"
+    "capturedAt": "2026-11-23T13:08:17.833Z"
   },
   "passed": 10,
   "total": 10,
@@ -13,9 +13,9 @@
       "detail": "domMenuCount=0"
     },
     {
-      "name": "标题栏仅保留文件名拖拽区",
+      "name": "DOM 标题栏已移除（CR-46：文件名走状态栏）",
       "ok": true,
-      "detail": "titleName=true"
+      "detail": "titleBarGone=true"
     },
     {
       "name": "大纲项无硬底边框",

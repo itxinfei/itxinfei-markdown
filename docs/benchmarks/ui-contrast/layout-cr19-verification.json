@@ -2,7 +2,7 @@
   "meta": {
     "cr": "CR-20（基于 CR-19 脚本，纠正下留白断言为 100px）",
     "source": "app CDP headless",
-    "capturedAt": "2026-11-23T12:57:22.857Z"
+    "capturedAt": "2026-11-23T13:08:20.202Z"
   },
   "before": {
     "viewport": {
@@ -24,21 +24,7 @@
       "padBottom": "0px",
       "maxWidth": "none"
     },
-    "titlebar": {
-      "x": 270,
-      "y": 0,
-      "w": 986,
-      "h": 24,
-      "left": 270,
-      "right": 1256,
-      "top": 0,
-      "bottom": 24,
-      "opacity": "1",
-      "display": "flex",
-      "padTop": "0px",
-      "padBottom": "0px",
-      "maxWidth": "none"
-    },
+    "titlebar": null,
     "sidebar": {
       "x": 0,
       "y": 0,
@@ -56,12 +42,12 @@
     },
     "editor": {
       "x": 270,
-      "y": 24,
+      "y": 0,
       "w": 986,
-      "h": 654,
+      "h": 678,
       "left": 270,
       "right": 1256,
-      "top": 24,
+      "top": 0,
       "bottom": 678,
       "opacity": "1",
       "display": "block",
@@ -71,13 +57,13 @@
     },
     "milkdown": {
       "x": 328,
-      "y": 24,
+      "y": 0,
       "w": 860,
       "h": 766,
       "left": 328,
       "right": 1188,
-      "top": 24,
-      "bottom": 790,
+      "top": 0,
+      "bottom": 766,
       "opacity": "1",
       "display": "block",
       "padTop": "20px",
@@ -122,21 +108,7 @@
       "padBottom": "0px",
       "maxWidth": "none"
     },
-    "titlebar": {
-      "x": 270,
-      "y": 0,
-      "w": 986,
-      "h": 24,
-      "left": 270,
-      "right": 1256,
-      "top": 0,
-      "bottom": 24,
-      "opacity": "1",
-      "display": "flex",
-      "padTop": "0px",
-      "padBottom": "0px",
-      "maxWidth": "none"
-    },
+    "titlebar": null,
     "sidebar": {
       "x": 0,
       "y": 0,
@@ -154,12 +126,12 @@
     },
     "editor": {
       "x": 270,
-      "y": 24,
+      "y": 0,
       "w": 986,
-      "h": 654,
+      "h": 678,
       "left": 270,
       "right": 1256,
-      "top": 24,
+      "top": 0,
       "bottom": 678,
       "opacity": "1",
       "display": "block",
@@ -169,13 +141,13 @@
     },
     "milkdown": {
       "x": 328,
-      "y": 24,
+      "y": 0,
       "w": 860,
       "h": 766,
       "left": 328,
       "right": 1188,
-      "top": 24,
-      "bottom": 790,
+      "top": 0,
+      "bottom": 766,
       "opacity": "1",
       "display": "block",
       "padTop": "20px",
@@ -202,14 +174,14 @@
   },
   "checks": [
     {
-      "name": "标题栏存在且高24px",
+      "name": "DOM 标题栏已移除（CR-46）",
       "ok": true,
-      "detail": "h=24"
+      "detail": "titlebar=null"
     },
     {
-      "name": "标题栏在编辑区列(y≈0)",
+      "name": "编辑区顶缘贴窗口内容区顶（无标题栏行）",
       "ok": true,
-      "detail": "y=0 left=270"
+      "detail": "editor.y=0 app.y=0"
     },
     {
       "name": "底栏高30px",

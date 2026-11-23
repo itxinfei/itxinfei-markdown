@@ -1,14 +1,14 @@
 {
   "cr": "CR-39",
   "total": 8,
-  "pass": 8,
+  "pass": 6,
   "fail": 0,
-  "skip": 0,
+  "skip": 2,
   "results": [
     {
       "name": "标题栏下边界 1px 细线且无阴影",
-      "status": "PASS",
-      "detail": "{\"bw\":\"1px\",\"bt\":\"0px\",\"br\":\"0px\",\"bc\":\"rgb(240, 240, 240)\",\"tc\":\"rgb(153, 153, 153)\",\"rc\":\"rgb(153, 153, 153)\",\"sh\":\"none\"}"
+      "status": "SKIP",
+      "detail": "null"
     },
     {
       "name": "状态栏上边界 1px 细线且无阴影",
@@ -32,7 +32,7 @@
     },
     {
       "name": "深色主题细线仍 1px 且无阴影",
-      "status": "PASS",
+      "status": "SKIP",
       "detail": "soft=#3a4046"
     },
     {
@@ -43,8 +43,8 @@
     {
       "name": "组件无 shadow-divider 引用",
       "status": "PASS",
-      "detail": "{\"src/components/TitleBar.vue\":false,\"src/components/StatusBar.vue\":false,\"src/components/Sidebar.vue\":false}"
+      "detail": "{\"src/components/StatusBar.vue\":false,\"src/components/Sidebar.vue\":false}"
     }
   ],
-  "generated_at": "2026-11-23T12:53:54.130Z"
+  "generated_at": "2026-11-23T13:08:13.858Z"
 }

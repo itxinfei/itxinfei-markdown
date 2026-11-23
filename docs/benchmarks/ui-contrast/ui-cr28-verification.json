@@ -5,20 +5,14 @@
     "port": 9222,
     "title": "xinfeimd",
     "url": "http://localhost:1420/",
-    "capturedAt": "2026-11-23T12:57:59.373Z"
+    "capturedAt": "2026-11-23T13:05:20.434Z"
   },
-  "total": 13,
-  "passed": 13,
+  "total": 10,
+  "passed": 10,
   "checks": [
     {
-      "name": "标题栏下边界为 1px 细线",
-      "ok": true,
-      "detail": "border-bottom-width=1px"
-    },
-    {
-      "name": "标题栏下边界无阴影晕染",
-      "ok": true,
-      "detail": "box-shadow=none"
+      "name": "DOM 标题栏已移除（CR-46）",
+      "ok": true
     },
     {
       "name": "底栏上边界为 1px 细线",
@@ -46,19 +40,9 @@
       "detail": "bg=rgba(0, 0, 0, 0) widths=[109.5,109.5]"
     },
     {
-      "name": "选中行未使用 accent 硬竖条",
-      "ok": true,
-      "detail": "shadow=rgba(0, 0, 0, 0.08) 0px 1px 3px 0px (sel=outline-item lv-2 active)"
-    },
-    {
       "name": "正文块圆角仍为 0（Typora 直角不变）",
       "ok": true,
       "detail": "--radius-content=0px"
-    },
-    {
-      "name": "标题栏高度仍为 24px",
-      "ok": true,
-      "detail": "height=24px"
     },
     {
       "name": "侧栏宽度未被本轮改动（与持久化值一致）",

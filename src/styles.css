@@ -24,38 +24,33 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ============ 应用骨架：CSS Grid 双列三行，对齐 Typora 0.9.x 真实骨架（CR-16 + CR-19） ============ */
+/* ============ 应用骨架：CSS Grid 双列两行（CR-46 起，对齐 Typora 骨架的编辑器侧精简） ============ */
 /* 列：auto（侧栏实际宽度，折叠时 0） + 1fr（编辑区）。
-   行：标题栏 24px + 1fr 编辑区 + 底栏 30px。
-   侧栏贯穿全部三行（从顶到底）；标题栏与底栏仅属右侧编辑区，不跨到侧栏之下。
-   证据：window.css #top-titlebar{height:24px}、footer{height:30px}、CR-19 typora-0.9.48-css-truth.md。
+   行：1fr 编辑区 + 底栏 30px（CR-46：标题栏行移除，DOM 顶部零占用——
+       窗口拖拽/控制由 Windows 原生标题栏承担，文件名走状态栏）。
+   侧栏贯穿全部两行（从顶到底）；底栏仅属右侧编辑区，不跨到侧栏之下。
+   证据：footer{height:30px}、CR-19 typora-0.9.48-css-truth.md。
    浮层（查找/快开）以 .app 为定位基准。 */
 .app {
   height: 100%;
   display: grid;
   grid-template-columns: auto 1fr;
-  grid-template-rows: var(--ui-titlebar-h) 1fr var(--ui-statusbar-h);
+  grid-template-rows: 1fr var(--ui-statusbar-h);
   position: relative;
   background: var(--bg-app);
 }
 
-/* 标题栏：仅编辑区列第一行（Typora pin 时 left:var(--sidebar-width) 让位） */
-.title-bar {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-/* 侧栏贯穿标题栏 + 编辑区 + 底栏三行，不被任一条截断（CR-16/CR-19）。 */
+/* 侧栏贯穿编辑区 + 底栏两行，不被任一条截断（CR-16/CR-19）。 */
 .sidebar {
   grid-column: 1;
-  grid-row: 1 / 4;
+  grid-row: 1 / 3;
   min-width: 0;
 }
 
-/* 编辑区占据右侧主列，自身滚动 */
+/* 编辑区占据右侧主列（CR-46：顶行即编辑区），自身滚动 */
 .editor-wrap {
   grid-column: 2;
-  grid-row: 2;
+  grid-row: 1;
   min-width: 0;
   overflow: auto;
   background: var(--bg-app);
@@ -65,7 +60,7 @@ body {
    CR-19：默认隐藏、鼠标移到底部边缘时浮现（对齐 Typora footer{display:none}+show-footer）。 */
 .status-bar {
   grid-column: 2;
-  grid-row: 3;
+  grid-row: 2;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.16s ease;
@@ -80,7 +75,7 @@ body {
 /* 底部 6px 悬浮热区：仅覆盖编辑区列（从侧栏右缘起），鼠标进入即显示底栏。 */
 .status-hotzone {
   grid-column: 2;
-  grid-row: 3;
+  grid-row: 2;
   height: 6px;
   align-self: end;
   z-index: 7;

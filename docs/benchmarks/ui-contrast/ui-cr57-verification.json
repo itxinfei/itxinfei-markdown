@@ -43,7 +43,7 @@
     {
       "name": "动态：文件树相邻行零间隙（1px margin 已移除）",
       "status": "PASS",
-      "detail": "{\"count\":10,\"maxGap\":0,\"minH\":27.5,\"maxH\":27.5,\"margin\":\"0px\"}"
+      "detail": "{\"count\":9,\"maxGap\":0,\"minH\":27.5,\"maxH\":27.5,\"margin\":\"0px\"}"
     },
     {
       "name": "动态：文件树行高不塌（≥22px 且各行等高）",
@@ -81,5 +81,5 @@
       "detail": "{\"left\":50,\"right\":50,\"diff\":0}"
     }
   ],
-  "generated_at": "2026-11-24T14:15:30.443Z"
+  "generated_at": "2026-11-24T15:13:37.018Z"
 }

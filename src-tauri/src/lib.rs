@@ -1,4 +1,7 @@
 mod stability;
+/* CR-61：S-06 恢复时延 spike，仅 debug 构建编译，release 零字节。 */
+#[cfg(debug_assertions)]
+mod spike;
 
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -44,7 +47,17 @@ pub fn run() {
             pick_import_path,
             sync_custom_exports,
             run_custom_export,
-            recovery_report
+            recovery_report,
+            #[cfg(debug_assertions)]
+            spike::spike_boot,
+            #[cfg(debug_assertions)]
+            spike::spike_log,
+            #[cfg(debug_assertions)]
+            spike::spike_heartbeat,
+            #[cfg(debug_assertions)]
+            spike::spike_pause_heartbeat,
+            #[cfg(debug_assertions)]
+            spike::spike_force_reload
         ])
         .menu(build_menu)
         .setup(|app| {
@@ -63,6 +76,9 @@ pub fn run() {
             app.manage(RecoveryState(Mutex::new(report)));
             /* 注入演练入口：不设环境变量时立即返回，正常运行零影响。 */
             stability::run_drill(&app_data);
+            /* CR-61：S-06 时延 spike（仅 debug；不设 XINFEIMD_SPIKE_WATCHDOG 时零执行）。 */
+            #[cfg(debug_assertions)]
+            spike::start_watchdog(app.handle().clone());
             /* CR-53 / T-011：无 Pandoc 时禁用导入菜单项（PRD 4.6：未安装时禁用并给安装指引）。 */
             let available = pandoc_available(None);
             if !available {

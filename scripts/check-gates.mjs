@@ -295,10 +295,26 @@ const numbering = {};
     const kSet = numbersIn(ui, /^\| UI-K(\d{2}) \|/m);
     const apSet = numbersIn(ui, /^\| AP-(\d{2}) \|/m);
 
-    const uiRows = [...ui.matchAll(/^\| (UI-([LHTSCWF])(\d{2})) \|.*☐/gm)];
+    // CR-56 / D-56：状态列同时承载「条目存在」与「验收关闭」两种语义。
+    // 原实现以「含 ☐ 的行」计数校验 61 条清单，与 G-08 的「含 ☑ 的行」计数方向相反，
+    // 逐条打勾必然使本门禁变红（实测 61 → 47，两条门禁互斥）。
+    // 修正：条目计数不区分标记，改为锚定行尾状态单元格（`| ☐ |` / `| ☑ |`）——
+    // 既排除第 5.2 节校准表里同样以 `| UI-xxx |` 开头的非条目行，又比原实现更严：
+    // 一行内出现两个状态标记即判非法，防止「☐ ☑ 并存」糊弄判定。
+    const uiRows = [...ui.matchAll(/^\| (UI-([LHTSCWF])(\d{2})) \|.*\| (☐|☑) \|\s*$/gm)];
     const uiGroups = { L: 0, H: 0, T: 0, S: 0, C: 0, W: 0, F: 0 };
-    for (const row of uiRows) uiGroups[row[2]] += 1;
+    const seenUi = new Set();
+    const dupUi = [];
+    const multiMark = [];
+    for (const row of uiRows) {
+      if (seenUi.has(row[1])) dupUi.push(row[1]);
+      seenUi.add(row[1]);
+      uiGroups[row[2]] += 1;
+      if ((row[0].match(/[☐☑]/g) || []).length !== 1) multiMark.push(row[1]);
+    }
     const uiTotal = uiRows.length;
+    if (dupUi.length) problems.push('UI 条目重复: ' + [...new Set(dupUi)].slice(0, 4).join(','));
+    if (multiMark.length) problems.push('UI 状态标记非唯一: ' + multiMark.slice(0, 4).join(','));
 
     const checks = [
       ['F 卡', fSet, 31], ['M 机制', mSet, 10], ['C 约束', cSet, 22],

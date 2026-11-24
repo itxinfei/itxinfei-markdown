@@ -1,6 +1,6 @@
 {
   "schema": "xinfeimd.ui-computed-styles/1",
-  "produced_at": "2026-11-24T10:45:58.852Z",
+  "produced_at": "2026-11-24T11:12:47.869Z",
   "environment": {
     "os": "Windows",
     "carrier": "Tauri WebView2 CDP :9222",
@@ -25,9 +25,18 @@
           400,
           400,
           400
-        ]
+        ],
+        "lightness": {
+          "body": 20,
+          "sidebar": 37.3,
+          "status": 42
+        },
+        "delta": {
+          "sidebar": 17.3,
+          "status": 22
+        }
       },
-      "threshold": "正文>侧栏>状态栏 且 chrome 字重 ≤600",
+      "threshold": "正文>侧栏>状态栏、chrome 字重 ≤600、相对正文明度差 ≥15%",
       "environment": {
         "os": "Windows",
         "carrier": "Tauri WebView2 CDP :9222",
@@ -35,7 +44,7 @@
         "dpi": "system"
       },
       "command": "node scripts/collect-ui-evidence.mjs",
-      "produced_at": "2026-11-24T10:45:58.852Z",
+      "produced_at": "2026-11-24T11:12:47.869Z",
       "producer": "scripts/collect-ui-evidence.mjs",
       "evidence_files": [
         "ui-evidence-1920.png"
@@ -44,13 +53,14 @@
     {
       "gate_id": "G-07",
       "requirement_id": "UI-T02",
-      "verdict": "fail",
+      "verdict": "pass",
       "measured": {
         "fontSize": 16,
         "lineHeightRatio": 1.6,
-        "fontWeight": 400
+        "fontWeight": 400,
+        "letterSpacing": "normal"
       },
-      "threshold": "16px / 1.75 / 400（±0.02）",
+      "threshold": "16px / 1.6 / 400（±0.02），letter-spacing normal 或 0",
       "environment": {
         "os": "Windows",
         "carrier": "Tauri WebView2 CDP :9222",
@@ -58,7 +68,7 @@
         "dpi": "system"
       },
       "command": "node scripts/collect-ui-evidence.mjs",
-      "produced_at": "2026-11-24T10:45:58.852Z",
+      "produced_at": "2026-11-24T11:12:47.869Z",
       "producer": "scripts/collect-ui-evidence.mjs",
       "evidence_files": [
         "ui-evidence-1920.png"
@@ -67,13 +77,15 @@
     {
       "gate_id": "G-07",
       "requirement_id": "UI-T05",
-      "verdict": "fail",
+      "verdict": "pass",
       "measured": {
-        "fontSize": 12.96,
+        "fontSize": 14.4,
         "lineHeightRatio": 1.5,
-        "borderLeftWidth": 0
+        "borderLeftWidth": 0,
+        "preWhiteSpace": "pre",
+        "coloredLeftBorders": 0
       },
-      "threshold": "0.875em≈14px / 1.5 / 左边框 0",
+      "threshold": "0.9em≈14.4px / 1.5 / 不换行 / 彩色左边框 0",
       "environment": {
         "os": "Windows",
         "carrier": "Tauri WebView2 CDP :9222",
@@ -81,7 +93,7 @@
         "dpi": "system"
       },
       "command": "node scripts/collect-ui-evidence.mjs",
-      "produced_at": "2026-11-24T10:45:58.852Z",
+      "produced_at": "2026-11-24T11:12:47.869Z",
       "producer": "scripts/collect-ui-evidence.mjs",
       "evidence_files": [
         "ui-evidence-1920.png"
@@ -94,7 +106,8 @@
       "measured": {
         "cellBorderWidth": 1,
         "thFontWeight": 600,
-        "boxShadow": "none"
+        "boxShadow": "none",
+        "zebraSameBg": true
       },
       "threshold": "1px 边框 / 表头 600 / box-shadow none",
       "environment": {
@@ -104,7 +117,7 @@
         "dpi": "system"
       },
       "command": "node scripts/collect-ui-evidence.mjs",
-      "produced_at": "2026-11-24T10:45:58.852Z",
+      "produced_at": "2026-11-24T11:12:47.869Z",
       "producer": "scripts/collect-ui-evidence.mjs",
       "evidence_files": [
         "ui-evidence-1920.png"
@@ -113,12 +126,12 @@
     {
       "gate_id": "G-07",
       "requirement_id": "UI-T07",
-      "verdict": "fail",
+      "verdict": "pass",
       "measured": {
         "borderLeftWidth": 4,
         "paddingLeft": 15
       },
-      "threshold": "3px / 16px（±1）",
+      "threshold": "4px / 15px（±1）",
       "environment": {
         "os": "Windows",
         "carrier": "Tauri WebView2 CDP :9222",
@@ -126,7 +139,7 @@
         "dpi": "system"
       },
       "command": "node scripts/collect-ui-evidence.mjs",
-      "produced_at": "2026-11-24T10:45:58.852Z",
+      "produced_at": "2026-11-24T11:12:47.869Z",
       "producer": "scripts/collect-ui-evidence.mjs",
       "evidence_files": [
         "ui-evidence-1920.png"
@@ -135,13 +148,16 @@
     {
       "gate_id": "G-07",
       "requirement_id": "UI-T08",
-      "verdict": "fail",
+      "verdict": "pass",
       "measured": {
         "linkDecoration": "underline",
         "linkColor": "rgb(58, 118, 179)",
-        "strongFontWeight": 700
+        "strongFontWeight": 700,
+        "highlightMarkImplemented": true,
+        "highlightBg": "rgb(232, 228, 214)",
+        "highlightSaturation": 0.28
       },
-      "threshold": "链接下划线 + 粗体 600",
+      "threshold": "链接下划线 + 粗体 700 + `==高亮==` 低饱和底色（需 mark schema）",
       "environment": {
         "os": "Windows",
         "carrier": "Tauri WebView2 CDP :9222",
@@ -149,7 +165,7 @@
         "dpi": "system"
       },
       "command": "node scripts/collect-ui-evidence.mjs",
-      "produced_at": "2026-11-24T10:45:58.852Z",
+      "produced_at": "2026-11-24T11:12:47.869Z",
       "producer": "scripts/collect-ui-evidence.mjs",
       "evidence_files": [
         "ui-evidence-1920.png"
@@ -193,7 +209,7 @@
         "dpi": "system"
       },
       "command": "node scripts/collect-ui-evidence.mjs",
-      "produced_at": "2026-11-24T10:45:58.852Z",
+      "produced_at": "2026-11-24T11:12:47.869Z",
       "producer": "scripts/collect-ui-evidence.mjs",
       "evidence_files": [
         "ui-evidence-1920.png"

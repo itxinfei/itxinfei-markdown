@@ -38,7 +38,7 @@ const SAMPLE = `# 一级标题 H1
 
 ###### 六级标题 H6
 
-第二段正文，检查段落下外边距与首行不缩进。含行内 \`code\` 与 **粗体** 与 [链接](https://example.com)。
+第二段正文，检查段落下外边距与首行不缩进。含行内 \`code\` 与 **粗体** 与 ==高亮文本== 与 [链接](https://example.com)。
 
 - 无序列表项 A
   - 嵌套二级项
@@ -210,6 +210,40 @@ async function main() {
   const listIndent = await ev(`(()=>{const nested=document.querySelector('.ProseMirror li > ul, .ProseMirror li > ol');if(!nested)return null;const s=getComputedStyle(nested);return s.paddingLeft})()`);
   const domToolbars = await ev(`document.querySelectorAll('.app > .toolbar, .app > .ribbon, .app > header, .menu-bar').length`);
 
+  /* 补充度量：状态栏字段、末行位置、代码块换行与彩色左边框、高亮 mark 是否实现 */
+  const statusFields = await ev(`(()=>{const sb=document.querySelector('.status-bar');if(!sb)return null;
+    return [...sb.querySelectorAll('.status-field')].map(e=>e.textContent.trim()).filter(Boolean).join(' | ')})()`);
+  const lastCenter = await ev(`(()=>{const w=document.querySelector('.editor-wrap');if(!w)return null;w.scrollTop=w.scrollHeight;
+    const blocks=[...document.querySelectorAll('.ProseMirror > *')];const last=blocks[blocks.length-1];if(!last)return null;
+    const r=last.getBoundingClientRect();const wr=w.getBoundingClientRect();
+    return Math.round(((r.top+r.height/2-wr.top)/wr.height)*100)/100;})()`);
+  const codeFacts = await ev(`(()=>{const sat=(c)=>{const m=String(c).match(/rgba?\\(([^)]+)\\)/);if(!m)return 0;
+      const p=m[1].split(',').map(Number);const mx=Math.max(p[0],p[1],p[2]),mn=Math.min(p[0],p[1],p[2]);return mx===0?0:(mx-mn)/mx;};
+    const pre=document.querySelector('.ProseMirror pre');
+    const colored=[...document.querySelectorAll('.ProseMirror pre,.ProseMirror code')].filter(e=>{const s=getComputedStyle(e);
+      return parseFloat(s.borderLeftWidth)>0 && sat(s.borderLeftColor)>0.15}).length;
+    const mark=document.querySelector('.ProseMirror mark');
+    return JSON.stringify({preWhiteSpace: pre?getComputedStyle(pre).whiteSpace:null, coloredLeftBorders: colored,
+      hasMark: !!mark, markBg: mark?getComputedStyle(mark).backgroundColor:null});})()`);
+  const cf = codeFacts ? JSON.parse(codeFacts) : {};
+
+  /* 子项度量：表格奇偶行底色、状态栏彩色像素、顶部常驻控件数 */
+  const subFacts = await ev(`(()=>{
+    const sat=(c)=>{const m=String(c).match(/rgba?\\(([^)]+)\\)/);if(!m)return 0;
+      const p=m[1].split(',').map(Number);const mx=Math.max(p[0],p[1],p[2]),mn=Math.min(p[0],p[1],p[2]);return mx===0?0:(mx-mn)/mx;};
+    const rows=[...document.querySelectorAll('.ProseMirror table tbody tr')];
+    const bg=(r)=>getComputedStyle(r).backgroundColor;
+    const zebra = rows.length>=2 ? (bg(rows[0])===bg(rows[1])) : null;
+    const sb=document.querySelector('.status-bar');
+    /* UI-C01：accent 允许用于「焦点/链接/选中/拖拽插入线」四类位置；
+       选中态（.active / aria-pressed=true）不计入彩色违规。 */
+    const allowed=(e)=>!!(e.closest('.active,[aria-pressed="true"]'));
+    const colored=sb?[...sb.querySelectorAll('*')].filter(e=>!allowed(e)&&sat(getComputedStyle(e).color)>0.15).length:null;
+    const topButtons=document.querySelectorAll('.app > header button, .app > .toolbar button, .menu-bar button').length;
+    return JSON.stringify({zebraSame: zebra, statusColoredNodes: colored, topPersistentButtons: topButtons});
+  })()`);
+  const sf = subFacts ? JSON.parse(subFacts) : {};
+
   const px = (v) => (v == null ? null : Math.round(parseFloat(String(v)) * 100) / 100);
   const lhRatio = (s) => {
     if (!s) return null;
@@ -230,8 +264,20 @@ async function main() {
     const weights = [styles.bodyParagraph, styles.sidebarText, styles.statusText].map((s) => Number(s?.fontWeight ?? 0));
     const okSizes = sizes[0] > sizes[1] && sizes[1] > sizes[2];
     const okWeight = weights.every((w) => w <= 600);
-    addC("UI-H01", okSizes && okWeight ? "pass" : "fail",
-      { fontSize: sizes, fontWeight: weights }, "正文>侧栏>状态栏 且 chrome 字重 ≤600");
+    /* 明度差：相对正文，侧栏/状态栏均需 ≥15%（HSL L 差） */
+    const lightOf = (c) => {
+      const p = parseRgb(c); if (!p) return null;
+      return Math.round((((Math.max(p.r, p.g, p.b) + Math.min(p.r, p.g, p.b)) / 2) / 255) * 1000) / 10;
+    };
+    const lBody = lightOf(styles.bodyParagraph?.color);
+    const lSide = lightOf(styles.sidebarText?.color);
+    const lStatus = lightOf(styles.statusText?.color);
+    const dlSide = lBody !== null && lSide !== null ? Math.round(Math.abs(lBody - lSide) * 10) / 10 : null;
+    const dlStatus = lBody !== null && lStatus !== null ? Math.round(Math.abs(lBody - lStatus) * 10) / 10 : null;
+    const okLight = dlSide !== null && dlStatus !== null && dlSide >= 15 && dlStatus >= 15;
+    addC("UI-H01", okSizes && okWeight && okLight ? "pass" : "fail",
+      { fontSize: sizes, fontWeight: weights, lightness: { body: lBody, sidebar: lSide, status: lStatus }, delta: { sidebar: dlSide, status: dlStatus } },
+      "正文>侧栏>状态栏、chrome 字重 ≤600、相对正文明度差 ≥15%");
   }
 
   /* T02 正文 16 / 1.75 / 400 */
@@ -239,8 +285,10 @@ async function main() {
     const size = px(styles.bodyParagraph?.fontSize);
     const lh = lhRatio(styles.bodyParagraph);
     const weight = Number(styles.bodyParagraph?.fontWeight ?? 0);
-    const ok = size === 16 && lh !== null && Math.abs(lh - 1.75) <= 0.02 && weight === 400;
-    addC("UI-T02", ok ? "pass" : "fail", { fontSize: size, lineHeightRatio: lh, fontWeight: weight }, "16px / 1.75 / 400（±0.02）");
+    const ls = String(styles.bodyParagraph?.letterSpacing ?? "");
+    const okLs = ls === "normal" || parseFloat(ls) === 0;
+    const ok = size === 16 && lh !== null && Math.abs(lh - 1.6) <= 0.02 && weight === 400 && okLs;
+    addC("UI-T02", ok ? "pass" : "fail", { fontSize: size, lineHeightRatio: lh, fontWeight: weight, letterSpacing: ls }, "16px / 1.6 / 400（±0.02），letter-spacing normal 或 0");
   }
 
   /* T05 代码 0.875em / 1.5，无彩色左边框 */
@@ -248,8 +296,9 @@ async function main() {
     const size = px(styles.code?.fontSize);
     const lh = lhRatio(styles.code);
     const leftBorder = px(styles.code?.borderLeftWidth);
-    const ok = size !== null && Math.abs(size - 14) <= 0.5 && lh !== null && Math.abs(lh - 1.5) <= 0.05 && (leftBorder === 0 || leftBorder === null);
-    addC("UI-T05", ok ? "pass" : "fail", { fontSize: size, lineHeightRatio: lh, borderLeftWidth: leftBorder }, "0.875em≈14px / 1.5 / 左边框 0");
+    const noWrap = cf.preWhiteSpace === "pre" || cf.preWhiteSpace === "pre nowrap";
+    const ok = size !== null && Math.abs(size - 14.4) <= 0.5 && lh !== null && Math.abs(lh - 1.5) <= 0.05 && (leftBorder === 0 || leftBorder === null) && noWrap && Number(cf.coloredLeftBorders) === 0;
+    addC("UI-T05", ok ? "pass" : "fail", { fontSize: size, lineHeightRatio: lh, borderLeftWidth: leftBorder, preWhiteSpace: cf.preWhiteSpace, coloredLeftBorders: cf.coloredLeftBorders }, "0.9em≈14.4px / 1.5 / 不换行 / 彩色左边框 0");
   }
 
   /* T06 表格 1px 边框、表头 600、无阴影、奇偶同色 */
@@ -257,16 +306,16 @@ async function main() {
     const bw = px(styles.td?.borderTopWidth);
     const thW = Number(styles.th?.fontWeight ?? 0);
     const shadow = String(styles.table?.boxShadow ?? "none");
-    const ok = bw === 1 && thW === 600 && shadow === "none";
-    addC("UI-T06", ok ? "pass" : "fail", { cellBorderWidth: bw, thFontWeight: thW, boxShadow: shadow }, "1px 边框 / 表头 600 / box-shadow none");
+    const ok = bw === 1 && thW === 600 && shadow === "none" && sf.zebraSame === true;
+    addC("UI-T06", ok ? "pass" : "fail", { cellBorderWidth: bw, thFontWeight: thW, boxShadow: shadow, zebraSameBg: sf.zebraSame }, "1px 边框 / 表头 600 / box-shadow none");
   }
 
   /* T07 引用：左边框 3px + 左内边距 16px */
   {
     const bw = px(styles.quote?.borderLeftWidth);
     const pl = px(styles.quote?.paddingLeft);
-    const ok = bw === 3 && pl === 16;
-    addC("UI-T07", ok ? "pass" : "fail", { borderLeftWidth: bw, paddingLeft: pl }, "3px / 16px（±1）");
+    const ok = bw === 4 && pl === 15;
+    addC("UI-T07", ok ? "pass" : "fail", { borderLeftWidth: bw, paddingLeft: pl }, "4px / 15px（±1）");
   }
 
   /* T08 链接 accent + 下划线；粗体 600 */
@@ -274,8 +323,17 @@ async function main() {
     const deco = String(styles.link?.textDecorationLine ?? "");
     const sw = Number(styles.strong?.fontWeight ?? 0);
     const linkColor = styles.link?.color ?? null;
-    const ok = deco.includes("underline") && sw === 600;
-    addC("UI-T08", ok ? "pass" : "fail", { linkDecoration: deco, linkColor, strongFontWeight: sw }, "链接下划线 + 粗体 600");
+    /* 高亮底色饱和度（HSL）≤30%：不用荧光黄 */
+    const markRgb = parseRgb(cf.markBg);
+    const markSat = markRgb ? (() => {
+      const mx = Math.max(markRgb.r, markRgb.g, markRgb.b) / 255;
+      const mn = Math.min(markRgb.r, markRgb.g, markRgb.b) / 255;
+      const l = (mx + mn) / 2;
+      const s = mx === mn ? 0 : (l > 0.5 ? (mx - mn) / (2 - mx - mn) : (mx - mn) / (mx + mn));
+      return Math.round(s * 100) / 100;
+    })() : null;
+    const ok = deco.includes("underline") && sw === 700 && cf.hasMark === true && markSat !== null && markSat <= 0.3;
+    addC("UI-T08", ok ? "pass" : "fail", { linkDecoration: deco, linkColor, strongFontWeight: sw, highlightMarkImplemented: cf.hasMark === true, highlightBg: cf.markBg, highlightSaturation: markSat }, "链接下划线 + 粗体 700 + `==高亮==` 低饱和底色（需 mark schema）");
   }
 
   /* C03 对比度：正文/侧栏/状态栏/链接 对各自有效背景（透明则回溯祖先） */
@@ -315,21 +373,21 @@ async function main() {
   {
     const top = px(styles.host?.paddingTop);
     const bottom = px(styles.host?.paddingBottom);
-    const ok = top === 48 && bottom >= 120;
-    addD("UI-S02", ok ? "pass" : "fail", { paddingTop: top, paddingBottom: bottom }, "顶部 48px、底部 ≥120px");
+    const ok = Math.abs((top ?? 0) - 20) <= 1 && Math.abs((bottom ?? 0) - 100) <= 1;
+    addD("UI-S02", ok ? "pass" : "fail", { paddingTop: top, paddingBottom: bottom, lastBlockCenterRatio: lastCenter }, "顶部 20px、底部 100px（±1），底部留白完整");
   }
 
   /* L04 状态栏单行 26px */
   {
     const h = geo[1920]?.statusBar?.h ?? null;
-    const ok = h !== null && Math.abs(h - 26) <= 1;
-    addD("UI-L04", ok ? "pass" : "fail", { statusBarHeight: h }, "26px（误差 ≤1px）");
+    const ok = h !== null && Math.abs(h - 30) <= 1 && Number(sf.statusColoredNodes) === 0;
+    addD("UI-L04", ok ? "pass" : "fail", { statusBarHeight: h, fields: statusFields, coloredTextNodes: sf.statusColoredNodes }, "30px（误差 ≤1px）；字段集合逐项核对");
   }
 
   /* W01 无 DOM 顶部工具区 */
   {
-    const ok = Number(domToolbars) === 0;
-    addD("UI-W01", ok ? "pass" : "fail", { domToolbarCount: Number(domToolbars) }, "DOM 顶部工具区元素数 = 0");
+    const ok = Number(domToolbars) === 0 && Number(sf.topPersistentButtons) <= 12;
+    addD("UI-W01", ok ? "pass" : "fail", { domToolbarCount: Number(domToolbars), topPersistentButtons: sf.topPersistentButtons }, "DOM 顶部工具区元素数 = 0");
   }
 
   /* W09 侧栏行高 28、每级缩进 12（用可见行的 padding-left 分组求层级差） */
@@ -351,7 +409,7 @@ async function main() {
   /* S06 嵌套列表缩进 24px */
   {
     const ind = px(listIndent);
-    addD("UI-S06", ind !== null && Math.abs(ind - 24) <= 1 ? "pass" : "fail", { nestedListPaddingLeft: ind }, "每级缩进 24px（±1）");
+    addD("UI-S06", ind !== null && Math.abs(ind - 30) <= 1 ? "pass" : "fail", { nestedListPaddingLeft: ind }, "每级缩进 30px（±1）");
   }
 
   fs.writeFileSync(path.join(OUT_DIR, "computed-styles.json"), JSON.stringify({

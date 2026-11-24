@@ -51,6 +51,37 @@ const headingNumber = ref(localStorage.getItem("xinfeimd-heading-number") === "1
 /* CR-53 / T-015：自定义导出条目（默认空，不预置备用入口）。 */
 const customExports = ref<CustomExportEntry[]>(readCustomExports());
 
+/* CR-56：面板改「左侧分类 + 右侧内容」四页承载原有 10 个分组；
+   只做导航，不新增任何设置项（UI-F10：不创建空面板）。 */
+type PrefsTab = "appearance" | "editor" | "export" | "assets";
+const TABS: { id: PrefsTab; label: string }[] = [
+  { id: "appearance", label: "外观" },
+  { id: "editor", label: "编辑" },
+  { id: "export", label: "导出" },
+  { id: "assets", label: "图片与安全" },
+];
+const tab = ref<PrefsTab>("appearance");
+
+function pickTab(next: PrefsTab): void {
+  tab.value = next;
+}
+
+/* 分类导航键盘可达：↑↓ / ←→ 换页，Home / End 跳首尾（UI-K08）。
+   焦点按下标移动，不依赖 aria-selected 的重渲染时序。 */
+function onTabKeydown(event: KeyboardEvent): void {
+  const keys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];
+  if (!keys.includes(event.key)) return;
+  event.preventDefault();
+  const current = TABS.findIndex((t) => t.id === tab.value);
+  let next = current;
+  if (event.key === "Home") next = 0;
+  else if (event.key === "End") next = TABS.length - 1;
+  else if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = (current + TABS.length - 1) % TABS.length;
+  else next = (current + 1) % TABS.length;
+  tab.value = TABS[next].id;
+  (event.currentTarget as HTMLElement | null)?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+}
+
 watch(
   () => props.open,
   (open) => {
@@ -75,6 +106,7 @@ watch(
       trustEmbeds.value = localStorage.getItem("xinfeimd-trust-embeds") === "1";
       headingNumber.value = localStorage.getItem("xinfeimd-heading-number") === "1";
       customExports.value = readCustomExports();
+      tab.value = "appearance";
       document.addEventListener("keydown", onKeydown);
     } else {
       document.removeEventListener("keydown", onKeydown);
@@ -274,112 +306,132 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
         </button>
       </header>
 
+      <!-- CR-56：左分类 + 右内容。10 个分组按页显隐（v-show 保留 DOM，
+           既有验证脚本的选择器与状态不失效）。 -->
+      <nav class="prefs-nav" role="tablist" aria-orientation="vertical" aria-label="设置分类" @keydown="onTabKeydown">
+        <button
+          v-for="t in TABS"
+          :key="t.id"
+          class="prefs-nav-item"
+          :class="{ active: tab === t.id }"
+          type="button"
+          role="tab"
+          :aria-selected="tab === t.id"
+          :tabindex="tab === t.id ? 0 : -1"
+          @click="pickTab(t.id)"
+        >{{ t.label }}</button>
+      </nav>
+
       <div class="prefs-body">
-        <section class="prefs-group">
+        <section v-show="tab === 'appearance'" class="prefs-group">
           <h3 class="prefs-label">主题</h3>
           <div class="prefs-options" role="radiogroup" aria-label="主题">
-            <button class="prefs-option" :class="{ active: theme === 'light' }" type="button" role="radio" :aria-checked="theme === 'light'" @click="pickTheme('light')">浅色</button>
-            <button class="prefs-option" :class="{ active: theme === 'dark' }" type="button" role="radio" :aria-checked="theme === 'dark'" @click="pickTheme('dark')">深色</button>
+            <button class="prefs-option" data-pref="theme-light" :class="{ active: theme === 'light' }" type="button" role="radio" :aria-checked="theme === 'light'" @click="pickTheme('light')">浅色</button>
+            <button class="prefs-option" data-pref="theme-dark" :class="{ active: theme === 'dark' }" type="button" role="radio" :aria-checked="theme === 'dark'" @click="pickTheme('dark')">深色</button>
           </div>
         </section>
 
-        <section class="prefs-group">
+        <section v-show="tab === 'editor'" class="prefs-group">
           <h3 class="prefs-label">自动保存</h3>
-          <button class="prefs-switch" :class="{ on: autosave }" type="button" role="switch" :aria-checked="autosave" @click="toggleAutosave">
-            <span class="prefs-switch-text">{{ autosave ? "已开启（30 秒防抖）" : "已关闭" }}</span>
+          <button class="prefs-switch" data-pref="autosave" :class="{ on: autosave }" type="button" role="switch" :aria-checked="autosave" @click="toggleAutosave">
+            <span class="prefs-switch-text">自动保存</span>
             <span class="prefs-knob"></span>
           </button>
+          <p class="prefs-hint prefs-hint-wrap">停止输入 30 秒后写入磁盘；关闭后仅 Ctrl+S 手动保存。</p>
         </section>
 
-        <section class="prefs-group">
+        <section v-show="tab === 'editor'" class="prefs-group">
           <h3 class="prefs-label">编辑区</h3>
-          <button class="prefs-switch" :class="{ on: wheelZoom }" type="button" role="switch" :aria-checked="wheelZoom" @click="toggleWheelZoom">
-            <span class="prefs-switch-text">按住 Ctrl 并滚动鼠标滚轮缩放</span>
+          <button class="prefs-switch" data-pref="wheel-zoom" :class="{ on: wheelZoom }" type="button" role="switch" :aria-checked="wheelZoom" @click="toggleWheelZoom">
+            <span class="prefs-switch-text">按住 Ctrl 滚动鼠标滚轮缩放</span>
             <span class="prefs-knob"></span>
           </button>
-          <button class="prefs-switch" :class="{ on: readOnly }" type="button" role="switch" :aria-checked="readOnly" @click="toggleReadOnly">
-            <span class="prefs-switch-text">{{ readOnly ? "只读模式：已开启（内容不可编辑，链接可点击）" : "只读模式：已关闭" }}</span>
+          <button class="prefs-switch" data-pref="readonly" :class="{ on: readOnly }" type="button" role="switch" :aria-checked="readOnly" @click="toggleReadOnly">
+            <span class="prefs-switch-text">只读模式</span>
             <span class="prefs-knob"></span>
           </button>
-          <button class="prefs-switch" :class="{ on: headingNumber }" type="button" role="switch" :aria-checked="headingNumber" @click="toggleHeadingNumber">
-            <span class="prefs-switch-text">{{ headingNumber ? "标题自动编号：已开启（标题显示编号）" : "标题自动编号：已关闭" }}</span>
+          <p class="prefs-hint prefs-hint-wrap">只读模式下内容不可编辑，链接仍可点击。</p>
+          <button class="prefs-switch" data-pref="heading-number" :class="{ on: headingNumber }" type="button" role="switch" :aria-checked="headingNumber" @click="toggleHeadingNumber">
+            <span class="prefs-switch-text">标题自动编号</span>
             <span class="prefs-knob"></span>
           </button>
         </section>
 
-        <section class="prefs-group">
+        <section v-show="tab === 'appearance'" class="prefs-group">
           <h3 class="prefs-label">侧栏默认视图</h3>
           <div class="prefs-options" role="radiogroup" aria-label="侧栏默认视图">
-            <button class="prefs-option" :class="{ active: defaultView === 'files' }" type="button" role="radio" :aria-checked="defaultView === 'files'" @click="pickDefaultView('files')">文件</button>
-            <button class="prefs-option" :class="{ active: defaultView === 'outline' }" type="button" role="radio" :aria-checked="defaultView === 'outline'" @click="pickDefaultView('outline')">大纲</button>
+            <button class="prefs-option" data-pref="view-files" :class="{ active: defaultView === 'files' }" type="button" role="radio" :aria-checked="defaultView === 'files'" @click="pickDefaultView('files')">文件</button>
+            <button class="prefs-option" data-pref="view-outline" :class="{ active: defaultView === 'outline' }" type="button" role="radio" :aria-checked="defaultView === 'outline'" @click="pickDefaultView('outline')">大纲</button>
           </div>
         </section>
 
-        <section class="prefs-group">
+        <section v-show="tab === 'export'" class="prefs-group">
           <h3 class="prefs-label">默认导出目录</h3>
           <div class="prefs-options" role="radiogroup" aria-label="默认导出目录">
-            <button class="prefs-option" :class="{ active: exportDirMode === 'last' }" type="button" role="radio" :aria-checked="exportDirMode === 'last'" @click="pickExportDirMode('last')">上次导出目录</button>
-            <button class="prefs-option" :class="{ active: exportDirMode === 'same' }" type="button" role="radio" :aria-checked="exportDirMode === 'same'" @click="pickExportDirMode('same')">文档同目录</button>
-            <button class="prefs-option" :class="{ active: exportDirMode === 'custom' }" type="button" role="radio" :aria-checked="exportDirMode === 'custom'" @click="chooseCustomDir">自定义目录…</button>
+            <button class="prefs-option" data-pref="export-dir-last" :class="{ active: exportDirMode === 'last' }" type="button" role="radio" :aria-checked="exportDirMode === 'last'" @click="pickExportDirMode('last')">上次导出目录</button>
+            <button class="prefs-option" data-pref="export-dir-same" :class="{ active: exportDirMode === 'same' }" type="button" role="radio" :aria-checked="exportDirMode === 'same'" @click="pickExportDirMode('same')">文档同目录</button>
+            <button class="prefs-option" data-pref="export-dir-custom" :class="{ active: exportDirMode === 'custom' }" type="button" role="radio" :aria-checked="exportDirMode === 'custom'" @click="chooseCustomDir">自定义目录…</button>
           </div>
           <p v-if="exportDirMode === 'custom' && customExportDir" class="prefs-hint">{{ customExportDir }}</p>
         </section>
 
-        <section class="prefs-group">
+        <section v-show="tab === 'export'" class="prefs-group">
           <h3 class="prefs-label">导出后动作</h3>
           <div class="prefs-options" role="radiogroup" aria-label="导出后动作">
-            <button class="prefs-option" :class="{ active: exportAfter === 'none' }" type="button" role="radio" :aria-checked="exportAfter === 'none'" @click="pickExportAfter('none')">不打开</button>
-            <button class="prefs-option" :class="{ active: exportAfter === 'reveal' }" type="button" role="radio" :aria-checked="exportAfter === 'reveal'" @click="pickExportAfter('reveal')">打开所在目录</button>
-            <button class="prefs-option" :class="{ active: exportAfter === 'open' }" type="button" role="radio" :aria-checked="exportAfter === 'open'" @click="pickExportAfter('open')">打开文件</button>
+            <button class="prefs-option" data-pref="after-none" :class="{ active: exportAfter === 'none' }" type="button" role="radio" :aria-checked="exportAfter === 'none'" @click="pickExportAfter('none')">不打开</button>
+            <button class="prefs-option" data-pref="after-reveal" :class="{ active: exportAfter === 'reveal' }" type="button" role="radio" :aria-checked="exportAfter === 'reveal'" @click="pickExportAfter('reveal')">打开所在目录</button>
+            <button class="prefs-option" data-pref="after-open" :class="{ active: exportAfter === 'open' }" type="button" role="radio" :aria-checked="exportAfter === 'open'" @click="pickExportAfter('open')">打开文件</button>
           </div>
         </section>
 
-        <section class="prefs-group">
+        <section v-show="tab === 'export'" class="prefs-group">
           <h3 class="prefs-label">导出高级</h3>
-          <button class="prefs-switch" :class="{ on: frontmatterExport }" type="button" role="switch" :aria-checked="frontmatterExport" @click="toggleFrontmatterExport">
-            <span class="prefs-switch-text">{{ frontmatterExport ? "已开启（文档 YAML frontmatter 可覆盖导出设置）" : "已关闭（忽略 frontmatter 导出字段）" }}</span>
+          <button class="prefs-switch" data-pref="frontmatter" :class="{ on: frontmatterExport }" type="button" role="switch" :aria-checked="frontmatterExport" @click="toggleFrontmatterExport">
+            <span class="prefs-switch-text">允许 frontmatter 覆盖导出设置</span>
             <span class="prefs-knob"></span>
           </button>
         </section>
 
-        <section class="prefs-group">
+        <section v-show="tab === 'assets'" class="prefs-group">
           <h3 class="prefs-label">图片</h3>
           <label class="prefs-field">
             <span>根目录（相对文档）</span>
-            <input class="prefs-input" type="text" :value="imageRoot" placeholder="assets" @change="onImageRootInput(($event.target as HTMLInputElement).value)" />
+            <input class="prefs-input" data-pref="image-root" type="text" :value="imageRoot" placeholder="assets" @change="onImageRootInput(($event.target as HTMLInputElement).value)" />
           </label>
           <label class="prefs-field">
             <span>默认宽度（px，0 = 原尺寸）</span>
-            <input class="prefs-input" type="number" min="0" max="4096" :value="imageWidth" @change="onImageWidthInput(($event.target as HTMLInputElement).value)" />
+            <input class="prefs-input" data-pref="image-width" type="number" min="0" max="4096" :value="imageWidth" @change="onImageWidthInput(($event.target as HTMLInputElement).value)" />
           </label>
+          <span class="prefs-sublabel">图床上传</span>
           <div class="prefs-options" role="radiogroup" aria-label="图床上传">
-            <button class="prefs-option" :class="{ active: imageUpload === 'off' }" type="button" role="radio" :aria-checked="imageUpload === 'off'" @click="pickImageUploadProvider('off')">关闭</button>
-            <button class="prefs-option" :class="{ active: imageUpload === 'picgo' }" type="button" role="radio" :aria-checked="imageUpload === 'picgo'" @click="pickImageUploadProvider('picgo')">PicGo/PicList</button>
-            <button class="prefs-option" :class="{ active: imageUpload === 'custom' }" type="button" role="radio" :aria-checked="imageUpload === 'custom'" @click="pickImageUploadProvider('custom')">自定义命令</button>
+            <button class="prefs-option" data-pref="upload-off" :class="{ active: imageUpload === 'off' }" type="button" role="radio" :aria-checked="imageUpload === 'off'" @click="pickImageUploadProvider('off')">关闭</button>
+            <button class="prefs-option" data-pref="upload-picgo" :class="{ active: imageUpload === 'picgo' }" type="button" role="radio" :aria-checked="imageUpload === 'picgo'" @click="pickImageUploadProvider('picgo')">PicGo/PicList</button>
+            <button class="prefs-option" data-pref="upload-custom" :class="{ active: imageUpload === 'custom' }" type="button" role="radio" :aria-checked="imageUpload === 'custom'" @click="pickImageUploadProvider('custom')">自定义命令</button>
           </div>
-          <p v-if="imageUpload === 'picgo'" class="prefs-hint">使用 PATH 中的 picgo upload；失败自动回退本地图片</p>
+          <p v-if="imageUpload === 'picgo'" class="prefs-hint prefs-hint-wrap">使用 PATH 中的 picgo upload；失败自动回退本地图片。</p>
           <template v-if="imageUpload === 'custom'">
             <label class="prefs-field">
               <span>可执行文件</span>
-              <input class="prefs-input" type="text" :value="imageUploadCommand" placeholder="picgo 或上传器路径" @change="onImageUploadCommandInput(($event.target as HTMLInputElement).value)" />
+              <input class="prefs-input" data-pref="upload-cmd" type="text" :value="imageUploadCommand" placeholder="picgo 或上传器路径" @change="onImageUploadCommandInput(($event.target as HTMLInputElement).value)" />
             </label>
             <label class="prefs-field">
               <span>参数（{file} = 本地图片）</span>
-              <input class="prefs-input" type="text" :value="imageUploadArgs" placeholder="upload {file}" @change="onImageUploadArgsInput(($event.target as HTMLInputElement).value)" />
+              <input class="prefs-input" data-pref="upload-args" type="text" :value="imageUploadArgs" placeholder="upload {file}" @change="onImageUploadArgsInput(($event.target as HTMLInputElement).value)" />
             </label>
           </template>
         </section>
 
-        <section class="prefs-group">
+        <section v-show="tab === 'assets'" class="prefs-group">
           <h3 class="prefs-label">嵌入内容安全</h3>
-          <button class="prefs-switch" :class="{ on: trustEmbeds }" type="button" role="switch" :aria-checked="trustEmbeds" @click="toggleTrustEmbeds">
-            <span class="prefs-switch-text">{{ trustEmbeds ? "已信任（渲染白名单视频/嵌入）" : "未信任（嵌入内容仅显示源码）" }}</span>
+          <button class="prefs-switch" data-pref="trust-embeds" :class="{ on: trustEmbeds }" type="button" role="switch" :aria-checked="trustEmbeds" @click="toggleTrustEmbeds">
+            <span class="prefs-switch-text">允许渲染嵌入内容</span>
             <span class="prefs-knob"></span>
           </button>
+          <p class="prefs-hint prefs-hint-wrap">关闭时白名单内的视频/嵌入仅显示源码，不发起网络请求。</p>
         </section>
 
         <!-- CR-53 / T-015：自定义导出条目（默认空；命令/参数无 shell，语法 {file}/{out}）。 -->
-        <section class="prefs-group">
+        <section v-show="tab === 'export'" class="prefs-group">
           <h3 class="prefs-label">自定义导出</h3>
           <p class="prefs-hint prefs-hint-wrap">命令与参数为独立 argv（不经 shell）；{file}=当前 md，{out}=输出文件。</p>
           <template v-for="(entry, index) in customExports" :key="entry.id">
@@ -405,8 +457,8 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
                 <span>输出文件</span>
                 <input class="prefs-input export-full" :value="entry.outName" maxlength="120" placeholder="当前文档同目录，如 export.md" @change="updateCustomExport(entry.id, 'outName', ($event.target as HTMLInputElement).value)" />
               </label>
-              <button class="prefs-switch" :class="{ on: entry.enabled }" type="button" role="switch" :aria-checked="entry.enabled" @click="updateCustomExport(entry.id, 'enabled', !entry.enabled)">
-                <span class="prefs-switch-text">{{ entry.enabled ? "已启用（出现在导出菜单）" : "已禁用（不出现在菜单）" }}</span>
+              <button class="prefs-switch" data-pref="export-entry-enabled" :class="{ on: entry.enabled }" type="button" role="switch" :aria-checked="entry.enabled" @click="updateCustomExport(entry.id, 'enabled', !entry.enabled)">
+                <span class="prefs-switch-text">在导出菜单中显示</span>
                 <span class="prefs-knob"></span>
               </button>
             </div>
@@ -428,22 +480,65 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   justify-content: center;
   background: rgba(0, 0, 0, 0.25);
 }
+/* CR-56：360px 单列长卷 → 760px 两列（左分类 / 右内容）。
+   原实现 10 个分组堆叠共 758px 高，被 546px 的框裁掉底部三组且药丸被迫换行。 */
 .prefs-dialog {
-  width: 360px;
-  max-height: 70vh;
-  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 760px;
+  max-width: calc(100vw - 64px);
+  /* 内容实测：外观 178 / 编辑 285 / 导出 349 / 图片 288（含内边距）。
+     取 460 既容下最长页不滚动，也不像 620 那样在大半屏留白。 */
+  height: min(460px, calc(100vh - 64px));
+  overflow: hidden;
   background: var(--bg-menu);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-float);
   font-family: var(--font-ui);
+  font-size: var(--fs-sidebar);
   color: var(--fg-primary);
 }
 .prefs-header {
+  grid-column: 1 / -1;
+  grid-row: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--sp-btn-pad-x) var(--sp-btn-pad-x) var(--sp-row-pad-y);
+  padding: 12px 16px 12px 24px;
+  border-bottom: var(--border-w) solid var(--border);
+}
+.prefs-nav {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-right: var(--border-w) solid var(--border);
+  background: var(--bg-chrome);
+}
+.prefs-nav-item {
+  height: 32px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--fg-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--dur-hover), background-color var(--dur-hover);
+}
+.prefs-nav-item:hover {
+  color: var(--fg-primary);
+  background: var(--bg-sidebar-hover);
+}
+.prefs-nav-item.active {
+  color: var(--fg-selected);
+  background: var(--bg-selected);
+  font-weight: var(--fw-semibold);
 }
 .prefs-title {
   font-size: var(--fs-sidebar);
@@ -468,29 +563,40 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   background: var(--bg-sidebar-hover);
 }
 .prefs-body {
-  padding: 0 var(--sp-btn-pad-x) var(--sp-btn-pad-x);
+  grid-column: 2;
+  grid-row: 2;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-btn-gap);
+  gap: 24px;
 }
 .prefs-group {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-row-pad-y);
+  gap: 8px;
 }
 .prefs-label {
-  margin: 0;
-  font-size: var(--fs-statusbar);
-  color: var(--fg-secondary);
+  margin: 0 0 4px;
+  font-size: var(--fs-sidebar);
+  color: var(--fg-primary);
   font-weight: var(--fw-semibold);
+}
+/* 组内二级标题（如「图床上传」），比组标题弱一档。 */
+.prefs-sublabel {
+  margin-top: 8px;
+  color: var(--fg-secondary);
+  font-size: var(--fs-statusbar);
 }
 .prefs-options {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-row-pad-y);
+  gap: 8px;
 }
 .prefs-option {
-  padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
+  min-height: 28px;
+  padding: 4px 12px;
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius-control);
   background: var(--bg-chrome);
@@ -518,6 +624,10 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* CR-56：组内说明紧贴上方控件、与下一个分组标题拉开（flex gap 8 → 上 4 / 下 8）。 */
+.prefs-group .prefs-hint {
+  margin-top: -4px;
+}
 /* CR-53：说明型提示需完整可读，允许换行；路径回显仍走上面的单行截断。 */
 .prefs-hint-wrap {
   overflow: visible;
@@ -525,46 +635,57 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   line-height: var(--sp-paragraph);
 }
 /* CR-51：偏好输入行（沿用控件 token，无裸值）。 */
+/* CR-56：输入行改为「固定标签列 + 自适应输入列」，宽面板下不再把标签挤成竖排。 */
 .prefs-field {
-  display: flex;
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-row-pad-y);
+  gap: 16px;
   color: var(--fg-primary);
-  font-size: var(--fs-statusbar);
+  font-size: var(--fs-sidebar);
 }
 .prefs-input {
-  width: 140px;
-  padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius-control);
   background: var(--bg-app);
   color: var(--fg-primary);
   font-family: var(--font-ui);
-  font-size: var(--fs-statusbar);
+  font-size: var(--fs-sidebar);
 }
+/* CR-56：开关从「整行大药丸」改为行式——名称左、旋钮右，
+   状态只由旋钮表达，不再把「已开启（…）/已关闭」写进文案。 */
 .prefs-switch {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-btn-gap);
-  padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
-  border: var(--border-w) solid var(--border);
+  gap: 16px;
+  width: 100%;
+  min-height: 32px;
+  /* 不用负外边距撑宽：width:100% 下负 margin 只会让整行左移、旋钮离内容右边界内缩。 */
+  padding: 4px 0;
+  border: none;
   border-radius: var(--radius-control);
-  background: var(--bg-chrome);
-  color: var(--fg-secondary);
+  background: transparent;
+  color: var(--fg-primary);
   font: inherit;
+  text-align: left;
   cursor: pointer;
   transition: color var(--dur-hover), background-color var(--dur-hover);
 }
+.prefs-switch-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .prefs-switch:hover {
-  color: var(--fg-primary);
   background: var(--bg-sidebar-hover);
 }
 .prefs-knob {
   flex: 0 0 auto;
-  width: 22px;
-  height: 12px;
+  width: 32px;
+  height: 18px;
   border-radius: var(--radius-float);
   background: var(--border);
   position: relative;
@@ -573,10 +694,10 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 .prefs-knob::after {
   content: "";
   position: absolute;
-  top: 1px;
-  left: 1px;
-  width: 10px;
-  height: 10px;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: var(--bg-menu);
   transition: transform var(--dur-hover);
@@ -585,7 +706,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   background: var(--accent);
 }
 .prefs-switch.on .prefs-knob::after {
-  transform: translateX(10px);
+  transform: translateX(14px);
 }
 /* CR-53 / T-015：自定义导出条目列表——全部复用既有 token，无新裸值。 */
 .export-entry {
@@ -634,7 +755,9 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   color: var(--danger);
 }
 .prefs-add {
-  padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
+  min-height: 32px;
+  margin-top: 4px;
+  padding: 4px 8px;
   border: var(--border-w) dashed var(--border);
   border-radius: var(--radius-control);
   background: var(--bg-chrome);

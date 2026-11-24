@@ -1,6 +1,6 @@
 {
   "schema": "xinfeimd.verify-cr50/1",
-  "produced_at": "2026-11-24T10:47:33.278Z",
+  "produced_at": "2026-11-24T11:41:57.988Z",
   "checks": [
     {
       "name": "T-027 命令层 jumpToSelection 走 scrollIntoView",
@@ -45,7 +45,7 @@
     {
       "name": "T-027 Ctrl+J 视口从顶部滚回光标处（scrollTop 增大）",
       "ok": true,
-      "detail": "before={\"scrollTop\":0,\"scrollHeight\":244041,\"clientHeight\":750} atTop=0 after=243169"
+      "detail": "before={\"scrollTop\":0,\"scrollHeight\":244041,\"clientHeight\":750} atTop=0 after=243170"
     },
     {
       "name": "T-062 开启后 h2::before 显示层级编号",

@@ -51,9 +51,15 @@ try {
   // 1. 底栏「设置」入口打开模态
   await ctx.ev(`[...document.querySelectorAll('.footer-entry')].find(b=>b.title.includes('偏好设置'))?.click()`);
   await new Promise(r => setTimeout(r, 400));
-  const dlg = await ctx.ev(`(()=>{const d=document.querySelector('.prefs-dialog');if(!d)return null;const r=d.getBoundingClientRect();return {visible:r.width>0&&r.height>0,centered:Math.abs((r.left+r.width/2)-innerWidth/2)<10&&Math.abs((r.top+r.height/2)-innerHeight/2)<10,groups:document.querySelectorAll('.prefs-group').length}})()`);
+  const dlg = await ctx.ev(`(()=>{const d=document.querySelector('.prefs-dialog');if(!d)return null;const r=d.getBoundingClientRect();return {visible:r.width>0&&r.height>0,centered:Math.abs((r.left+r.width/2)-innerWidth/2)<10&&Math.abs((r.top+r.height/2)-innerHeight/2)<10,groups:document.querySelectorAll('.prefs-group').length,labels:[...document.querySelectorAll('.prefs-group .prefs-label')].map(e=>e.textContent.trim())}})()`);
   ck("偏好模态打开且光学居中", dlg !== null && dlg.visible && dlg.centered, JSON.stringify(dlg));
-  ck("五组偏好齐全（CR-37 补默认导出目录）", dlg !== null && dlg.groups === 5, `groups=${dlg?.groups}`);
+  /* 原断言写死 groups===5，CR-50/51/52/53 逐次增组后已失效（HEAD 记录 groups=9 FAIL）。
+     改为：CR-36 基线五组必须存在 + 分组标题无重复；组数随 CR 增长属合法增量。 */
+  const baseGroups = ["主题", "自动保存", "编辑区", "侧栏默认视图", "默认导出目录"];
+  ck("五组基线偏好齐全且分组无重复",
+    dlg !== null && baseGroups.every((l) => dlg.labels.includes(l)) &&
+      new Set(dlg.labels).size === dlg.labels.length,
+    `groups=${dlg?.groups} 缺=${JSON.stringify(baseGroups.filter((l) => !dlg?.labels?.includes(l)))}`);
 
   // 2. 主题切换真实生效
   await ctx.ev(`[...document.querySelectorAll('.prefs-option')].find(b=>b.textContent.trim()==='深色')?.click()`);
@@ -65,10 +71,12 @@ try {
   ck("主题切换生效（深→浅）", dark === "dark" && light === "light", `dark=${dark} light=${light}`);
 
   // 3. 自动保存开关落盘
-  await ctx.ev(`[...document.querySelectorAll('.prefs-switch')].find(b=>b.textContent.includes('自动保存')||b.textContent.includes('30 秒防抖'))?.click()`);
+  await ctx.ev(`document.querySelector('.prefs-switch[data-pref="autosave"]')?.click()`);
   await new Promise(r => setTimeout(r, 200));
   const autosaveOff = await ctx.ev(`localStorage.getItem('xinfeimd-autosave')`);
-  await ctx.ev(`[...document.querySelectorAll('.prefs-switch')].find(b=>b.textContent.includes('已关闭'))?.click()`);
+  /* CR-56：开关文案去掉「已开启/已关闭」动态后缀（状态由旋钮表达），
+     改按稳定属性 data-pref 定位，不再靠文案匹配。 */
+  await ctx.ev(`document.querySelector('.prefs-switch[data-pref="autosave"]')?.click()`);
   await new Promise(r => setTimeout(r, 200));
   const autosaveOn = await ctx.ev(`localStorage.getItem('xinfeimd-autosave')`);
   ck("自动保存开关联动 localStorage", autosaveOff === "0" && autosaveOn === null,

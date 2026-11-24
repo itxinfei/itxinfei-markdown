@@ -119,6 +119,12 @@
   border-radius: var(--radius-control);
 }
 
+/* ==高亮==：低饱和底色，不用荧光黄（UI-T08） */
+.milkdown-host .ProseMirror mark {
+  background: var(--bg-highlight);
+  color: inherit;
+}
+
 /* 代码块 */
 .milkdown-host .ProseMirror pre {
   margin: var(--sp-code-block-margin-y) 0;
@@ -132,6 +138,9 @@
   overflow-x: auto;
 }
 .milkdown-host .ProseMirror pre code {
+  /* CR-56：pre 与 code 都设了 font-size，会二次缩放成 0.81em（实测 12.96px）；
+     代码块内 inherit 让 code 与 pre 同级（0.9em ≈ 14.4px）。 */
+  font-size: inherit;
   padding: 0;
   border: none;
   background: none;

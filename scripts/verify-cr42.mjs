@@ -66,7 +66,7 @@ try {
   // 2. 打开偏好面板，「编辑区」组含只读开关
   await menu("file-preferences");
   await new Promise(r => setTimeout(r, 400));
-  const dlg = await ctx.ev(`(()=>{const groups=[...document.querySelectorAll('.prefs-dialog .prefs-group')];const edit=groups.find(g=>g.querySelector('.prefs-label')?.textContent==='编辑区');return {groups:groups.length,switches:edit?edit.querySelectorAll('.prefs-switch').length:0,readOnlyOn:edit?[...edit.querySelectorAll('.prefs-switch')].some(s=>s.textContent.includes('已开启')):null}})()`);
+  const dlg = await ctx.ev(`(()=>{const groups=[...document.querySelectorAll('.prefs-dialog .prefs-group')];const edit=groups.find(g=>g.querySelector('.prefs-label')?.textContent==='编辑区');const ro=edit?.querySelector('.prefs-switch[data-pref="readonly"]');return {groups:groups.length,switches:edit?edit.querySelectorAll('.prefs-switch').length:0,readOnlyOn:ro?ro.getAttribute('aria-checked')==='true':null}})()`);
   /* CR-50 增加标题编号开关，编辑区组由 2 开关变 3（合法增量，非阈值放宽）。 */
   ck("偏好「编辑区」组含只读开关（CR-50 后 3 开关）", dlg?.switches === 3, JSON.stringify(dlg));
 

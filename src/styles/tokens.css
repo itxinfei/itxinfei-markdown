@@ -99,6 +99,7 @@
   --accent: #3a76b3;                /* [CR-55] 原 0.9.98 #4183c4 对白 3.99:1；加深至 4.75:1（UI-C03 链接） */
   /* 柔和视觉（CR-21）：侧栏/菜单的选中与悬浮底色，减少硬边框、用底色分层 */
   --bg-selected: #e8eef5;           /* [目标] 侧栏选中项底色（带 accent 色调） */
+  --bg-highlight: #e8e4d6;          /* [CR-56] ==高亮== 低饱和底色（HSL S=28%，UI-T08 ≤30%） */
   --fg-selected: #2b6ba8;           /* [目标] 选中项文字色 */
   --bg-menu: #ffffff;               /* [目标] 下拉菜单面板底色 */
   --bg-menu-hover: #eef3f8;         /* [目标] 菜单项悬浮底色 */
@@ -172,6 +173,7 @@
   --selection: #4a89dc;             /* [已校准 0.9.98] ::selection */
   /* 柔和视觉（CR-21，深色） */
   --bg-selected: #35485a;
+  --bg-highlight: #4a4433;          /* [CR-56] 深色高亮底色（HSL S=18%） */
   --fg-selected: #a9d6f2;
   --bg-menu: #3a3f44;
   --bg-menu-hover: #454b52;

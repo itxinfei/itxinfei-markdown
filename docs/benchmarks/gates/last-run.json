@@ -1,7 +1,7 @@
 {
   "schema": "xinfeimd.gate-run/1",
   "stage": "release",
-  "produced_at": "2026-11-24T10:46:20.041Z",
+  "produced_at": "2026-11-24T11:43:13.181Z",
   "producer": "agent",
   "exit_code": 2,
   "summary": {
@@ -63,11 +63,11 @@
   "wording": {
     "hits": [],
     "exempted": 49,
-    "requirement_rows_checked": 62
+    "requirement_rows_checked": 68
   },
   "ui_tokens": {
     "nakedColors": [
-      "src/components/PreferencesModal.vue:429 rgba(",
+      "src/components/PreferencesModal.vue:481 rgba(",
       "src/components/StatusBar.vue:149 rgba(",
       "src/components/StatusBar.vue:154 rgba(",
       "src/components/StatusBar.vue:194 rgba("
@@ -146,7 +146,7 @@
       "id": "G-06",
       "name": "UI token 单一事实源",
       "status": "FAIL",
-      "detail": "裸色值 4 处（例: src/components/PreferencesModal.vue:429 rgba(）；非刻度间距 12 处（例: src/components/FileTreeNode.vue:107 1px）；规范有而 tokens.css 缺: --ui-titlebar-h, --shadow-divider-bottom, --shadow-divider-top, --shadow-divider-right；实现侧额外变量 6 个（WARN，不阻断）",
+      "detail": "裸色值 4 处（例: src/components/PreferencesModal.vue:481 rgba(）；非刻度间距 12 处（例: src/components/FileTreeNode.vue:107 1px）；规范有而 tokens.css 缺: --ui-titlebar-h, --shadow-divider-bottom, --shadow-divider-top, --shadow-divider-right；实现侧额外变量 6 个（WARN，不阻断）",
       "evidence": "src/styles/tokens.css",
       "gate": "G-06"
     },
@@ -162,7 +162,7 @@
       "id": "G-08",
       "name": "UI 61 条 + 12 硬约束 + 16 反模式",
       "status": "BLOCK",
-      "detail": "打勾 0/73；ap-exclusions.md 缺失，16 条反模式无排除记录；发布验收不得开始",
+      "detail": "打勾 14/73；ap-exclusions.md 缺失，16 条反模式无排除记录；发布验收不得开始",
       "evidence": "docs/benchmarks/ui-contrast/",
       "gate": "G-08"
     },

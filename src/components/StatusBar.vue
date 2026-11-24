@@ -196,10 +196,12 @@ const tools = computed(() => [
 }
 
 .status-git.has-changes {
-  color: var(--accent);
+  /* CR-56 / UI-L04 / UI-C01：状态栏属 chrome，禁止彩色徽章与强调色；
+     增删改用灰阶层级 + 符号（+/-）表达，不占用 accent 的四个允许位置。 */
+  color: var(--fg-secondary);
 }
 
 .status-git .git-del {
-  color: var(--alert-caution);
+  color: var(--fg-muted);
 }
 </style>

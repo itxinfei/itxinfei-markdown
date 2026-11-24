@@ -25,6 +25,10 @@ dist-ssr
 # Tauri / Rust
 src-tauri/target
 
+# CR-53 验证夹具：mock-pandoc 由 rustc 现场编译，不纳入版本库
+scripts/fixtures/mock-pandoc.exe
+scripts/fixtures/mock-pandoc.pdb
+
 # Local AI tool work logs
 .workbuddy
 

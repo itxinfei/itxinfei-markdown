@@ -216,6 +216,8 @@ async function main() {
   ck("未知 provider 被拒绝", unknown.startsWith("ERR:"), String(unknown));
 
   /* ── 动态：编辑器粘贴往返（成功插入远程 URL，失败回退本地） ── */
+  /* 夹具会被自动保存回写，先重置为固定基线，避免多次运行互相污染。 */
+  fs.writeFileSync(path.join(FIXTURE_DIR, "paste-doc.md"), "# 粘贴图片演示\n\n在此段落下粘贴截图。\n", "utf8");
   const fixtureWindowsPath = FIXTURE_DIR;
   await ctx.ev(`window.dispatchEvent(new CustomEvent('xinfeimd:tree-load',{detail:${JSON.stringify(fixtureWindowsPath)}}))`);
   await sleep(800);

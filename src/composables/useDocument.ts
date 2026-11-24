@@ -21,6 +21,8 @@ export interface DocumentManager {
   externalChanged: Ref<boolean>;
   /** 新建空文档：清空编辑器内容与路径，脏标记清除。 */
   newFile: () => void;
+  /** CR-53 / T-011：导入外来内容为未保存新文档（建议另存为 .md）。 */
+  loadImported: (markdown: string, suggestedName: string) => void;
   /** 打开文件：弹出选择器 → 读文件 → 写入编辑器，成功后清除脏标记。 */
   openFile: () => Promise<void>;
   /** 保存：已有路径直接原子写入；无路径时转调另存为。 */
@@ -116,6 +118,17 @@ export function useDocument(
     resetExternalState("");
   }
 
+  /* CR-53 / T-011：Pandoc 导入结果作为未保存新文档，路径留空、内容置入编辑器，
+     文件名用作另存建议；源文档磁盘内容不被触碰。 */
+  function loadImported(markdown: string, suggestedName: string): void {
+    recordClose();
+    setContent(markdown);
+    filePath.value = "";
+    fileName.value = suggestedName || "导入文档";
+    resetExternalState(markdown);
+    markDirty();
+  }
+
   /** 侧边栏/文件列表已持有路径与内容，无需再弹原生选择器。 */
   function openPath(path: string, content: string): void {
     recordClose();
@@ -180,6 +193,7 @@ export function useDocument(
     dirty,
     externalChanged,
     newFile,
+    loadImported,
     openFile,
     saveFile,
     saveFileAs,

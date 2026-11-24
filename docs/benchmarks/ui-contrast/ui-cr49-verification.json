@@ -51,7 +51,7 @@
     {
       "name": "图片已落盘 assets/image-*.png",
       "ok": true,
-      "detail": "[\"image-1795510162746.png\"]"
+      "detail": "[\"image-1795513058036.png\"]"
     },
     {
       "name": "落盘字节非空（PNG 1x1≈92B）",
@@ -61,7 +61,7 @@
     {
       "name": "编辑器插入 image 节点（相对链接，alt=insert.png）",
       "ok": true,
-      "detail": "{\"src\":\"assets/image-1795510162746.png\",\"alt\":\"insert.png\"}"
+      "detail": "{\"src\":\"assets/image-1795513058036.png\",\"alt\":\"insert.png\"}"
     },
     {
       "name": "Markdown 含插入的表格分隔行",
@@ -74,9 +74,9 @@
       "detail": "ok"
     },
     {
-      "name": "Markdown 含图片引用 assets/image-1795510162746.png",
+      "name": "Markdown 含图片引用 assets/image-1795513058036.png",
       "ok": true,
-      "detail": "1795436533734.png](assets/image-1795436533734.png)\n\n|    |    |    |\n| :- | :- | :- |\n|    |    |    |\n|    |    |    |\n"
+      "detail": "ts/image-1795513058036.png)](https://)\n\n在此段落下粘贴截图。\n\n|    |    |    |\n| :- | :- | :- |\n|    |    |    |\n|    |    |    |\n"
     },
     {
       "name": "App.vue 接线：insert-image/insert-table/insert-link + 统一图片入口 + 状态栏提示（CR-52 同步）",

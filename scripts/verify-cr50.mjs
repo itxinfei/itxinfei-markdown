@@ -106,8 +106,14 @@ async function main() {
     wrap.scrollTop=0;
     return {scrollTop:wrap.scrollTop,scrollHeight:wrap.scrollHeight,clientHeight:wrap.clientHeight};
   })()`);
-  await sleep(300);
-  const atTop = await ctx.ev(`document.querySelector('.editor-wrap').scrollTop`);
+  /* edit-goto-end 的 scrollIntoView 是异步生效的：必须在滚动落定后再压回顶部，
+     并轮询确认 scrollTop 真为 0，否则「从顶部滚回光标处」的前置条件不成立。 */
+  let atTop = -1;
+  for (let i = 0; i < 14 && atTop !== 0; i += 1) {
+    await ctx.ev(`(()=>{const w=document.querySelector('.editor-wrap');if(w)w.scrollTop=0;return true})()`);
+    await sleep(150);
+    atTop = await ctx.ev(`document.querySelector('.editor-wrap').scrollTop`);
+  }
   /* Ctrl+J：CDP modifiers Ctrl=2，key='j' → 前端监听 */
   await ctx.send("Input.dispatchKeyEvent", { type: "keyDown", key: "j", code: "KeyJ", windowsVirtualKeyCode: 74, modifiers: 2 });
   await ctx.send("Input.dispatchKeyEvent", { type: "keyUp", key: "j", code: "KeyJ", windowsVirtualKeyCode: 74, modifiers: 2 });

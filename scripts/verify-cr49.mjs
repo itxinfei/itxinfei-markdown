@@ -59,7 +59,9 @@ async function openMenu(ctx, x = 500, y = 350) {
 async function main() {
   const ctx = await connect();
 
-  /* 准备：浅色主题 + 侧栏可见，重载后打开 fixture 文档（保证 docDir 非空） */
+  /* 准备：浅色主题 + 侧栏可见，重载后打开 fixture 文档（保证 docDir 非空）。
+     夹具会被自动保存回写，必须先重置为固定基线，避免多次运行互相污染。 */
+  fs.writeFileSync(path.join(FIXTURE_ROOT, "paste-doc.md"), "# 粘贴图片演示\n\n在此段落下粘贴截图。\n", "utf8");
   await ctx.ev(`localStorage.setItem('xinfeimd-theme','light');localStorage.setItem('xinfeimd-sidebar-visible','1');location.reload()`);
   ctx.ws.close();
   const ctx2 = await connect();

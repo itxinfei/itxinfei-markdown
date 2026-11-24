@@ -1,13 +1,13 @@
 {
   "schema": "xinfeimd.gate-baseline/1",
   "note": "只读基线。改动其中任一文件须先走 CR 变更评估（docs/大模型开发契约.md 7.3）",
-  "cr": "CR-52",
-  "generated_at": "2026-11-24T08:52:41.416Z",
+  "cr": "CR-53",
+  "generated_at": "2026-11-24T09:39:03.541Z",
   "files": {
     "CLAUDE.md": "c621f24c6c1f9831d3633796f5aa86da100c9b2309f236e5a22466552d73bdef",
-    "docs/PRD.md": "af31de79b73fba8b59411cfec657c5903704bf007b195e9d8c0dd10d2551dd43",
+    "docs/PRD.md": "fb9d07d145c58d92fd497062ccf58dad125d37bcc434ccdc134833ed870521fc",
     "docs/UI设计规范.md": "b19b3155da2287c6570b003361e35509535294bad07f4da37400cfeb069e84f3",
-    "docs/Typora功能清单.md": "1b66264cfc0c9edcdb4695121c4265be2ca7a604c193c6109b8654c5c40d0124",
+    "docs/Typora功能清单.md": "42b5ece6889c69908cb57f38f9c1feb6bc1734d7d994a0cd845b24f51dd92e18",
     "docs/大模型开发契约.md": "9ab5b8f57fce646cd21abca0eb70aecb91c45df6abfe239dfbe85fe44c9f9b9c",
     "docs/稳定性与内存优化方案.md": "b3dee0a017d8861e5d83674d4775c28ff15e58e77cbb9ae020aeb4c7cccdd943",
     "scripts/check-gates.mjs": "2ffa49a76abb8e6535b84d4135b405ebc66dfa2865b8e97305667ba55ce2dada",

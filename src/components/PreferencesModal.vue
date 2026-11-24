@@ -8,6 +8,11 @@ import { onBeforeUnmount, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { getStoredTheme, setTheme, type Theme } from "../composables/useTheme";
 import { setSidebarDefaultView, useSidebar } from "../composables/useSidebar";
+import {
+  readCustomExports,
+  writeCustomExports,
+  type CustomExportEntry,
+} from "../composables/useCustomExports";
 
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ (e: "close"): void; (e: "readonly-change", value: boolean): void }>();
@@ -43,6 +48,8 @@ const trustEmbeds = ref(localStorage.getItem("xinfeimd-trust-embeds") === "1");
 const readOnly = ref(localStorage.getItem("xinfeimd-readonly") === "1");
 /* CR-50 / T-062：标题自动编号（CSS counter，默认关闭）。 */
 const headingNumber = ref(localStorage.getItem("xinfeimd-heading-number") === "1");
+/* CR-53 / T-015：自定义导出条目（默认空，不预置备用入口）。 */
+const customExports = ref<CustomExportEntry[]>(readCustomExports());
 
 watch(
   () => props.open,
@@ -67,6 +74,7 @@ watch(
         localStorage.getItem("xinfeimd-image-upload-args") || "upload {file}";
       trustEmbeds.value = localStorage.getItem("xinfeimd-trust-embeds") === "1";
       headingNumber.value = localStorage.getItem("xinfeimd-heading-number") === "1";
+      customExports.value = readCustomExports();
       document.addEventListener("keydown", onKeydown);
     } else {
       document.removeEventListener("keydown", onKeydown);
@@ -150,6 +158,46 @@ function onImageWidthInput(value: string): void {
   imageWidth.value = Math.floor(n);
   if (n > 0) localStorage.setItem("xinfeimd-image-width", String(Math.floor(n)));
   else localStorage.removeItem("xinfeimd-image-width");
+}
+
+/* CR-53 / T-015：自定义导出条目——增删、上下排序、字段编辑；
+   任何变更写 localStorage 后经事件通知 App 同步原生菜单（避免组件直接依赖 window 逻辑）。 */
+function persistCustomExports(): void {
+  writeCustomExports(customExports.value);
+  window.dispatchEvent(new CustomEvent("xinfeimd:custom-exports-change"));
+}
+function addCustomExport(): void {
+  if (customExports.value.length >= 20) return;
+  const used = new Set(customExports.value.map((e) => e.id));
+  let n = 1;
+  while (used.has(`custom-${n}`)) n += 1;
+  customExports.value.push({
+    id: `custom-${n}`,
+    name: `自定义导出 ${n}`,
+    command: "",
+    args: ["{file}", "-o", "{out}"],
+    outName: `export-${n}.md`,
+    enabled: false,
+  });
+  persistCustomExports();
+}
+function removeCustomExport(id: string): void {
+  customExports.value = customExports.value.filter((e) => e.id !== id);
+  persistCustomExports();
+}
+function moveCustomExport(index: number, delta: number): void {
+  const target = index + delta;
+  if (target < 0 || target >= customExports.value.length) return;
+  const next = [...customExports.value];
+  [next[index], next[target]] = [next[target], next[index]];
+  customExports.value = next;
+  persistCustomExports();
+}
+function updateCustomExport(id: string, key: keyof CustomExportEntry, value: string | boolean | string[]): void {
+  const entry = customExports.value.find((e) => e.id === id);
+  if (!entry) return;
+  (entry as unknown as Record<string, string | boolean | string[]>)[key] = value;
+  persistCustomExports();
 }
 
 /* CR-52 / T-071：上传器三档，默认 off；命令与参数只做前端同步校验，
@@ -250,11 +298,11 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
             <span class="prefs-knob"></span>
           </button>
           <button class="prefs-switch" :class="{ on: readOnly }" type="button" role="switch" :aria-checked="readOnly" @click="toggleReadOnly">
-            <span class="prefs-switch-text">{{ readOnly ? "已开启（内容不可编辑，链接可点击）" : "已关闭" }}</span>
+            <span class="prefs-switch-text">{{ readOnly ? "只读模式：已开启（内容不可编辑，链接可点击）" : "只读模式：已关闭" }}</span>
             <span class="prefs-knob"></span>
           </button>
           <button class="prefs-switch" :class="{ on: headingNumber }" type="button" role="switch" :aria-checked="headingNumber" @click="toggleHeadingNumber">
-            <span class="prefs-switch-text">{{ headingNumber ? "已开启（标题显示自动编号）" : "已关闭" }}</span>
+            <span class="prefs-switch-text">{{ headingNumber ? "标题自动编号：已开启（标题显示编号）" : "标题自动编号：已关闭" }}</span>
             <span class="prefs-knob"></span>
           </button>
         </section>
@@ -329,6 +377,42 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
             <span class="prefs-knob"></span>
           </button>
         </section>
+
+        <!-- CR-53 / T-015：自定义导出条目（默认空；命令/参数无 shell，语法 {file}/{out}）。 -->
+        <section class="prefs-group">
+          <h3 class="prefs-label">自定义导出</h3>
+          <p class="prefs-hint prefs-hint-wrap">命令与参数为独立 argv（不经 shell）；{file}=当前 md，{out}=输出文件。</p>
+          <template v-for="(entry, index) in customExports" :key="entry.id">
+            <div class="export-entry">
+              <div class="export-entry-head">
+                <label class="prefs-field export-name">
+                  <span>名称</span>
+                  <input class="prefs-input" :value="entry.name" maxlength="60" @change="updateCustomExport(entry.id, 'name', ($event.target as HTMLInputElement).value)" />
+                </label>
+                <button class="export-mini" type="button" :disabled="index === 0" title="上移" @click="moveCustomExport(index, -1)">↑</button>
+                <button class="export-mini" type="button" :disabled="index === customExports.length - 1" title="下移" @click="moveCustomExport(index, 1)">↓</button>
+                <button class="export-mini export-danger" type="button" title="删除" @click="removeCustomExport(entry.id)">×</button>
+              </div>
+              <label class="prefs-field export-full">
+                <span>命令</span>
+                <input class="prefs-input export-full" :value="entry.command" maxlength="260" placeholder="PATH 中可执行名或绝对路径，如 pandoc" @change="updateCustomExport(entry.id, 'command', ($event.target as HTMLInputElement).value)" />
+              </label>
+              <label class="prefs-field export-full">
+                <span>参数</span>
+                <input class="prefs-input export-full" :value="entry.args.join(' ')" placeholder="空格分隔，如 {file} -o {out}" @change="updateCustomExport(entry.id, 'args', ($event.target as HTMLInputElement).value.trim().split(/\s+/).filter(Boolean))" />
+              </label>
+              <label class="prefs-field export-full">
+                <span>输出文件</span>
+                <input class="prefs-input export-full" :value="entry.outName" maxlength="120" placeholder="当前文档同目录，如 export.md" @change="updateCustomExport(entry.id, 'outName', ($event.target as HTMLInputElement).value)" />
+              </label>
+              <button class="prefs-switch" :class="{ on: entry.enabled }" type="button" role="switch" :aria-checked="entry.enabled" @click="updateCustomExport(entry.id, 'enabled', !entry.enabled)">
+                <span class="prefs-switch-text">{{ entry.enabled ? "已启用（出现在导出菜单）" : "已禁用（不出现在菜单）" }}</span>
+                <span class="prefs-knob"></span>
+              </button>
+            </div>
+          </template>
+          <button class="prefs-add" type="button" :disabled="customExports.length >= 20" @click="addCustomExport">+ 新增导出条目</button>
+        </section>
       </div>
     </div>
   </div>
@@ -402,6 +486,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 }
 .prefs-options {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-row-pad-y);
 }
 .prefs-option {
@@ -411,6 +496,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   background: var(--bg-chrome);
   color: var(--fg-secondary);
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
   transition: color var(--dur-hover), background-color var(--dur-hover), border-color var(--dur-hover);
 }
@@ -431,6 +517,12 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   font-size: var(--fs-statusbar);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* CR-53：说明型提示需完整可读，允许换行；路径回显仍走上面的单行截断。 */
+.prefs-hint-wrap {
+  overflow: visible;
+  white-space: normal;
+  line-height: var(--sp-paragraph);
 }
 /* CR-51：偏好输入行（沿用控件 token，无裸值）。 */
 .prefs-field {
@@ -494,5 +586,64 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 }
 .prefs-switch.on .prefs-knob::after {
   transform: translateX(10px);
+}
+/* CR-53 / T-015：自定义导出条目列表——全部复用既有 token，无新裸值。 */
+.export-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-btn-gap);
+  padding: var(--sp-btn-gap);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
+}
+.export-entry-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-actions-gap);
+}
+.export-name {
+  flex: 1 1 auto;
+}
+/* CR-53：命令/参数/输出文件名在窄面板内纵向堆叠，避免标签被输入框挤压成竖排。 */
+.export-full {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 100%;
+}
+.export-full input.prefs-input {
+  width: 100%;
+}
+.export-mini {
+  flex: 0 0 auto;
+  min-width: 22px;
+  padding: var(--sp-actions-pad-x);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-chrome);
+  color: var(--fg-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.export-mini:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.export-danger {
+  color: var(--danger);
+}
+.prefs-add {
+  padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
+  border: var(--border-w) dashed var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-chrome);
+  color: var(--fg-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.prefs-add:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 </style>

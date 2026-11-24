@@ -23,6 +23,8 @@ import { useViewMode } from "./composables/useViewMode";
 import { useFindReplace } from "./composables/useFindReplace";
 import { useQuickOpen } from "./composables/useQuickOpen";
 import { useExport, EXPORT_EVENT } from "./composables/useExport";
+import { useImport, IMPORT_EVENT } from "./composables/useImport";
+import { useCustomExports, readCustomExports } from "./composables/useCustomExports";
 import {
   insertImageBlob,
   IMAGE_UPLOAD_NOTICE_EVENT,
@@ -108,6 +110,31 @@ function onExportEvent(event: Event): void {
   else if (mode === "overwrite") void exportOverwrite();
 }
 window.addEventListener(EXPORT_EVENT, onExportEvent);
+
+/* CR-53 / T-011：Pandoc 导入（结果作为新文档，不覆盖源文件）。 */
+const { importDocument } = useImport(showNotice);
+/* CR-53 / T-015：自定义导出条目（偏好变更时 sync 到原生菜单）。 */
+const { sync: syncCustomExports, run: runCustomExport } = useCustomExports(
+  () => documentManager.filePath.value,
+  showNotice
+);
+/* 导入结果作为未保存新文档，建议名取源文件基名。 */
+async function doImport(): Promise<void> {
+  const result = await importDocument();
+  if (!result) return;
+  const base = result.sourcePath.split(/[/\\]/).pop() ?? "导入文档";
+  documentManager.loadImported(result.markdown, base.replace(/\.[^.]+$/, ".md"));
+}
+/* 自动化入口：detail 为纯字符串 "import"（CDP 无法点原生对话框）。 */
+function onImportEvent(event: Event): void {
+  if ((event as CustomEvent<string>).detail === "import") void doImport();
+}
+window.addEventListener(IMPORT_EVENT, onImportEvent);
+/* CR-53 / T-015：偏好面板变更条目后重建原生子菜单。 */
+function onCustomExportsChange(): void {
+  void syncCustomExports(readCustomExports());
+}
+window.addEventListener("xinfeimd:custom-exports-change", onCustomExportsChange);
 
 /* 文档管理统一出口：源码模式下取 textarea 内容，否则取编辑器 Markdown。
    写盘内容的反向同步同时覆盖两种视图，保证磁盘永远是标准 .md。 */
@@ -306,6 +333,10 @@ function dispatchMenu(id: string): void {
       break;
     case "file-export-overwrite":
       void exportOverwrite();
+      break;
+    /* CR-53 / T-011：Pandoc 导入（无 Pandoc 时 composable 给安装指引）。 */
+    case "file-import":
+      void doImport();
       break;
     /* CR-50 / T-016：打印 / 打印预览，交浏览器/WebView2 打印对话框。 */
     case "file-print":
@@ -513,6 +544,11 @@ function dispatchMenu(id: string): void {
       showNotice("AI 默认离线，未发起网络请求");
       break;
     default:
+      /* CR-53 / T-015：自定义导出条目（id 前缀匹配，避免为每个条目写 case）。 */
+      if (id.startsWith("file-export-custom-")) {
+        void runCustomExport(id.slice("file-export-custom-".length));
+        break;
+      }
       /* 原生菜单中暂为占位的项（新窗口/偏好/帮助）静默忽略，避免误报；
          其余未知 id 显式留痕，不静默吞掉（C-02）。 */
       if (
@@ -751,6 +787,8 @@ onMounted(() => {
   window.addEventListener("wheel", onGlobalWheel, { passive: false });
   document.addEventListener("selectionchange", updateCursorPosition);
   window.addEventListener(IMAGE_UPLOAD_NOTICE_EVENT, onImageUploadNotice);
+  /* CR-53 / T-015：启动时把已存条目同步到原生「自定义导出」子菜单。 */
+  void syncCustomExports(readCustomExports());
   updateCursorPosition();
 });
 onBeforeUnmount(() => {
@@ -758,6 +796,8 @@ onBeforeUnmount(() => {
   window.removeEventListener("wheel", onGlobalWheel);
   document.removeEventListener("selectionchange", updateCursorPosition);
   window.removeEventListener(IMAGE_UPLOAD_NOTICE_EVENT, onImageUploadNotice);
+  window.removeEventListener(IMPORT_EVENT, onImportEvent);
+  window.removeEventListener("xinfeimd:custom-exports-change", onCustomExportsChange);
   /* CR-21：释放所有在组件内注册的订阅/定时器，避免卸载后回调继续持有引用。 */
   if (autoSaveTimer) {
     clearTimeout(autoSaveTimer);

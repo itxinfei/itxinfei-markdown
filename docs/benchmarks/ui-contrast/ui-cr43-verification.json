@@ -8,7 +8,7 @@
     {
       "name": "图片已落盘 assets/image-*.png",
       "status": "PASS",
-      "detail": "[\"image-1795510175102.png\"]"
+      "detail": "[\"image-1795513048172.png\"]"
     },
     {
       "name": "落盘字节非空（PNG 1x1≈92B）",
@@ -18,12 +18,12 @@
     {
       "name": "编辑器插入 image 节点（相对链接）",
       "status": "PASS",
-      "detail": "{\"src\":\"assets/image-1795436533734.png\",\"alt\":\"image-1795436533734.png\"}"
+      "detail": "{\"src\":\"assets/image-1795513048172.png\",\"alt\":\"image-1795513048172\"}"
     },
     {
       "name": "Markdown 含 ![...](assets/...) 引用",
       "status": "PASS",
-      "detail": "落下粘贴截图。![image-1795436533734.png](assets/image-1795436533734.png)![image-1795510175102](assets/image-1795510175102.png)\n"
+      "detail": "# 粘贴图片演示\n\n在此段落下粘贴截图。![image-1795513048172](assets/image-1795513048172.png)\n"
     },
     {
       "name": "paste 拦截与 handleImagePaste 接线（CR-52 收归统一入口）",
@@ -36,5 +36,5 @@
       "detail": ""
     }
   ],
-  "generated_at": "2026-11-24T08:49:37.716Z"
+  "generated_at": "2026-11-24T09:37:30.794Z"
 }

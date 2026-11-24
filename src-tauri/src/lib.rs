@@ -1,9 +1,16 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use tauri::Emitter;
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
+
+fn disable_menu_item(item: &MenuItemKind<tauri::Wry>) {
+    if let MenuItemKind::MenuItem(i) = item {
+        let _ = i.set_enabled(false);
+    }
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -25,9 +32,26 @@ pub fn run() {
             pick_export_path,
             save_text_file,
             pick_directory,
-            reveal_path
+            reveal_path,
+            pandoc_available,
+            pandoc_import,
+            pick_import_path,
+            sync_custom_exports,
+            run_custom_export
         ])
         .menu(build_menu)
+        .setup(|app| {
+            /* CR-53 / T-011：无 Pandoc 时禁用导入菜单项（PRD 4.6：未安装时禁用并给安装指引）。 */
+            let available = pandoc_available(None);
+            if !available {
+                if let Some(menu) = app.menu() {
+                    if let Some(item) = menu.get("file-import") {
+                        disable_menu_item(&item);
+                    }
+                }
+            }
+            Ok(())
+        })
         .on_menu_event(|app, event| {
             // UI-K03 / UI-W01：菜单保持 Tauri 原生实现，Rust 侧只转发事件，
             // 不在网页内重建菜单或工具条。主题由 useTheme 处理，侧边栏由
@@ -383,6 +407,209 @@ fn upload_image(
         return Err(format!("上传器退出码 {}", status.code().unwrap_or(-1)));
     }
     extract_upload_url(&stdout).ok_or_else(|| "上传器未返回 http(s) 链接".into())
+}
+
+/* ============ CR-53 / T-011：Pandoc 导入 ============
+   安全口径：仅在检测到本机 Pandoc 时前端启用菜单；Rust 侧格式白名单、
+   独立 argv（不经 shell）、路径 canonicalize 防越界、20 秒超时 kill、
+   输出限长 16MB 且仅 UTF-8。导入结果作为新文档文本返回，不直接覆盖源文件。 */
+const PANDOC_FORMATS: &[&str] = &[
+    "docx", "latex", "tex", "ltx", "rst", "org", "wiki", "dokuwiki", "textile", "opml", "epub",
+];
+
+fn run_external_capture(program: &str, args: &[&str], timeout_secs: u64) -> Result<String, String> {
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    let mut child = Command::new(program)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("无法启动外部程序：{}", e))?;
+    let deadline = Instant::now() + Duration::from_secs(timeout_secs);
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    return Err("外部程序超时".into());
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(e) => return Err(format!("外部程序状态读取失败：{}", e)),
+        }
+    };
+    const MAX: usize = 16 * 1024 * 1024;
+    let mut buf = Vec::with_capacity(4096);
+    if let Some(mut pipe) = child.stdout.take() {
+        let mut chunk = [0u8; 8192];
+        loop {
+            let n = pipe.read(&mut chunk).map_err(|_| "外部程序输出读取失败".to_string())?;
+            if n == 0 { break; }
+            if buf.len() + n > MAX { return Err("外部程序输出超过 16MB 上限".into()); }
+            buf.extend_from_slice(&chunk[..n]);
+        }
+    }
+    if !status.success() {
+        return Err(format!("外部程序退出码 {}", status.code().unwrap_or(-1)));
+    }
+    String::from_utf8(buf).map_err(|_| "外部程序输出非 UTF-8".to_string())
+}
+
+/* pandoc_bin 仅供自动化夹具注入（走与上传命令同款白名单），生产前端不传，默认 PATH 中的 pandoc。 */
+fn resolve_pandoc_bin(pandoc_bin: Option<String>) -> Result<String, String> {
+    match pandoc_bin {
+        None => Ok("pandoc".to_string()),
+        Some(bin) if is_safe_uploader_command(&bin) => Ok(bin.trim().to_string()),
+        Some(_) => Err("Pandoc 可执行路径非法".into()),
+    }
+}
+
+#[tauri::command]
+fn pandoc_available(pandoc_bin: Option<String>) -> bool {
+    use std::process::{Command, Stdio};
+    let Ok(program) = resolve_pandoc_bin(pandoc_bin) else { return false };
+    Command::new(&program)
+        .arg("--version")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+}
+
+#[tauri::command]
+fn pandoc_import(path: String, format: String, pandoc_bin: Option<String>) -> Result<String, String> {
+    if !PANDOC_FORMATS.contains(&format.as_str()) {
+        return Err("不支持的导入格式".into());
+    }
+    let program = resolve_pandoc_bin(pandoc_bin)?;
+    let source = Path::new(path.trim());
+    let target = fs::canonicalize(source).map_err(|_| "导入文件不存在".to_string())?;
+    if !target.is_file() { return Err("导入路径不是文件".into()); }
+    let input = target.to_string_lossy();
+    let input = input.strip_prefix("\\\\?\\").unwrap_or(&input).to_string();
+    let markdown = run_external_capture(
+        &program,
+        &["-f", &format, "-t", "markdown", "--wrap=none", &input],
+        20,
+    )?;
+    if markdown.trim().is_empty() { return Err("Pandoc 转换结果为空".into()); }
+    Ok(markdown)
+}
+
+/* CDP 无法点原生文件对话框，验证/生产共用原生选择器：
+   导入按扩展名过滤；仅返回绝对路径，前端再走 pandoc_import。 */
+#[tauri::command]
+fn pick_import_path() -> Result<Option<String>, String> {
+    let picked = rfd::FileDialog::new()
+        .set_title("导入文档（Pandoc）")
+        .add_filter(
+            "支持的文档",
+            &["docx", "latex", "tex", "ltx", "rst", "org", "wiki", "dokuwiki", "textile", "opml", "epub"],
+        )
+        .add_filter("所有文件", &["*"])
+        .pick_file();
+    Ok(picked.map(|p| p.to_string_lossy().to_string()))
+}
+
+/* ============ CR-53 / T-015：自定义导出条目 ============
+   条目存前端 localStorage，执行时以 argv 传入；命令白名单 + 独立参数无 shell，
+   占位符 {file}=当前 md 绝对路径、{out}=目标输出绝对路径，20 秒超时。 */
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CustomExportEntry {
+    id: String,
+    name: String,
+    command: String,
+    args: Vec<String>,
+    out_name: String,
+    enabled: bool,
+}
+
+/* 运行时重建「文件 → 导出 → 自定义导出」子菜单：由前端在偏好变更时调用，
+   muda 菜单不可跨进程热更文本，故按条目 id 重建并用 app.set_menu 整体替换。 */
+static CUSTOM_EXPORTS: Mutex<Vec<CustomExportEntry>> = Mutex::new(Vec::new());
+
+fn custom_export_snapshot() -> Vec<CustomExportEntry> {
+    CUSTOM_EXPORTS.lock().map(|v| v.clone()).unwrap_or_default()
+}
+
+#[tauri::command]
+fn sync_custom_exports(app: tauri::AppHandle, entries: Vec<CustomExportEntry>) -> Result<String, String> {
+    if entries.len() > 20 {
+        return Err("自定义导出条目最多 20 条".into());
+    }
+    for item in &entries {
+        if item.id.is_empty() || item.id.len() > 64 || item.name.is_empty() || item.name.len() > 60 {
+            return Err("自定义导出条目 id/名称非法".into());
+        }
+        if !item.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+            return Err("自定义导出条目 id 仅允许字母数字/-/_".into());
+        }
+        if !is_safe_uploader_command(&item.command) {
+            return Err("自定义导出命令非法".into());
+        }
+        if item.args.len() > 12 || item.args.iter().any(|a| a.len() > 300 || a.chars().any(char::is_control)) {
+            return Err("自定义导出参数非法".into());
+        }
+        if item.out_name.is_empty() || item.out_name.len() > 120 || !is_safe_relative_file(&item.out_name) {
+            return Err("自定义导出文件名非法".into());
+        }
+    }
+    let count = entries.len();
+    {
+        let mut guard = CUSTOM_EXPORTS.lock().map_err(|_| "导出条目状态锁失败".to_string())?;
+        *guard = entries;
+    }
+    let menu = build_menu(&app).map_err(|e| format!("构建菜单失败：{}", e))?;
+    /* 刷新后重建的导入项同样遵循 Pandoc 可用性。 */
+    if !pandoc_available(None) {
+        if let Some(item) = menu.get("file-import") {
+            disable_menu_item(&item);
+        }
+    }
+    let _ = app.set_menu(menu).map_err(|e| format!("刷新菜单失败：{}", e))?;
+    Ok(format!("OK:{}", count))
+}
+
+#[tauri::command]
+fn run_custom_export(
+    entry: CustomExportEntry,
+    file_path: String,
+) -> Result<String, String> {
+    if !entry.enabled { return Err("导出条目已禁用".into()); }
+    if !is_safe_uploader_command(&entry.command) { return Err("自定义导出命令非法".into()); }
+    if entry.args.len() > 12 || entry.args.iter().any(|a| a.len() > 300 || a.chars().any(char::is_control)) {
+        return Err("自定义导出参数非法".into());
+    }
+    if entry.out_name.is_empty() || !is_safe_relative_file(&entry.out_name) {
+        return Err("自定义导出文件名非法".into());
+    }
+    let source = fs::canonicalize(Path::new(file_path.trim()))
+        .map_err(|_| "当前文档尚未保存到磁盘".to_string())?;
+    let src = source.to_string_lossy();
+    let src = src.strip_prefix("\\\\?\\").unwrap_or(&src).to_string();
+    /* 输出固定在当前文档同目录，文件名白名单防越界；不经前端拼接绝对路径。
+       父目录取自剥离 \\?\ 前缀后的路径，避免把 canonicalize 前缀回传给 UI。 */
+    let out = Path::new(&src)
+        .parent()
+        .ok_or("当前文档缺少父目录")?
+        .join(&entry.out_name);
+    let out_text = out.to_string_lossy().to_string();
+    let resolved: Vec<String> = entry.args
+        .iter()
+        .map(|a| a.replace("{file}", &src).replace("{out}", &out_text))
+        .collect();
+    let mut refs: Vec<&str> = resolved.iter().map(|s| s.as_str()).collect();
+    if !refs.iter().any(|a| a.contains(&src)) { refs.push(&src); }
+    let _ = run_external_capture(&entry.command, &refs, 20)?;
+    if !out.is_file() { return Err("导出命令未生成目标文件".into()); }
+    Ok(out_text)
 }
 
 /* ============ 文件打开 / 保存命令 ============ */
@@ -850,6 +1077,8 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+P"),
     )?;
+    /* CR-53 / T-011：Pandoc 导入（初始 enabled，前端检测到无 Pandoc 时经事件禁用并给指引）。 */
+    let f_import = MenuItem::with_id(app, "file-import", "导入(&I)...", true, None::<&str>)?;
     let f_save = MenuItem::with_id(app, "file-save", "保存(&S)", true, Some("CmdOrCtrl+S"))?;
     let f_save_as = MenuItem::with_id(
         app,
@@ -867,15 +1096,23 @@ fn build_menu<R: tauri::Runtime>(
     )?;
     /* CR-50 / T-016：打印 / 打印预览（Ctrl+P 已被快速打开占用，故无加速器）。 */
     let f_print = MenuItem::with_id(app, "file-print", "打印(&R)...", true, None::<&str>)?;
-    /* CR-37 导出子菜单：T-014 覆盖上次导出 / 基础 HTML 导出。 */
+    /* CR-37 导出子菜单：T-014 覆盖上次导出 / 基础 HTML 导出。
+       CR-53 / T-015：末尾追加运行时同步的「自定义导出」子菜单。 */
     let x_html = MenuItem::with_id(app, "file-export-html", "导出为 HTML(&H)...", true, None::<&str>)?;
     let x_overwrite = MenuItem::with_id(app, "file-export-overwrite", "用上次设置覆盖导出(&P)", true, None::<&str>)?;
-    let export_menu = Submenu::with_items(
-        app,
-        "导出(&X)",
-        true,
-        &[&x_html, &x_overwrite],
-    )?;
+    let custom_items = custom_export_snapshot();
+    let mut custom_menus: Vec<MenuItem<R>> = Vec::new();
+    for item in custom_items.iter().filter(|i| i.enabled) {
+        let id = format!("file-export-custom-{}", item.id);
+        custom_menus.push(MenuItem::with_id(app, &id, &item.name, true, None::<&str>)?);
+    }
+    let custom_refs: Vec<&dyn tauri::menu::IsMenuItem<R>> = custom_menus
+        .iter()
+        .map(|m| m as &dyn tauri::menu::IsMenuItem<R>)
+        .collect();
+    let x_custom = Submenu::with_items(app, "自定义导出(&C)", !custom_refs.is_empty(), &custom_refs)?;
+    let export_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![&x_html, &x_overwrite, &x_custom];
+    let export_menu = Submenu::with_items(app, "导出(&X)", true, &export_items)?;
     let f_close = PredefinedMenuItem::close_window(app, None)?;
     let f_quit = PredefinedMenuItem::quit(app, None)?;
     let file = Submenu::with_items(
@@ -888,6 +1125,7 @@ fn build_menu<R: tauri::Runtime>(
             &f_open,
             &f_open_folder,
             &f_quick,
+            &f_import,
             &PredefinedMenuItem::separator(app)?,
             &f_save,
             &f_save_as,

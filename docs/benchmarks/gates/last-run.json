@@ -1,7 +1,7 @@
 {
   "schema": "xinfeimd.gate-run/1",
   "stage": "release",
-  "produced_at": "2026-11-24T08:52:41.674Z",
+  "produced_at": "2026-11-24T09:39:03.849Z",
   "producer": "agent",
   "exit_code": 2,
   "summary": {
@@ -67,7 +67,7 @@
   },
   "ui_tokens": {
     "nakedColors": [
-      "src/components/PreferencesModal.vue:345 rgba(",
+      "src/components/PreferencesModal.vue:429 rgba(",
       "src/components/StatusBar.vue:149 rgba(",
       "src/components/StatusBar.vue:154 rgba(",
       "src/components/StatusBar.vue:194 rgba("
@@ -146,7 +146,7 @@
       "id": "G-06",
       "name": "UI token 单一事实源",
       "status": "FAIL",
-      "detail": "裸色值 4 处（例: src/components/PreferencesModal.vue:345 rgba(）；非刻度间距 12 处（例: src/components/FileTreeNode.vue:107 1px）；规范有而 tokens.css 缺: --ui-titlebar-h, --shadow-divider-bottom, --shadow-divider-top, --shadow-divider-right；实现侧额外变量 6 个（WARN，不阻断）",
+      "detail": "裸色值 4 处（例: src/components/PreferencesModal.vue:429 rgba(）；非刻度间距 12 处（例: src/components/FileTreeNode.vue:107 1px）；规范有而 tokens.css 缺: --ui-titlebar-h, --shadow-divider-bottom, --shadow-divider-top, --shadow-divider-right；实现侧额外变量 6 个（WARN，不阻断）",
       "evidence": "src/styles/tokens.css",
       "gate": "G-06"
     },
@@ -218,7 +218,7 @@
       "id": "G-12",
       "name": "V1.0 发布总闸",
       "status": "BLOCK",
-      "detail": "前置门禁未全绿: G-05=BLOCK, G-06=FAIL, G-07=FAIL, G-08=BLOCK, G-09=FAIL, G-13=FAIL；功能清单关闭 0/69（不复制 4 条不计入分母）；不发版",
+      "detail": "前置门禁未全绿: G-05=BLOCK, G-06=FAIL, G-07=FAIL, G-08=BLOCK, G-09=FAIL, G-13=FAIL；不发版",
       "evidence": "docs/evidence/release-checklist.md",
       "gate": "G-12"
     }

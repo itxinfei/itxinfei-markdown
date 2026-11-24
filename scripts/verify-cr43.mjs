@@ -53,8 +53,9 @@ try {
   ctx = await connect();
   await new Promise(r => setTimeout(r, 2500));
 
-  // 测试前清理 assets 目录残留
+  // 测试前清理 assets 目录残留；夹具会被自动保存回写，先重置为固定基线
   fs.rmSync(ASSETS_DIR, { recursive: true, force: true });
+  fs.writeFileSync(path.join(ROOT, "paste-doc.md"), "# 粘贴图片演示\n\n在此段落下粘贴截图。\n", "utf8");
 
   // 1. 打开 fixture 文档
   await ctx.ev(`window.dispatchEvent(new CustomEvent('xinfeimd:tree-load',{detail:${JSON.stringify(ROOT)}}))`);

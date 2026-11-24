@@ -478,7 +478,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--bg-mask);
 }
 /* CR-56：360px 单列长卷 → 760px 两列（左分类 / 右内容）。
    原实现 10 个分组堆叠共 758px 高，被 546px 的框裁掉底部三组且药丸被迫换行。 */

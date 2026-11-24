@@ -104,7 +104,6 @@ const emit = defineEmits<{
   display: flex;
   align-items: center;
   min-height: var(--ui-sidebar-row-h);
-  margin: 1px 0;
   padding-top: var(--sp-row-pad-y);
   padding-right: 8px;
   padding-bottom: var(--sp-row-pad-y);

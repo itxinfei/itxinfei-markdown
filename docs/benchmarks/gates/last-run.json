@@ -1,12 +1,12 @@
 {
   "schema": "xinfeimd.gate-run/1",
   "stage": "release",
-  "produced_at": "2026-11-24T11:43:13.181Z",
+  "produced_at": "2026-11-24T12:22:21.530Z",
   "producer": "agent",
   "exit_code": 2,
   "summary": {
-    "PASS": 10,
-    "FAIL": 2,
+    "PASS": 11,
+    "FAIL": 1,
     "BLOCK": 3,
     "SKIP": 0
   },
@@ -62,36 +62,13 @@
   },
   "wording": {
     "hits": [],
-    "exempted": 49,
+    "exempted": 50,
     "requirement_rows_checked": 68
   },
   "ui_tokens": {
-    "nakedColors": [
-      "src/components/PreferencesModal.vue:481 rgba(",
-      "src/components/StatusBar.vue:149 rgba(",
-      "src/components/StatusBar.vue:154 rgba(",
-      "src/components/StatusBar.vue:194 rgba("
-    ],
-    "offScale": [
-      "src/components/FileTreeNode.vue:107 1px",
-      "src/components/FileTreePanel.vue:359 10px",
-      "src/components/FileTreePanel.vue:363 6px",
-      "src/components/FileTreePanel.vue:364 6px",
-      "src/components/FileTreePanel.vue:364 10px",
-      "src/components/OutlinePanel.vue:184 6px",
-      "src/components/OutlinePanel.vue:184 10px",
-      "src/components/OutlinePanel.vue:193 1px",
-      "src/components/OutlinePanel.vue:200 1px",
-      "src/components/StatusBar.vue:131 2px",
-      "src/components/StatusBar.vue:182 2px",
-      "src/components/StatusBar.vue:182 6px"
-    ],
-    "specMissing": [
-      "--ui-titlebar-h",
-      "--shadow-divider-bottom",
-      "--shadow-divider-top",
-      "--shadow-divider-right"
-    ],
+    "nakedColors": [],
+    "offScale": [],
+    "specMissing": [],
     "extra": [
       "--code-hl-keyword",
       "--code-hl-string",
@@ -130,7 +107,7 @@
       "id": "G-04",
       "name": "表述合规（禁用词 / 四态标记）",
       "status": "PASS",
-      "detail": "禁用词命中 0（已豁免词表定义行 49 行），四态标记无误用",
+      "detail": "禁用词命中 0（已豁免词表定义行 50 行），四态标记无误用",
       "evidence": "docs/benchmarks/gates/last-run.json",
       "gate": "G-04"
     },
@@ -145,9 +122,9 @@
     {
       "id": "G-06",
       "name": "UI token 单一事实源",
-      "status": "FAIL",
-      "detail": "裸色值 4 处（例: src/components/PreferencesModal.vue:481 rgba(）；非刻度间距 12 处（例: src/components/FileTreeNode.vue:107 1px）；规范有而 tokens.css 缺: --ui-titlebar-h, --shadow-divider-bottom, --shadow-divider-top, --shadow-divider-right；实现侧额外变量 6 个（WARN，不阻断）",
-      "evidence": "src/styles/tokens.css",
+      "status": "PASS",
+      "detail": "裸值 0、非刻度间距 0、token 名一致",
+      "evidence": "docs/benchmarks/gates/last-run.json",
       "gate": "G-06"
     },
     {
@@ -218,7 +195,7 @@
       "id": "G-12",
       "name": "V1.0 发布总闸",
       "status": "BLOCK",
-      "detail": "前置门禁未全绿: G-05=BLOCK, G-06=FAIL, G-08=BLOCK, G-13=FAIL；不发版",
+      "detail": "前置门禁未全绿: G-05=BLOCK, G-08=BLOCK, G-13=FAIL；不发版",
       "evidence": "docs/evidence/release-checklist.md",
       "gate": "G-12"
     }

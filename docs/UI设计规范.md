@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | **v1.5**（2026-11-22 CR-28 分区柔和化：1.4 形状表新增 chrome 分界阴影 / 选中行抬升阴影 / `--radius-panel` 共 5 项 `[目标]` token；61 条要求、12 条硬约束、16 条反模式与正文排版度量不变） |
+| 文档版本 | **v1.6**（2026-11-24 CR-56 + CR-57：① CR-56 按 Typora 0.9.98 实测校准 7 条阈值（行高 1.6 / 代码 0.9em·14.4px / 引用 4px·15px / 粗体 700 / 编辑区上下 20·100 / 列表缩进 30 / 状态栏 30）并回填 5.2 校准表；② CR-57 补齐 1.4 表登记的 `--shadow-divider-*` 定义、移除 CR-46 已废弃的 `--ui-titlebar-h`、修 1.1 表与 tokens.css 的三处值漂移（状态栏 26→30、内容区上 30→20、下 70→100）；**61 条要求、12 条硬约束、16 条反模式条目数均不变**） |
 | 日期 | 2026-11-11（v1.4 修订 2026-11-13） |
 | 关联基线 | **以 `docs/PRD.md` 当前生效版本为准**（版本号只在 PRD 文首维护，按 D-13 不硬编码）：第 7 章（7.1～7.4）、第 20 章、2.1 / 2.2 / 7.3 / 第 10 章验收第 3 条；`docs/Typora功能清单.md` 当前生效版本；`docs/大模型开发契约.md` 当前生效版本 |
 | 对标版本 | **Typora 0.9.98**（唯一基线，CR-10 / D-19；本机已装实测，`D:\Program Files\Typora`） |
@@ -66,20 +66,21 @@
 | Token | 值 | 状态 | 说明 |
 |---|---|---|---|
 | `--ui-root-font` | 16px | [已校准 0.9.98] | rem 基准，`github.css`/`night.css` `html{font-size:16px}` |
-| `--ui-titlebar-h` | 20px | [已校准 0.9.98] | 单行标题栏，`base-control.css` `--mac-title-bar-height:20px` |
 | `--ui-menubar-h` | 28px | [目标] | 0.9.98 无原生菜单栏实测值，保留目标 |
-| `--ui-statusbar-h` | 26px | [目标] | 0.9.98 无状态栏高度实测值，保留目标 |
+| `--ui-statusbar-h` | 30px | [已校准 0.9.98] | `window.css` `footer{height:30px}`；CR-56 由 26px 校准为 30px |
 | `--ui-tabbar-h` | 32px | [目标] | 仅在存在 ≥2 个标签时出现，0.9.98 无标签栏 |
 | `--ui-sidebar-w` | 270px | [已校准 0.9.98] | 可拖拽范围 180～360px，`base-control.css` `--sidebar-width:270px` |
 | `--ui-sidebar-collapsed-w` | 0px | [目标] | 0.9.98 无折叠概念，保留目标 |
 | `--ui-content-max-w` | 860px | [已校准 0.9.98] | 内容区最大宽，`github.css` `#write{max-width:860px}` |
-| `--ui-content-gutter` | 30px | [已校准 0.9.98] | 内容区左右最小留白，`github.css` `#write{padding:30px}` |
-| `--ui-content-pad-top` | 30px | [已校准 0.9.98] | 编辑区顶部留白，同上 |
-| `--ui-content-pad-bottom` | 70px | [已校准 0.9.98] | 编辑区底部留白，`base-control.css` `#write{padding-bottom:70px}` |
+| `--ui-content-gutter` | 30px | [已校准 0.9.98] | 内容区左右最小留白，`github.css` `#write{padding:20px 30px}` |
+| `--ui-content-pad-top` | 20px | [已校准 0.9.98] | 编辑区顶部留白，同上；CR-56 由误记的 30px 纠正 |
+| `--ui-content-pad-bottom` | 100px | [已校准 0.9.98] | `github.css` `#write{padding-bottom:100px}`（覆盖 `base.css` 70px）；CR-20 已纠正截断误读，CR-56 同步规范表 |
 | `--ui-sidebar-row-h` | 22px | [已校准 0.9.98] | 文件树 / 大纲行高，`base-control.css` `.file-node-icon{line-height:22px}` |
 | `--ui-control-h` | 28px | [目标] | 0.9.98 无按钮高度实测值，保留目标 |
 | `--ui-menu-row-h` | 28px | [目标] | 0.9.98 无菜单行高实测值，保留目标 |
 | `--ui-menu-min-w` | 180px | [目标] | 右键菜单最小宽，0.9.98 无实测值 |
+
+> 标题栏高度 token（原名 ui-titlebar-h，20px）已随 CR-46 移除 DOM 标题栏而废弃（窗口拖拽与控制交由原生标题栏），tokens.css 保留同名注释占位，本表不再登记。
 
 ### 1.2 字体与排版
 
@@ -451,5 +452,6 @@ pnpm gates --stage=release        # 61 条 + 12 硬约束 + 16 反模式 + 例�
 
 | **v1.5** | **2026-11-22** | **CR-28 分区柔和化（范围不变）**：1.4 形状表登记 5 项 chrome token（`--radius-panel:10px`、`--shadow-divider-bottom/top/right`、`--shadow-panel`，均 `[目标]`），并在 `--shadow-none` 行标注例外指向；正文排版度量（`--radius-content:0px`、行内/代码块圆角、限宽、留白）未改。真实 Tauri 桌面窗口 CDP 14/14 见 `docs/PRD.md` 0.2 CR-28 与 `ui-cr28-verification.json`。**61 条要求、12 条硬约束、16 条反模式与正文排版数值均未改动** |
 | **v1.3** | **2026-11-12** | **CR-07 第二轮审查校订**：文首三处章节号错位修正（「第 9 章大模型实现契约」→ 第 8 章；「第 8 章为变更记录」→ 第 9 章；「大模型执行形态见第 9 章」→ 第 8 章）；关联基线按 **D-13** 去掉 3 处硬编码版本号。**61 条要求、12 条硬约束、16 条反模式与全部 `[目标]` 数值均未改动**，逐条见 `docs/需求审查报告-第二轮.md` |
+| **v1.6** | **2026-11-24** | **CR-56 校准 + CR-57 token 自洽（范围不变）**：① CR-56 按 0.9.98 实测校准 7 条阈值（T02 行高 1.6、T05 代码 0.9em、T07 引用 4px/15px、T08 粗体 700、S02 编辑区上下 20/100、L04 列表缩进 30px、S06 状态栏 30px），每条附 0.9.98 选择器依据，5.2 校准表回填 7 行，S02 验收口径改为量取上下内边距；② CR-57 补齐 1.4 表早在 CR-28 登记却未定义的 `--shadow-divider-bottom/top/right`（tokens.css 浅深各一套）、从 1.1 表移除 CR-46 已废弃的 `--ui-titlebar-h`（保留注释说明）、修 1.1 表与 tokens.css 的三处值漂移（`--ui-statusbar-h` 26→30、`--ui-content-pad-top` 30→20、`--ui-content-pad-bottom` 70→100）。**61 条要求、12 条硬约束、16 条反模式条目数不变；阈值只跟随实测，不为凑绿放宽** |
 
 > 合规声明：本文原创撰写，仅描述通用界面结构、排版度量、交互模式与验收方法，不含任何第三方产品的专有文案、视觉资产、主题源码或图标；所有色值与尺寸均为本产品自研的初始目标参数，**不是**对第三方产品资产或源码的复制。涉及对标与版权的实施细节，请结合公司法务与合规要求确认。

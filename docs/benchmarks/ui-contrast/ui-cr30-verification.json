@@ -5,8 +5,8 @@
     "port": 9222,
     "title": "xinfeimd",
     "url": "http://localhost:1420/",
-    "fixture": "e:\\MyCode\\xinfeimd\\docs\\benchmarks\\tree-fixture",
-    "capturedAt": "2026-11-23T14:36:50.517Z"
+    "fixture": "E:\\MyCode\\xinfeimd\\docs\\benchmarks\\tree-fixture",
+    "capturedAt": "2026-11-24T12:19:26.937Z"
   },
   "total": 16,
   "passed": 16,
@@ -14,12 +14,12 @@
     {
       "name": "文件树加载出节点",
       "ok": true,
-      "detail": "rows=8"
+      "detail": "rows=9"
     },
     {
       "name": "树节点含 fixture 文件",
       "ok": true,
-      "detail": "paths=[\"tree-fixture\",\"sub\",\"alert-doc.md\",\"alpha.md\",\"beta.md\",\"export-out.html\",\"long-doc.md\",\"paste-doc.md\"]"
+      "detail": "paths=[\"tree-fixture\",\"large-corpus\",\"sub\",\"alert-doc.md\",\"alpha.md\",\"beta.md\",\"export-out.html\",\"long-doc.md\",\"paste-doc.md\"]"
     },
     {
       "name": "ArrowDown 焦点下移一行",
@@ -34,7 +34,7 @@
     {
       "name": "End 跳到末行",
       "ok": true,
-      "detail": "activeIdx=7 last=7"
+      "detail": "activeIdx=8 last=8"
     },
     {
       "name": "Home 跳到首行",
@@ -54,7 +54,7 @@
     {
       "name": "复制路径写入剪贴板",
       "ok": true,
-      "detail": "clip=e:\\MyCode\\xinfeimd\\docs\\benchmarks\\tree-fixture\\alpha.md"
+      "detail": "clip=E:\\MyCode\\xinfeimd\\docs\\benchmarks\\tree-fixture\\alpha.md"
     },
     {
       "name": "新建文件落到磁盘",
@@ -92,5 +92,5 @@
       "detail": "domMenu=0"
     }
   ],
-  "screenshot": "e:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr30.png"
+  "screenshot": "E:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr30.png"
 }

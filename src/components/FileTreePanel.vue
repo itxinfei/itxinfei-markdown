@@ -356,12 +356,12 @@ onBeforeUnmount(() => {
   min-height: 0;
   overflow-y: auto;
   /* CR-32：左右 8px 内边距，行色块不贴侧栏边缘，与大纲面板一致 */
-  padding: 4px 8px 10px;
+  padding: var(--sp-row-pad-y) 8px var(--sp-btn-pad-x);
 }
 
 .file-notice {
-  margin: 6px 8px 0;
-  padding: 6px 10px;
+  margin: var(--sp-panel-pad-y) 8px 0;
+  padding: var(--sp-panel-pad-y) var(--sp-btn-pad-x);
   border-radius: var(--radius-control);
   background: var(--bg-menu-hover);
   font-size: var(--fs-statusbar);

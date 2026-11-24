@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
   height: 100%;
   overflow-y: auto;
   /* CR-32：左右 8px 内边距，行色块不再贴侧栏边缘 */
-  padding: 6px 8px 10px;
+  padding: var(--sp-panel-pad-y) 8px var(--sp-btn-pad-x);
 }
 
 .outline-list {
@@ -190,14 +190,13 @@ onBeforeUnmount(() => {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 1px;
 }
 
 .outline-item {
   display: flex;
   align-items: center;
   min-height: var(--ui-sidebar-row-h);
-  margin: 1px 0; /* CR-32：色块左右收进由 panel padding 承担 */
+  /* CR-32：色块左右收进由 panel padding 承担；CR-57：去掉 1px 行间隙，行连续 */
   padding-top: var(--sp-row-pad-y);
   padding-right: 8px;
   padding-bottom: var(--sp-row-pad-y);

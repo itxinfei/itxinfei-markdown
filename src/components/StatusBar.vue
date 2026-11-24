@@ -128,7 +128,7 @@ const tools = computed(() => [
 .status-tools {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--sp-actions-gap);
 }
 
 .status-tool {
@@ -146,12 +146,12 @@ const tools = computed(() => [
 }
 
 .status-tool:hover {
-  background: var(--item-hover-bg, rgba(0, 0, 0, 0.06));
+  background: var(--bg-sidebar-hover);
   color: var(--fg-primary);
 }
 
 .status-tool.active {
-  background: var(--item-hover-bg, rgba(0, 0, 0, 0.06));
+  background: var(--bg-sidebar-hover);
   color: var(--accent);
 }
 
@@ -179,7 +179,7 @@ const tools = computed(() => [
 /* CR-45：Git 统计字段——按钮化但视觉融入状态栏，无底色；有改动才上色 */
 .status-git {
   flex: 0 0 auto;
-  padding: 2px 6px;
+  padding: var(--sp-actions-gap) var(--sp-actions-pad-x);
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
@@ -191,7 +191,7 @@ const tools = computed(() => [
 
 .status-git:hover,
 .status-git.active {
-  background: var(--item-hover-bg, rgba(0, 0, 0, 0.06));
+  background: var(--bg-sidebar-hover);
   color: var(--fg-primary);
 }
 

@@ -84,6 +84,7 @@
   --sp-actions-pad-x: 6px;      /* [目标] */
 
   /* 1.3 颜色（浅色，[已校准 0.9.98]：github.css / base-control.css；[目标]：无实测来源） */
+  --bg-mask: rgba(0, 0, 0, 0.25);   /* [目标] 模态遮罩（CR-57：原为 PreferencesModal 裸 rgba） */
   --bg-app: #ffffff;                /* [已校准 0.9.98] */
   --bg-chrome: #fafafa;             /* [已校准 0.9.98] --side-bar-bg-color */
   --bg-code: #f8f8f8;               /* [已校准 0.9.98] code/.md-fences */
@@ -137,6 +138,10 @@
   /* CR-39：分界由柔和阴影晕染改回 1px 细线（--divider-soft），阴影 token 已删 */
   --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.12);
   --shadow-none: none;
+  /* CR-28 登记、CR-57 补齐定义：chrome 分区边界以阴影替代 1px 硬线 */
+  --shadow-divider-bottom: 0 1px 5px rgba(0, 0, 0, 0.06);
+  --shadow-divider-top: 0 -1px 5px rgba(0, 0, 0, 0.06);
+  --shadow-divider-right: 2px 0 6px rgba(0, 0, 0, 0.05);
   --shadow-panel: 0 1px 3px rgba(0, 0, 0, 0.08);           /* [目标] 选中行抬升（CR-28） */
   --dur-hover: 120ms;
   --dur-active: 80ms;
@@ -187,6 +192,10 @@
   --code-hl-func: #8fb3d9;          /* [目标] */
 
   --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.4);  /* [目标] */
+  /* CR-28 登记、CR-57 补齐定义：深色同名低亮度值 */
+  --shadow-divider-bottom: 0 1px 5px rgba(0, 0, 0, 0.4);
+  --shadow-divider-top: 0 -1px 5px rgba(0, 0, 0, 0.4);
+  --shadow-divider-right: 2px 0 6px rgba(0, 0, 0, 0.35);
   --alert-note: #58a6ff;            /* [目标] 深色 NOTE 蓝 */
   --alert-tip: #3fb950;             /* [目标] 深色 TIP 绿 */
   --alert-important: #ab7df8;       /* [目标] 深色 IMPORTANT 紫 */

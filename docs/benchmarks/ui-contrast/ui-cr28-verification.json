@@ -5,10 +5,10 @@
     "port": 9222,
     "title": "xinfeimd",
     "url": "http://localhost:1420/",
-    "capturedAt": "2026-11-23T14:36:40.455Z"
+    "capturedAt": "2026-11-24T12:19:20.055Z"
   },
-  "total": 10,
-  "passed": 10,
+  "total": 11,
+  "passed": 11,
   "checks": [
     {
       "name": "DOM 标题栏已移除（CR-46）",
@@ -40,6 +40,11 @@
       "detail": "bg=rgba(0, 0, 0, 0) widths=[109.5,109.5]"
     },
     {
+      "name": "选中行未使用 accent 硬竖条",
+      "ok": true,
+      "detail": "shadow=rgba(0, 0, 0, 0.08) 0px 1px 3px 0px (sel=tree-row selected)"
+    },
+    {
       "name": "正文块圆角仍为 0（Typora 直角不变）",
       "ok": true,
       "detail": "--radius-content=0px"
@@ -60,5 +65,5 @@
       "detail": "hasTauri=true"
     }
   ],
-  "screenshot": "e:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr28.png"
+  "screenshot": "E:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr28.png"
 }

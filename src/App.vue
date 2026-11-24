@@ -2,7 +2,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { invoke } from "@tauri-apps/api/core";
 import MilkdownEditor from "./components/MilkdownEditor.vue";
 import StatusBar from "./components/StatusBar.vue";
 import Sidebar from "./components/Sidebar.vue";
@@ -24,6 +23,10 @@ import { useViewMode } from "./composables/useViewMode";
 import { useFindReplace } from "./composables/useFindReplace";
 import { useQuickOpen } from "./composables/useQuickOpen";
 import { useExport, EXPORT_EVENT } from "./composables/useExport";
+import {
+  insertImageBlob,
+  IMAGE_UPLOAD_NOTICE_EVENT,
+} from "./composables/useImageUpload";
 
 /* 恢复主题、绑定原生菜单事件（主题 + 侧边栏 + 全量命令）。 */
 initTheme();
@@ -170,6 +173,10 @@ function showNotice(text: string): void {
     statusNotice.value = "";
     noticeTimer = null;
   }, 4000);
+}
+/* CR-52：编辑器侧的图床失败提示统一回流到状态栏（唯一提示出口）。 */
+function onImageUploadNotice(event: Event): void {
+  showNotice(String((event as CustomEvent<unknown>).detail ?? ""));
 }
 async function reopenLastFile(): Promise<void> {
   const done = await documentManager.reopenLast();
@@ -719,11 +726,10 @@ const docDir = computed(() => {
   return index > 0 ? path.slice(0, index) : "";
 });
 
-/* ===== CR-49：右键菜单「插入」组 =====
+/* ===== CR-49 / CR-52：右键菜单「插入」组 =====
    图片：隐藏 file input（WebView2 原生文件选择器，不弹网页对话框——UI 铁律），
-   选定后经 save_image_file 落盘到「文档同目录/assets」（复用 CR-43 后端），
-   再以 schema 的 image 节点插入相对路径；未保存文档由后端拒绝并走状态栏提示。
-   表格走 useEditorCommands.insertTable；链接复用 fmt-link。 */
+   选定后交给 useImageUpload 统一链路：先本地落盘，显式配置图床才上传；
+   上传失败保留本地引用并提示。表格走 insertTable，链接复用 fmt-link。 */
 const imageInputRef = ref<HTMLInputElement | null>(null);
 async function onImageFileChosen(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement;
@@ -732,26 +738,9 @@ async function onImageFileChosen(event: Event): Promise<void> {
   if (!file) return;
   const view = getEditorView();
   if (!view) return;
-  const rawExt = file.name.includes(".") ? file.name.split(".").pop()! : "png";
-  const ext = rawExt.toLowerCase().replace("jpeg", "jpg").replace(/[^a-z0-9]/g, "") || "png";
-  const fileName = `image-${Date.now()}.${ext}`;
+  const mime = file.type || (file.name.toLowerCase().endsWith(".jpg") ? "image/jpeg" : "image/png");
   try {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const rel = await invoke<string>("save_image_file", {
-      bytes: Array.from(bytes),
-      docDir: docDir.value,
-      fileName,
-      /* CR-51 / T-069：图片根目录与默认宽度偏好（title 承载尺寸保 RT 无损）。 */
-      imageRoot: localStorage.getItem("xinfeimd-image-root") || "assets",
-    });
-    const width = Number(localStorage.getItem("xinfeimd-image-width") || "0") || 0;
-    const imageNode = view.state.schema.nodes.image?.create({
-      src: rel,
-      alt: file.name,
-      title: width > 0 && width <= 4096 ? `width=${width}` : "",
-    });
-    if (!imageNode) return;
-    view.dispatch(view.state.tr.replaceSelectionWith(imageNode).scrollIntoView());
+    await insertImageBlob(view, file, mime, file.name, docDir.value);
   } catch (error) {
     showNotice(`插入图片失败：${String(error)}`);
   }
@@ -761,12 +750,14 @@ onMounted(() => {
   window.addEventListener("keydown", onGlobalKeydown);
   window.addEventListener("wheel", onGlobalWheel, { passive: false });
   document.addEventListener("selectionchange", updateCursorPosition);
+  window.addEventListener(IMAGE_UPLOAD_NOTICE_EVENT, onImageUploadNotice);
   updateCursorPosition();
 });
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onGlobalKeydown);
   window.removeEventListener("wheel", onGlobalWheel);
   document.removeEventListener("selectionchange", updateCursorPosition);
+  window.removeEventListener(IMAGE_UPLOAD_NOTICE_EVENT, onImageUploadNotice);
   /* CR-21：释放所有在组件内注册的订阅/定时器，避免卸载后回调继续持有引用。 */
   if (autoSaveTimer) {
     clearTimeout(autoSaveTimer);

@@ -14,6 +14,10 @@ import { taskCheckboxPlugin } from "../plugins/taskCheckbox";
 import { githubAlertPlugin } from "../plugins/githubAlert";
 import { customMarksPlugin, registerStringifyHandlers } from "../plugins/customMarks";
 import { embedSafetyPlugin, EMBED_TRUST_EVENT } from "../plugins/embedSafety";
+import {
+  insertImageBlob,
+  IMAGE_UPLOAD_NOTICE_EVENT,
+} from "../composables/useImageUpload";
 
 /* 不使用 nord 预设主题：视觉由 src/styles/editor.css + tokens.css 接管，
    保证单一事实源，避免两套样式与度量冲突。 */
@@ -157,35 +161,23 @@ watch(
   { immediate: true }
 );
 
-/* CR-43：粘贴图片处理。文件名 image-<时间戳毫秒>.<ext>，后端落盘后
-   以 schema 的 image 节点插入（src=相对路径），失败时仅控制台告警。 */
+/* CR-43 / CR-52：粘贴/拖入图片走统一上传链路；本地落盘失败或上传失败
+   都由 composable 回退本地引用并派发状态栏提示，这里只负责文档内容 emit。 */
 async function handleImagePaste(
   view: EditorView,
   blob: Blob,
   mime: string
 ): Promise<void> {
   try {
-    const ext = mime.split("/")[1]?.replace("jpeg", "jpg") || "png";
-    const fileName = `image-${Date.now()}.${ext}`;
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    const rel = await invoke<string>("save_image_file", {
-      bytes: Array.from(bytes),
-      docDir: props.docDir ?? "",
-      fileName,
-      imageRoot: localStorage.getItem("xinfeimd-image-root") || "assets",
-    });
-    /* CR-51 / T-069：默认宽度写 title（标准属性，序列化无损）；0 时不写。 */
-    const width = Number(localStorage.getItem("xinfeimd-image-width") || "0") || 0;
-    const imageNode = view.state.schema.nodes.image?.create({
-      src: rel,
-      alt: fileName,
-      title: width > 0 && width <= 4096 ? `width=${width}` : "",
-    });
-    if (!imageNode) return;
-    view.dispatch(view.state.tr.replaceSelectionWith(imageNode).scrollIntoView());
+    await insertImageBlob(view, blob, mime, `image-${Date.now()}`, props.docDir ?? "");
     emit("update:modelValue", readMarkdown());
   } catch (error) {
     console.warn("[xinfeimd] 粘贴图片失败", error);
+    window.dispatchEvent(
+      new CustomEvent(IMAGE_UPLOAD_NOTICE_EVENT, {
+        detail: `插入图片失败：${String(error)}`,
+      })
+    );
   }
 }
 

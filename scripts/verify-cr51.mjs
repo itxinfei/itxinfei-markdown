@@ -68,6 +68,7 @@ async function main() {
   const exportSrc = fs.readFileSync(path.join(ROOT, "src", "composables", "useExport.ts"), "utf8");
   const prefsSrc = fs.readFileSync(path.join(ROOT, "src", "components", "PreferencesModal.vue"), "utf8");
   const innerSrc = fs.readFileSync(path.join(ROOT, "src", "components", "MilkdownInner.vue"), "utf8");
+  const uploadSrc = fs.readFileSync(path.join(ROOT, "src", "composables", "useImageUpload.ts"), "utf8");
   const embedSrc = fs.readFileSync(path.join(ROOT, "src", "plugins", "embedSafety.ts"), "utf8");
   const libRs = fs.readFileSync(path.join(ROOT, "src-tauri", "src", "lib.rs"), "utf8");
 
@@ -100,8 +101,8 @@ async function main() {
   ck("T-069 save_image_file 接受 image_root 且防穿越",
     libRs.includes("image_root: Option<String>") && libRs.includes("root.contains(\"..\")") &&
     libRs.includes('return Err("图片根目录仅允许文档目录下的相对路径"'));
-  ck("T-069 图片尺寸写 title + imageAttr 注入 style（RT 无损）",
-    innerSrc.includes('title: width > 0 && width <= 4096 ? `width=${width}` : ""') &&
+  ck("T-069 图片尺寸写 title + imageAttr 注入 style（CR-52 统一入口后同步）",
+    uploadSrc.includes('title: width > 0 && width <= 4096 ? `width=${width}` : ""') &&
     innerSrc.includes("ctx.set(imageAttr.key") && innerSrc.includes("style: `width:${width}px`"));
   ck("T-069 网络图下载：fetch 仅 http(s) + 落盘复用 save_image_file",
     innerSrc.includes("async function handleNetworkImage") &&

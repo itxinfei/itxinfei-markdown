@@ -102,7 +102,10 @@ try {
   // 6. 未保存文档粘贴 → 错误提示路径（docDir 空）源码断言即可（UI 提示走 console.warn）
   const innerVue = fs.readFileSync("src/components/MilkdownInner.vue", "utf8");
   const libRs = fs.readFileSync("src-tauri/src/lib.rs", "utf8");
-  ck("paste 拦截与 handleImagePaste 接线", innerVue.includes('i.type.startsWith("image/")') && innerVue.includes('invoke<string>("save_image_file"'));
+  const uploadComposable = fs.readFileSync("src/composables/useImageUpload.ts", "utf8");
+  ck("paste 拦截与 handleImagePaste 接线（CR-52 收归统一入口）",
+    innerVue.includes('i.type.startsWith("image/")') && innerVue.includes("insertImageBlob(") &&
+    uploadComposable.includes('invoke<string>("save_image_file"'));
   ck("save_image_file 注册且文件名白名单", libRs.includes("fn save_image_file") && libRs.includes("save_image_file,") && libRs.includes('starts_with(\'.\')'));
 
   // 清理测试产物（磁盘断言已记录证据于 JSON）

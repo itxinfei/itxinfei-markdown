@@ -8,7 +8,7 @@
     {
       "name": "覆盖导出真实落盘",
       "status": "PASS",
-      "detail": "path=E:\\MyCode\\xinfeimd\\docs\\benchmarks\\tree-fixture\\export-out.html"
+      "detail": "path=e:\\MyCode\\xinfeimd\\docs\\benchmarks\\tree-fixture\\export-out.html"
     },
     {
       "name": "独立 HTML 结构完整",
@@ -23,7 +23,7 @@
     {
       "name": "上次导出路径保持",
       "status": "PASS",
-      "detail": "stored=E:\\MyCode\\xinfeimd\\docs\\benchmarks\\tree-fixture\\export-out.html"
+      "detail": "stored=e:\\MyCode\\xinfeimd\\docs\\benchmarks\\tree-fixture\\export-out.html"
     },
     {
       "name": "编辑后覆盖导出内容同步",
@@ -41,5 +41,5 @@
       "detail": ""
     }
   ],
-  "generated_at": "2026-11-24T08:28:48.494Z"
+  "generated_at": "2026-11-24T08:49:45.859Z"
 }

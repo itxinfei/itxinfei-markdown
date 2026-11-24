@@ -1,8 +1,8 @@
 {
   "cr": "CR-42",
   "total": 10,
-  "pass": 9,
-  "fail": 1,
+  "pass": 10,
+  "fail": 0,
   "skip": 0,
   "results": [
     {
@@ -11,9 +11,9 @@
       "detail": "{\"ce\":\"true\"}"
     },
     {
-      "name": "偏好「编辑区」组含只读开关（2 开关）",
-      "status": "FAIL",
-      "detail": "{\"groups\":5,\"switches\":3,\"readOnlyOn\":false}"
+      "name": "偏好「编辑区」组含只读开关（CR-50 后 3 开关）",
+      "status": "PASS",
+      "detail": "{\"groups\":9,\"switches\":3,\"readOnlyOn\":false}"
     },
     {
       "name": "只读开关落盘并即时生效（contenteditable=false）",
@@ -56,5 +56,5 @@
       "detail": ""
     }
   ],
-  "generated_at": "2026-11-24T07:39:08.258Z"
+  "generated_at": "2026-11-24T08:50:16.474Z"
 }

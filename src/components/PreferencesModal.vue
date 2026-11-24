@@ -31,6 +31,12 @@ const frontmatterExport = ref(localStorage.getItem("xinfeimd-frontmatter-export"
 /* CR-51 / T-069：图片根目录（相对文档目录，默认 assets）与图片默认宽度（px，0=原尺寸）。 */
 const imageRoot = ref(localStorage.getItem("xinfeimd-image-root") || "assets");
 const imageWidth = ref(Number(localStorage.getItem("xinfeimd-image-width") || "0") || 0);
+/* CR-52 / T-071：图床上传默认关闭；仅显式选择后才调用外部上传器。 */
+const imageUpload = ref<"off" | "picgo" | "custom">(
+  (localStorage.getItem("xinfeimd-image-upload") as "off" | "picgo" | "custom") || "off"
+);
+const imageUploadCommand = ref(localStorage.getItem("xinfeimd-image-upload-cmd") || "");
+const imageUploadArgs = ref(localStorage.getItem("xinfeimd-image-upload-args") || "upload {file}");
 /* CR-51 / T-070：嵌入内容信任开关（默认关闭，F-21 安全模式）。 */
 const trustEmbeds = ref(localStorage.getItem("xinfeimd-trust-embeds") === "1");
 /* CR-42 / T-056：只读模式开关（写入后由 App.vue watch 生效）。 */
@@ -54,6 +60,11 @@ watch(
       frontmatterExport.value = localStorage.getItem("xinfeimd-frontmatter-export") === "1";
       imageRoot.value = localStorage.getItem("xinfeimd-image-root") || "assets";
       imageWidth.value = Number(localStorage.getItem("xinfeimd-image-width") || "0") || 0;
+      imageUpload.value =
+        (localStorage.getItem("xinfeimd-image-upload") as typeof imageUpload.value) || "off";
+      imageUploadCommand.value = localStorage.getItem("xinfeimd-image-upload-cmd") || "";
+      imageUploadArgs.value =
+        localStorage.getItem("xinfeimd-image-upload-args") || "upload {file}";
       trustEmbeds.value = localStorage.getItem("xinfeimd-trust-embeds") === "1";
       headingNumber.value = localStorage.getItem("xinfeimd-heading-number") === "1";
       document.addEventListener("keydown", onKeydown);
@@ -139,6 +150,34 @@ function onImageWidthInput(value: string): void {
   imageWidth.value = Math.floor(n);
   if (n > 0) localStorage.setItem("xinfeimd-image-width", String(Math.floor(n)));
   else localStorage.removeItem("xinfeimd-image-width");
+}
+
+/* CR-52 / T-071：上传器三档，默认 off；命令与参数只做前端同步校验，
+   真正拦截在 Rust upload_image（无 shell、控制字符与元字符拒绝）。 */
+function pickImageUploadProvider(value: "off" | "picgo" | "custom"): void {
+  imageUpload.value = value;
+  localStorage.setItem("xinfeimd-image-upload", value);
+}
+
+function onImageUploadCommandInput(value: string): void {
+  const safe = value.length <= 260 && !value.includes("..") &&
+    !/[\r\n\0&|;<>$`'"\u0000-\u001f]/.test(value) &&
+    (value === "" || value.startsWith("/") || value.startsWith("\\") ||
+      /^[a-zA-Z]:[\\/]/.test(value) || /^[\w.-]+$/.test(value));
+  if (!safe) return;
+  imageUploadCommand.value = value;
+  if (value) localStorage.setItem("xinfeimd-image-upload-cmd", value);
+  else localStorage.removeItem("xinfeimd-image-upload-cmd");
+}
+
+function onImageUploadArgsInput(value: string): void {
+  const tokens = value.trim().split(/\s+/).filter(Boolean);
+  const safe = value.length <= 600 && tokens.length <= 12 &&
+    tokens.every((token) => token.length <= 300) &&
+    !/[\r\n\0&|;<>$`'"\u0000-\u001f]/.test(value);
+  if (!safe) return;
+  imageUploadArgs.value = value;
+  localStorage.setItem("xinfeimd-image-upload-args", value);
 }
 
 /* CR-51 / T-070：切换信任即时广播给编辑器（html 节点视图订阅同源事件）。 */
@@ -265,6 +304,22 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
             <span>默认宽度（px，0 = 原尺寸）</span>
             <input class="prefs-input" type="number" min="0" max="4096" :value="imageWidth" @change="onImageWidthInput(($event.target as HTMLInputElement).value)" />
           </label>
+          <div class="prefs-options" role="radiogroup" aria-label="图床上传">
+            <button class="prefs-option" :class="{ active: imageUpload === 'off' }" type="button" role="radio" :aria-checked="imageUpload === 'off'" @click="pickImageUploadProvider('off')">关闭</button>
+            <button class="prefs-option" :class="{ active: imageUpload === 'picgo' }" type="button" role="radio" :aria-checked="imageUpload === 'picgo'" @click="pickImageUploadProvider('picgo')">PicGo/PicList</button>
+            <button class="prefs-option" :class="{ active: imageUpload === 'custom' }" type="button" role="radio" :aria-checked="imageUpload === 'custom'" @click="pickImageUploadProvider('custom')">自定义命令</button>
+          </div>
+          <p v-if="imageUpload === 'picgo'" class="prefs-hint">使用 PATH 中的 picgo upload；失败自动回退本地图片</p>
+          <template v-if="imageUpload === 'custom'">
+            <label class="prefs-field">
+              <span>可执行文件</span>
+              <input class="prefs-input" type="text" :value="imageUploadCommand" placeholder="picgo 或上传器路径" @change="onImageUploadCommandInput(($event.target as HTMLInputElement).value)" />
+            </label>
+            <label class="prefs-field">
+              <span>参数（{file} = 本地图片）</span>
+              <input class="prefs-input" type="text" :value="imageUploadArgs" placeholder="upload {file}" @change="onImageUploadArgsInput(($event.target as HTMLInputElement).value)" />
+            </label>
+          </template>
         </section>
 
         <section class="prefs-group">

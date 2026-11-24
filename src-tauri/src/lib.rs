@@ -18,6 +18,7 @@ pub fn run() {
             read_text_file,
             open_external,
             save_image_file,
+            upload_image,
             git_head_text,
             pick_file_path,
             pick_save_path,
@@ -232,6 +233,156 @@ fn save_image_file(bytes: Vec<u8>, doc_dir: String, file_name: String, image_roo
     let path = dir.join(name);
     fs::write(&path, bytes).map_err(|error| error.to_string())?;
     Ok(format!("{}/{}", root.replace('\\', "/"), name))
+}
+
+/* ============ 图床上传（CR-52 / T-071） ============
+   前置条件：图片已经由 save_image_file 落到本地，上传失败时前端保留该本地引用。
+   安全硬规则：① 只接受 picgo / custom 两个 provider；② 自定义命令只作可执行文件路径，
+   参数以独立 argv 传递，不经过 shell；③ 命令与参数禁控制字符/shell 元字符；
+   ④ 文件路径必须仍在文档目录内（canonicalize 防符号链接越界）；⑤ 20 秒超时 kill；
+   ⑥ 只从 stdout 提取 http(s) URL，非 URL 一律按失败处理。 */
+fn is_safe_uploader_command(value: &str) -> bool {
+    let value = value.trim();
+    if value.is_empty() || value.len() > 260 || value.contains("..") {
+        return false;
+    }
+    if value.chars().any(|c| {
+        c.is_control() || matches!(c, '&' | '|' | ';' | '<' | '>' | '$' | '`' | '"' | '\'')
+    }) {
+        return false;
+    }
+    let bytes = value.as_bytes();
+    let absolute = value.starts_with('/')
+        || value.starts_with('\\')
+        || (bytes.len() >= 3 && bytes[1] == b':' && (bytes[2] == b'\\' || bytes[2] == b'/'));
+    absolute
+        || value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.')
+}
+
+fn is_safe_relative_file(value: &str) -> bool {
+    let value = value.trim();
+    if value.is_empty() || value.len() > 240 || value.contains("..") {
+        return false;
+    }
+    let bytes = value.as_bytes();
+    if value.starts_with('/')
+        || value.starts_with('\\')
+        || (bytes.len() >= 3 && bytes[1] == b':' && (bytes[2] == b'\\' || bytes[2] == b'/'))
+    {
+        return false;
+    }
+    value
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.' || c == '/' || c == '\\')
+}
+
+fn extract_upload_url(text: &str) -> Option<String> {
+    for line in text.lines().rev() {
+        for marker in ["https://", "http://"] {
+            let Some(index) = line.find(marker) else { continue };
+            let rest = &line[index..];
+            let end = rest
+                .find(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | ')' | ']' | ',' | '}'))
+                .unwrap_or(rest.len());
+            let url = rest[..end]
+                .trim_end_matches(|c: char| matches!(c, '.' | ';' | ')' | ']' | ','));
+            if url.len() <= 2048 && !url.chars().any(char::is_control) {
+                return Some(url.to_string());
+            }
+        }
+    }
+    None
+}
+
+#[tauri::command]
+fn upload_image(
+    doc_dir: String,
+    relative_path: String,
+    provider: String,
+    command: Option<String>,
+    args: Vec<String>,
+) -> Result<String, String> {
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    if doc_dir.trim().is_empty() {
+        return Err("请先保存文档后再上传图片".into());
+    }
+    if !is_safe_relative_file(&relative_path) {
+        return Err("图片相对路径非法".into());
+    }
+    let base = fs::canonicalize(Path::new(doc_dir.trim()))
+        .map_err(|_| "文档目录不存在".to_string())?;
+    let file = base.join(relative_path.trim());
+    let target = fs::canonicalize(&file).map_err(|_| "本地图片不存在".to_string())?;
+    if !target.starts_with(&base) {
+        return Err("图片路径越界".into());
+    }
+    /* Windows canonicalize 返回 \\?\ 前缀，PicGo/PicList 等 CLI 不认；
+       前缀校验仍用 canonical 结果，传给上传器时还原为普通绝对路径。 */
+    let target_text = target.to_string_lossy();
+    let file_arg = target_text
+        .strip_prefix("\\\\?\\")
+        .unwrap_or(&target_text)
+        .to_string();
+
+    let (program, final_args): (String, Vec<String>) = match provider.as_str() {
+        /* PicList Core 安装的 CLI 名仍是 picgo（官方文档口径）。 */
+        "picgo" => ("picgo".into(), vec!["upload".into(), file_arg]),
+        "custom" => {
+            let custom = command.unwrap_or_default();
+            if !is_safe_uploader_command(&custom) {
+                return Err("自定义上传命令非法".into());
+            }
+            if args.len() > 12 || args.iter().any(|a| a.len() > 300 || a.chars().any(char::is_control)) {
+                return Err("自定义上传参数非法".into());
+            }
+            let mut resolved: Vec<String> = args
+                .into_iter()
+                .map(|a| a.replace("{file}", &file_arg))
+                .collect();
+            if !resolved.iter().any(|a| a == &file_arg) {
+                resolved.push(file_arg);
+            }
+            (custom.trim().to_string(), resolved)
+        }
+        _ => return Err("未知图床上传器".into()),
+    };
+
+    let mut child = Command::new(&program)
+        .args(&final_args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("无法启动上传器：{}", e))?;
+
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    return Err("上传器超时".into());
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(e) => return Err(format!("上传器状态读取失败：{}", e)),
+        }
+    };
+
+    let mut stdout = String::new();
+    if let Some(mut pipe) = child.stdout.take() {
+        pipe.read_to_string(&mut stdout)
+            .map_err(|_| "上传器输出非 UTF-8".to_string())?;
+    }
+    if !status.success() {
+        return Err(format!("上传器退出码 {}", status.code().unwrap_or(-1)));
+    }
+    extract_upload_url(&stdout).ok_or_else(|| "上传器未返回 http(s) 链接".into())
 }
 
 /* ============ 文件打开 / 保存命令 ============ */

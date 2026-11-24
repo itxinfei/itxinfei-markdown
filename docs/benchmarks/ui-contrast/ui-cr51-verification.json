@@ -49,7 +49,7 @@
       "detail": ""
     },
     {
-      "name": "T-069 图片尺寸写 title + imageAttr 注入 style（RT 无损）",
+      "name": "T-069 图片尺寸写 title + imageAttr 注入 style（CR-52 统一入口后同步）",
       "ok": true,
       "detail": ""
     },

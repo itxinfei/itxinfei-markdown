@@ -1,0 +1,123 @@
+{
+  "cr": "CR-52",
+  "pass": 23,
+  "fail": 0,
+  "results": [
+    {
+      "name": "Rust 注册 upload_image 命令",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "provider 只接受 picgo / custom",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无 shell：独立 argv + 命令/参数控制字符拒绝",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "相对路径白名单 + canonicalize 防符号链接越界",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "20 秒超时 + 仅提取 http(s) URL",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "统一入口：本地落盘 → 可选上传 → 远程/本地引用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "上传失败回退本地并经状态栏提示",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "默认关闭：非法/缺失配置一律按 off 处理",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "右键插入与粘贴/拖入共用统一入口",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "偏好三档 + 自定义命令/参数入口",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "偏好面板图片组含三档图床选项",
+      "ok": true,
+      "detail": "[\"关闭\",\"PicGo/PicList\",\"自定义命令\"]"
+    },
+    {
+      "name": "选择 PicGo/PicList 写 localStorage",
+      "ok": true,
+      "detail": "picgo"
+    },
+    {
+      "name": "自定义命令暴露可执行文件与参数两个输入",
+      "ok": true,
+      "detail": "inputs=2"
+    },
+    {
+      "name": "自定义命令输入即时落盘",
+      "ok": true,
+      "detail": "mock-uploader"
+    },
+    {
+      "name": "自定义上传器真实执行并返回远程 URL",
+      "ok": true,
+      "detail": "OK:https://img.example.test/cr52-upload-probe.png"
+    },
+    {
+      "name": "上传器收到独立 argv（含本地绝对路径与 {file} 替换）",
+      "ok": true,
+      "detail": "{\"file\":\"E:\\\\MyCode\\\\xinfeimd\\\\docs\\\\benchmarks\\\\tree-fixture\\\\cr52-upload-probe.png\",\"args\":[\"--record=E:\\\\MyCode\\\\xinfeimd\\\\docs\\\\benchmarks\\\\tree-fixture\\\\cr52-uploader-record.json\",\"E:\\\\MyCode\\\\xinfeimd\\\\docs\\\\benchmarks\\\\tree-fixture\\\\cr52-upload-probe.png\"]}"
+    },
+    {
+      "name": "上传器非零退出按失败返回（由前端回退本地）",
+      "ok": true,
+      "detail": "ERR:上传器退出码 1"
+    },
+    {
+      "name": "shell 元字符命令被拒绝",
+      "ok": true,
+      "detail": "ERR:自定义上传命令非法"
+    },
+    {
+      "name": "相对路径越界被拒绝",
+      "ok": true,
+      "detail": "ERR:图片相对路径非法"
+    },
+    {
+      "name": "未知 provider 被拒绝",
+      "ok": true,
+      "detail": "ERR:未知图床上传器"
+    },
+    {
+      "name": "粘贴图片：上传成功插入远程 URL",
+      "ok": true,
+      "detail": "{\"title\":\"xinfeimd\",\"srcs\":[\"assets/image-1795436533734.png\",\"https://img.example.test/image-1795510125108.png\"],\"notice\":\"文件\\n大纲\\n粘贴图片演示\\n主页\\n设置\\nAI\\n粘贴图片演示\\n\\n在此段落下粘贴截图。\\n\\n\\npaste-doc.md（未保存） · 27 词\\n+1 -1\\nUTF-8 · LF · Markdown · 27 词 · 2:11 · 光标 21\"}"
+    },
+    {
+      "name": "上传器失效：自动回退本地引用且无空链接",
+      "ok": true,
+      "detail": "{\"srcs\":[\"assets/image-1795436533734.png\",\"https://img.example.test/image-1795510125108.png\",\"assets/image-1795510126420.png\"],\"notice\":\"文件\\n大纲\\n粘贴图片演示\\n主页\\n设置\\nAI\\n粘贴图片演示\\n\\n在此段落下粘贴截图。\\n\\n\\n图床上传失败，已回退本地图片：上传器退出码 1\\n+1 -1\\nUTF-8 · LF · Markdown · 31 词 · 2:11 · 光标 22\"}"
+    },
+    {
+      "name": "回退时状态栏给出明确提示",
+      "ok": true,
+      "detail": "true"
+    }
+  ],
+  "generated_at": "2026-11-24T08:48:48.120Z"
+}

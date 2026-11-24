@@ -179,9 +179,11 @@ async function main() {
   /* ── 7. 静态接线断言 ── */
   const appSrc = fs.readFileSync(path.join(ROOT, "src", "App.vue"), "utf8");
   const cmdsSrc = fs.readFileSync(path.join(ROOT, "src", "composables", "useEditorCommands.ts"), "utf8");
-  ck("App.vue 接线：insert-image/insert-table/insert-link + save_image_file + 状态栏提示",
+  const uploadSrc = fs.readFileSync(path.join(ROOT, "src", "composables", "useImageUpload.ts"), "utf8");
+  ck("App.vue 接线：insert-image/insert-table/insert-link + 统一图片入口 + 状态栏提示（CR-52 同步）",
     appSrc.includes('"insert-image"') && appSrc.includes('"insert-table"') && appSrc.includes('"insert-link"') &&
-    appSrc.includes('invoke<string>("save_image_file"') && appSrc.includes("showNotice(`插入图片失败"),
+    appSrc.includes("insertImageBlob(") && uploadSrc.includes('invoke<string>("save_image_file"') &&
+    appSrc.includes("showNotice(`插入图片失败"),
     "ok");
   ck("useEditorCommands：insertTable 装配 gfm 表格节点（table_header_row）且缺节点防御",
     cmdsSrc.includes("insertTable") && cmdsSrc.includes("table_header_row") && cmdsSrc.includes("if (!tableType || !headerRowType || !rowType || !headerCellType || !cellType) return;"),

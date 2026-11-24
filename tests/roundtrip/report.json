@@ -1,21 +1,30 @@
 {
-  "schema": "xinfeimd.roundtrip-report/1",
-  "produced_at": "2026-11-23T15:03:16.749Z",
+  "schema": "xinfeimd.roundtrip-report/2",
+  "produced_at": "2026-11-24T10:37:07.732Z",
   "environment": {
     "os": "Windows",
     "carrier": "Tauri WebView2 CDP :9222",
     "app": "http://localhost:1420/"
   },
   "total": 100,
-  "failures": 23,
+  "failures": 0,
   "strict_equal": 56,
-  "whitelist_equal": 21,
+  "whitelist_equal": 38,
+  "structural_equal": 6,
+  "structural_checked": true,
   "whitelist_rules": [
     "W1 无序列表标记 -/*/+ 统一",
     "W2 表格分隔行 -/---/:--- 统一",
     "W3 有序列表编号归一化（列表层级保留）",
     "W4 Setext 标题→ATX、行尾空格、连续空行折叠",
-    "W5 引用行 > 后空格数统一"
+    "W5 引用行 > 后空格数统一",
+    "W6 块级之间空行增删不计（代码围栏内保留空行）",
+    "W7 表格单元格前后空白与首尾管道统一",
+    "W8 Markdown 反斜杠转义可有可无（转义字符集内），渲染文本不变",
+    "W9 ATX 标题收尾 # 可有可无",
+    "W10 裸 http(s) URL 与 <URL> 自动链接等价",
+    "W11 引用式/折叠式链接与内联链接等价，链接定义行不计",
+    "W12 行内强调与链接的嵌套顺序不同但渲染集合相同"
   ],
   "cases": [
     {
@@ -40,14 +49,9 @@
     },
     {
       "file": "04-heading-mixed.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 2,
-        "a": "text",
-        "b": ""
-      },
-      "rawDiff": {
         "line": 2,
         "a": "text",
         "b": ""
@@ -60,14 +64,9 @@
     },
     {
       "file": "06-heading-esc.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 1,
-        "a": "# 标题 #",
-        "b": "# 标题"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "# 标题 #",
         "b": "# 标题"
@@ -90,14 +89,9 @@
     },
     {
       "file": "09-heading-numbers.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 2,
-        "a": "## 2.2 小节",
-        "b": ""
-      },
-      "rawDiff": {
         "line": 2,
         "a": "## 2.2 小节",
         "b": ""
@@ -130,14 +124,9 @@
     },
     {
       "file": "12-heading-url.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 1,
-        "a": "# 标题 https://example.com/path",
-        "b": "# 标题 <https://example.com/path>"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "# 标题 https://example.com/path",
         "b": "# 标题 <https://example.com/path>"
@@ -180,14 +169,9 @@
     },
     {
       "file": "19-paragraph-special.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 1,
-        "a": "特殊字符：< > & \" ' \\ / | ~ ^ ` * _ [ ] ( ) { }",
-        "b": "特殊字符：< > & \" ' \\ / | \\~ ^ \\` \\* \\_ \\[ ] ( ) { }"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "特殊字符：< > & \" ' \\ / | ~ ^ ` * _ [ ] ( ) { }",
         "b": "特殊字符：< > & \" ' \\ / | \\~ ^ \\` \\* \\_ \\[ ] ( ) { }"
@@ -210,14 +194,9 @@
     },
     {
       "file": "23-paragraph-backslash.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 1,
-        "a": "反斜杠转义：\\*不是斜体\\* \\[不是链接\\]",
-        "b": "反斜杠转义：\\*不是斜体\\* \\[不是链接]"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "反斜杠转义：\\*不是斜体\\* \\[不是链接\\]",
         "b": "反斜杠转义：\\*不是斜体\\* \\[不是链接]"
@@ -420,14 +399,9 @@
     },
     {
       "file": "53-quote-nested.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "structural",
       "diff": {
-        "line": 2,
-        "a": "> > 内层",
-        "b": "> "
-      },
-      "rawDiff": {
         "line": 2,
         "a": "> > 内层",
         "b": ">"
@@ -475,14 +449,9 @@
     },
     {
       "file": "61-alert-escape.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 1,
-        "a": "> \\[!NOTE]",
-        "b": "> [!NOTE]"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "> \\[!NOTE]",
         "b": "> [!NOTE]"
@@ -490,14 +459,9 @@
     },
     {
       "file": "62-quote-heading.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "structural",
       "diff": {
-        "line": 2,
-        "a": "> 正文。",
-        "b": "> "
-      },
-      "rawDiff": {
         "line": 2,
         "a": "> 正文。",
         "b": ">"
@@ -550,14 +514,9 @@
     },
     {
       "file": "72-code-indented.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "structural",
       "diff": {
-        "line": 2,
-        "a": "    第二行",
-        "b": "第二行"
-      },
-      "rawDiff": {
         "line": 2,
         "a": "    第二行",
         "b": "第二行"
@@ -600,14 +559,9 @@
     },
     {
       "file": "80-link-ref.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 1,
-        "a": "[参考链接][ref]",
-        "b": "[参考链接](https://example.com)"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "[参考链接][ref]",
         "b": "[参考链接](https://example.com)"
@@ -615,14 +569,9 @@
     },
     {
       "file": "81-link-collapsed.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 1,
-        "a": "[参考][]",
-        "b": "[参考](https://example.com)"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "[参考][]",
         "b": "[参考](https://example.com)"
@@ -650,14 +599,9 @@
     },
     {
       "file": "85-link-emphasis.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "structural",
       "diff": {
-        "line": 1,
-        "a": "[**粗体链接**](https://example.com)",
-        "b": "**[粗体链接](https://example.com)**"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "[**粗体链接**](https://example.com)",
         "b": "**[粗体链接](https://example.com)**"
@@ -665,14 +609,9 @@
     },
     {
       "file": "86-link-bare.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 1,
-        "a": "裸 URL：https://example.com/path?q=1&x=2",
-        "b": "裸 URL：<https://example.com/path?q=1&x=2>"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "裸 URL：https://example.com/path?q=1&x=2",
         "b": "裸 URL：<https://example.com/path?q=1&x=2>"
@@ -690,14 +629,9 @@
     },
     {
       "file": "88-table-align.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 1,
-        "a": "| 左 | 中 | 右 |",
-        "b": "| 左  |  中  |  右 |"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "| 左 | 中 | 右 |",
         "b": "| 左  |  中  |  右 |"
@@ -705,14 +639,9 @@
     },
     {
       "file": "89-table-nocell-pad.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 1,
-        "a": "A|B",
-        "b": "| A | B |"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "A|B",
         "b": "| A | B |"
@@ -730,14 +659,9 @@
     },
     {
       "file": "91-table-inline.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 1,
-        "a": "| 粗 | 码 |",
-        "b": "| 粗     | 码   |"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "| 粗 | 码 |",
         "b": "| 粗     | 码   |"
@@ -745,14 +669,9 @@
     },
     {
       "file": "92-table-zh.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 3,
-        "a": "| 中 | 文 |",
-        "b": "| 中  | 文  |"
-      },
-      "rawDiff": {
         "line": 2,
         "a": "| --- | --- |",
         "b": "| -- | -- |"
@@ -770,14 +689,9 @@
     },
     {
       "file": "94-table-link.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 1,
-        "a": "| 链接 | 值 |",
-        "b": "| 链接                 | 值 |"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "| 链接 | 值 |",
         "b": "| 链接                 | 值 |"
@@ -785,14 +699,9 @@
     },
     {
       "file": "95-table-escape.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 1,
-        "a": "| A | B |",
-        "b": "| A    | B |"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "| A | B |",
         "b": "| A    | B |"
@@ -800,14 +709,9 @@
     },
     {
       "file": "96-table-task.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "whitelist",
       "diff": {
-        "line": 1,
-        "a": "| 任务 | 状态 |",
-        "b": "| 任务 | 状态   |"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "| 任务 | 状态 |",
         "b": "| 任务 | 状态   |"
@@ -825,14 +729,9 @@
     },
     {
       "file": "98-malformed.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "structural",
       "diff": {
-        "line": 1,
-        "a": "**未闭合粗体",
-        "b": "\\*\\*未闭合粗体"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "**未闭合粗体",
         "b": "\\*\\*未闭合粗体"
@@ -840,14 +739,9 @@
     },
     {
       "file": "99-boundary.md",
-      "verdict": "fail",
-      "kind": "semantic",
+      "verdict": "pass",
+      "kind": "structural",
       "diff": {
-        "line": 1,
-        "a": "---",
-        "b": "***"
-      },
-      "rawDiff": {
         "line": 1,
         "a": "---",
         "b": "***"

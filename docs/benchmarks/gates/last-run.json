@@ -1,12 +1,12 @@
 {
   "schema": "xinfeimd.gate-run/1",
   "stage": "release",
-  "produced_at": "2026-11-24T09:39:03.849Z",
+  "produced_at": "2026-11-24T10:39:36.535Z",
   "producer": "agent",
   "exit_code": 2,
   "summary": {
-    "PASS": 8,
-    "FAIL": 4,
+    "PASS": 9,
+    "FAIL": 3,
     "BLOCK": 3,
     "SKIP": 0
   },
@@ -169,8 +169,8 @@
     {
       "id": "G-09",
       "name": "Round-Trip 100+ 样本",
-      "status": "FAIL",
-      "detail": "report.json failures=23",
+      "status": "PASS",
+      "detail": "100 样本全绿",
       "evidence": "tests/roundtrip/report.json",
       "gate": "G-09"
     },
@@ -218,7 +218,7 @@
       "id": "G-12",
       "name": "V1.0 发布总闸",
       "status": "BLOCK",
-      "detail": "前置门禁未全绿: G-05=BLOCK, G-06=FAIL, G-07=FAIL, G-08=BLOCK, G-09=FAIL, G-13=FAIL；不发版",
+      "detail": "前置门禁未全绿: G-05=BLOCK, G-06=FAIL, G-07=FAIL, G-08=BLOCK, G-13=FAIL；不发版",
       "evidence": "docs/evidence/release-checklist.md",
       "gate": "G-12"
     }

@@ -18,6 +18,41 @@
   word-wrap: break-word;
 }
 
+/* CR-50 / T-062：标题自动编号（偏好开启时挂 <html data-heading-number>，
+   纯 CSS counter 伪元素，不进 ProseMirror doc / 磁盘 md，导出源码不受影响）。 */
+[data-heading-number="1"] .milkdown-host .ProseMirror {
+  counter-reset: h1c;
+}
+[data-heading-number="1"] .milkdown-host .ProseMirror h1 { counter-reset: h2c; }
+[data-heading-number="1"] .milkdown-host .ProseMirror h2 { counter-reset: h3c; }
+[data-heading-number="1"] .milkdown-host .ProseMirror h3 { counter-reset: h4c; }
+[data-heading-number="1"] .milkdown-host .ProseMirror h4 { counter-reset: h5c; }
+[data-heading-number="1"] .milkdown-host .ProseMirror h5 { counter-reset: h6c; }
+[data-heading-number="1"] .milkdown-host .ProseMirror h1::before {
+  counter-increment: h1c;
+  content: counter(h1c) ". ";
+}
+[data-heading-number="1"] .milkdown-host .ProseMirror h2::before {
+  counter-increment: h2c;
+  content: counter(h1c) "." counter(h2c) " ";
+}
+[data-heading-number="1"] .milkdown-host .ProseMirror h3::before {
+  counter-increment: h3c;
+  content: counter(h1c) "." counter(h2c) "." counter(h3c) " ";
+}
+[data-heading-number="1"] .milkdown-host .ProseMirror h4::before {
+  counter-increment: h4c;
+  content: counter(h1c) "." counter(h2c) "." counter(h3c) "." counter(h4c) " ";
+}
+[data-heading-number="1"] .milkdown-host .ProseMirror h5::before {
+  counter-increment: h5c;
+  content: counter(h1c) "." counter(h2c) "." counter(h3c) "." counter(h4c) "." counter(h5c) " ";
+}
+[data-heading-number="1"] .milkdown-host .ProseMirror h6::before {
+  counter-increment: h6c;
+  content: counter(h1c) "." counter(h2c) "." counter(h3c) "." counter(h4c) "." counter(h5c) "." counter(h6c) " ";
+}
+
 /* 标题 */
 .milkdown-host .ProseMirror h1,
 .milkdown-host .ProseMirror h2,

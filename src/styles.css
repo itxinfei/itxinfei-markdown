@@ -402,3 +402,47 @@ body.sidebar-resizing * {
 .quick-open-root {
   min-width: 0;
 }
+
+/* CR-50 / T-016：打印样式。隐藏 UI 外壳，仅打印编辑区正文；
+   @page 页边距用绝对单位（打印语义，非 UI 布局间距，不受 G-06 刻度约束）。 */
+@media print {
+  @page { margin: 20mm; }
+
+  html,
+  body {
+    background: var(--bg-app) !important;
+    color: var(--fg-primary) !important;
+    print-color-adjust: exact;
+  }
+
+  .sidebar,
+  .status-bar,
+  .status-hotzone,
+  .editor-context-menu,
+  .find-replace-bar,
+  .quick-open-mask,
+  .prefs-mask,
+  .git-popup {
+    display: none !important;
+  }
+
+  .app {
+    display: block !important;
+    zoom: 1 !important;
+  }
+
+  .editor-wrap {
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  .milkdown-host,
+  .ProseMirror {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .ProseMirror {
+    outline: none !important;
+  }
+}

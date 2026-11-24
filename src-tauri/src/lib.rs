@@ -657,6 +657,8 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+,"),
     )?;
+    /* CR-50 / T-016：打印 / 打印预览（Ctrl+P 已被快速打开占用，故无加速器）。 */
+    let f_print = MenuItem::with_id(app, "file-print", "打印(&R)...", true, None::<&str>)?;
     /* CR-37 导出子菜单：T-014 覆盖上次导出 / 基础 HTML 导出。 */
     let x_html = MenuItem::with_id(app, "file-export-html", "导出为 HTML(&H)...", true, None::<&str>)?;
     let x_overwrite = MenuItem::with_id(app, "file-export-overwrite", "用上次设置覆盖导出(&P)", true, None::<&str>)?;
@@ -683,6 +685,7 @@ fn build_menu<R: tauri::Runtime>(
             &f_save_as,
             &PredefinedMenuItem::separator(app)?,
             &export_menu,
+            &f_print,
             &PredefinedMenuItem::separator(app)?,
             &f_pref,
             &PredefinedMenuItem::separator(app)?,
@@ -728,6 +731,8 @@ fn build_menu<R: tauri::Runtime>(
     let e_sel_para = MenuItem::with_id(app, "edit-select-paragraph", "选择当前段落", true, None::<&str>)?;
     let e_goto_start = MenuItem::with_id(app, "edit-goto-start", "跳到文档开头", true, None::<&str>)?;
     let e_goto_end = MenuItem::with_id(app, "edit-goto-end", "跳到文档末尾", true, None::<&str>)?;
+    /* T-027：跳到选区（Ctrl+J 由前端监听处理，无原生加速器）。 */
+    let e_jump_sel = MenuItem::with_id(app, "edit-jump-selection", "跳到选区", true, None::<&str>)?;
     let edit = Submenu::with_items(
         app,
         "编辑(&E)",
@@ -756,6 +761,7 @@ fn build_menu<R: tauri::Runtime>(
             &PredefinedMenuItem::separator(app)?,
             &e_goto_start,
             &e_goto_end,
+            &e_jump_sel,
         ],
     )?;
 

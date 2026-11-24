@@ -1,8 +1,8 @@
 {
   "cr": "CR-42",
   "total": 10,
-  "pass": 10,
-  "fail": 0,
+  "pass": 9,
+  "fail": 1,
   "skip": 0,
   "results": [
     {
@@ -12,8 +12,8 @@
     },
     {
       "name": "偏好「编辑区」组含只读开关（2 开关）",
-      "status": "PASS",
-      "detail": "{\"groups\":5,\"switches\":2,\"readOnlyOn\":false}"
+      "status": "FAIL",
+      "detail": "{\"groups\":5,\"switches\":3,\"readOnlyOn\":false}"
     },
     {
       "name": "只读开关落盘并即时生效（contenteditable=false）",
@@ -56,5 +56,5 @@
       "detail": ""
     }
   ],
-  "generated_at": "2026-11-23T14:37:51.805Z"
+  "generated_at": "2026-11-24T07:39:08.258Z"
 }

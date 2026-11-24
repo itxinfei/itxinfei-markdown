@@ -49,6 +49,8 @@ export interface EditorCommands {
   moveToDocStart: () => void;
   /** 跳到文档末尾。 */
   moveToDocEnd: () => void;
+  /** T-027：把视口滚动到当前选区（Ctrl+J 跳到选区）。 */
+  jumpToSelection: () => void;
   // 行内标记
   bold: () => void;
   italic: () => void;
@@ -399,6 +401,12 @@ export function useEditorCommands(getView: () => EditorView | null): EditorComma
     selectParagraph: () => selectTextBlock(),
     moveToDocStart: () => jumpTo("start"),
     moveToDocEnd: () => jumpTo("end"),
+    /* T-027 Ctrl+J：视口跳回当前选区。scrollIntoView 不改变选区与文档内容。 */
+    jumpToSelection: () => {
+      const view = getView();
+      if (!view) return;
+      view.dispatch(view.state.tr.scrollIntoView());
+    },
 
     bold: () => {
       const m = mark(getView(), "strong");

@@ -51,7 +51,7 @@
     {
       "name": "图片已落盘 assets/image-*.png",
       "ok": true,
-      "detail": "[\"image-1795444532261.png\"]"
+      "detail": "[\"image-1795505927902.png\"]"
     },
     {
       "name": "落盘字节非空（PNG 1x1≈92B）",
@@ -61,7 +61,7 @@
     {
       "name": "编辑器插入 image 节点（相对链接，alt=insert.png）",
       "ok": true,
-      "detail": "{\"src\":\"assets/image-1795444532261.png\",\"alt\":\"insert.png\"}"
+      "detail": "{\"src\":\"assets/image-1795505927902.png\",\"alt\":\"insert.png\"}"
     },
     {
       "name": "Markdown 含插入的表格分隔行",
@@ -74,7 +74,7 @@
       "detail": "ok"
     },
     {
-      "name": "Markdown 含图片引用 assets/image-1795444532261.png",
+      "name": "Markdown 含图片引用 assets/image-1795505927902.png",
       "ok": true,
       "detail": "1795436533734.png](assets/image-1795436533734.png)\n\n|    |    |    |\n| :- | :- | :- |\n|    |    |    |\n|    |    |    |\n"
     },
@@ -91,7 +91,7 @@
     {
       "name": "截图证据已保存",
       "ok": true,
-      "detail": "e:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr49.png"
+      "detail": "E:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr49.png"
     }
   ]
 }

@@ -59,8 +59,9 @@ async function main() {
     const items=[...m.querySelectorAll(':scope > .ctx-item, :scope > .ctx-group > .ctx-parent')].map(b=>b.textContent.trim().replace('›','').trim());
     return {visible:m.offsetParent!==null||getComputedStyle(m).display!=='none',items};})()`);
   ck("右键弹出菜单", menu1?.visible === true, JSON.stringify(menu1?.items));
-  ck("基础七项+段落+全选齐全",
-    JSON.stringify(menu1?.items ?? []) === JSON.stringify(["剪切", "复制", "粘贴", "粘贴为纯文本", "复制为纯文本", "复制为 Markdown", "复制为 HTML", "段落", "全选"]),
+  /* CR-49 起新增「插入」组，旧断言 9 项口径同步为 10 项（合法变更，非放宽）。 */
+  ck("基础七项+段落+插入+全选齐全",
+    JSON.stringify(menu1?.items ?? []) === JSON.stringify(["剪切", "复制", "粘贴", "粘贴为纯文本", "复制为纯文本", "复制为 Markdown", "复制为 HTML", "段落", "插入", "全选"]),
     JSON.stringify(menu1?.items));
   const hasSelectAll = await ctx.ev(`[...document.querySelectorAll('.editor-context-menu > .ctx-item')].some(b=>b.textContent.trim()==='全选')`);
   ck("全选项存在", hasSelectAll === true);

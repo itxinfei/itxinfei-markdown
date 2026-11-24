@@ -28,6 +28,10 @@ import { useExport, EXPORT_EVENT } from "./composables/useExport";
 /* 恢复主题、绑定原生菜单事件（主题 + 侧边栏 + 全量命令）。 */
 initTheme();
 void bindThemeMenu();
+/* CR-50 / T-062：恢复标题自动编号开关（CSS counter 由 editor.css 按此属性挂载）。 */
+if (localStorage.getItem("xinfeimd-heading-number") === "1") {
+  document.documentElement.setAttribute("data-heading-number", "1");
+}
 void bindSidebarMenu();
 
 const initial = `# xinfeimd 骨架验证
@@ -290,6 +294,10 @@ function dispatchMenu(id: string): void {
     case "file-export-overwrite":
       void exportOverwrite();
       break;
+    /* CR-50 / T-016：打印 / 打印预览，交浏览器/WebView2 打印对话框。 */
+    case "file-print":
+      window.print();
+      break;
     case "file-reopen":
       void reopenLastFile();
       break;
@@ -341,6 +349,9 @@ function dispatchMenu(id: string): void {
       break;
     case "edit-goto-end":
       commands.moveToDocEnd();
+      break;
+    case "edit-jump-selection":
+      commands.jumpToSelection();
       break;
     case "edit-delete":
       commands.remove();
@@ -650,6 +661,12 @@ function onGlobalKeydown(event: KeyboardEvent): void {
   if (mod && event.key === "End") {
     event.preventDefault();
     commands.moveToDocEnd();
+    return;
+  }
+  /* T-027：跳到选区 Ctrl+J（视口滚动回光标位置，不改选区/文档）。 */
+  if (mod && !event.shiftKey && key === "j") {
+    event.preventDefault();
+    commands.jumpToSelection();
     return;
   }
   /* Ctrl+P 已由原生菜单加速器转发；非 Tauri 环境由前端兜底。 */

@@ -23,6 +23,8 @@ const exportDirMode = ref<"last" | "same">(
 );
 /* CR-42 / T-056：只读模式开关（写入后由 App.vue watch 生效）。 */
 const readOnly = ref(localStorage.getItem("xinfeimd-readonly") === "1");
+/* CR-50 / T-062：标题自动编号（CSS counter，默认关闭）。 */
+const headingNumber = ref(localStorage.getItem("xinfeimd-heading-number") === "1");
 
 watch(
   () => props.open,
@@ -34,6 +36,7 @@ watch(
       defaultView.value = activeView.value;
       exportDirMode.value =
         localStorage.getItem("xinfeimd-export-dir") === "same" ? "same" : "last";
+      headingNumber.value = localStorage.getItem("xinfeimd-heading-number") === "1";
       document.addEventListener("keydown", onKeydown);
     } else {
       document.removeEventListener("keydown", onKeydown);
@@ -83,6 +86,18 @@ function toggleReadOnly(): void {
   emit("readonly-change", readOnly.value);
 }
 
+/* CR-50 / T-062：切换标题编号，即时挂 <html data-heading-number>。 */
+function toggleHeadingNumber(): void {
+  headingNumber.value = !headingNumber.value;
+  if (headingNumber.value) {
+    localStorage.setItem("xinfeimd-heading-number", "1");
+    document.documentElement.setAttribute("data-heading-number", "1");
+  } else {
+    localStorage.removeItem("xinfeimd-heading-number");
+    document.documentElement.removeAttribute("data-heading-number");
+  }
+}
+
 onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 </script>
 
@@ -121,6 +136,10 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           </button>
           <button class="prefs-switch" :class="{ on: readOnly }" type="button" role="switch" :aria-checked="readOnly" @click="toggleReadOnly">
             <span class="prefs-switch-text">{{ readOnly ? "已开启（内容不可编辑，链接可点击）" : "已关闭" }}</span>
+            <span class="prefs-knob"></span>
+          </button>
+          <button class="prefs-switch" :class="{ on: headingNumber }" type="button" role="switch" :aria-checked="headingNumber" @click="toggleHeadingNumber">
+            <span class="prefs-switch-text">{{ headingNumber ? "已开启（标题显示自动编号）" : "已关闭" }}</span>
             <span class="prefs-knob"></span>
           </button>
         </section>

@@ -5,6 +5,7 @@
  * 全 token 样式；Escape 与遮罩点击关闭；焦点可达（UI-K08）。
  */
 import { onBeforeUnmount, ref, watch } from "vue";
+import { invoke } from "@tauri-apps/api/core";
 import { getStoredTheme, setTheme, type Theme } from "../composables/useTheme";
 import { setSidebarDefaultView, useSidebar } from "../composables/useSidebar";
 
@@ -17,10 +18,21 @@ const theme = ref<Theme>(getStoredTheme());
 const autosave = ref(localStorage.getItem("xinfeimd-autosave") !== "0");
 const wheelZoom = ref(localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0");
 const defaultView = ref<"files" | "outline">(activeView.value);
-/* CR-37 / T-017：默认导出目录模式（"last"=上次导出目录 / "same"=文档同目录）。 */
-const exportDirMode = ref<"last" | "same">(
-  localStorage.getItem("xinfeimd-export-dir") === "same" ? "same" : "last"
+/* CR-37 / T-017：默认导出目录模式（last=上次 / same=文档同目录 / custom=自定义）。 */
+const exportDirMode = ref<"last" | "same" | "custom">(
+  (localStorage.getItem("xinfeimd-export-dir") as "last" | "same" | "custom") || "last"
 );
+/* CR-51：自定义目录路径、导出后动作、frontmatter 覆盖开关（默认全关闭/无动作）。 */
+const customExportDir = ref(localStorage.getItem("xinfeimd-export-custom-dir") || "");
+const exportAfter = ref<"none" | "reveal" | "open">(
+  (localStorage.getItem("xinfeimd-export-after") as "none" | "reveal" | "open") || "none"
+);
+const frontmatterExport = ref(localStorage.getItem("xinfeimd-frontmatter-export") === "1");
+/* CR-51 / T-069：图片根目录（相对文档目录，默认 assets）与图片默认宽度（px，0=原尺寸）。 */
+const imageRoot = ref(localStorage.getItem("xinfeimd-image-root") || "assets");
+const imageWidth = ref(Number(localStorage.getItem("xinfeimd-image-width") || "0") || 0);
+/* CR-51 / T-070：嵌入内容信任开关（默认关闭，F-21 安全模式）。 */
+const trustEmbeds = ref(localStorage.getItem("xinfeimd-trust-embeds") === "1");
 /* CR-42 / T-056：只读模式开关（写入后由 App.vue watch 生效）。 */
 const readOnly = ref(localStorage.getItem("xinfeimd-readonly") === "1");
 /* CR-50 / T-062：标题自动编号（CSS counter，默认关闭）。 */
@@ -35,7 +47,14 @@ watch(
       wheelZoom.value = localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0";
       defaultView.value = activeView.value;
       exportDirMode.value =
-        localStorage.getItem("xinfeimd-export-dir") === "same" ? "same" : "last";
+        (localStorage.getItem("xinfeimd-export-dir") as typeof exportDirMode.value) || "last";
+      customExportDir.value = localStorage.getItem("xinfeimd-export-custom-dir") || "";
+      exportAfter.value =
+        (localStorage.getItem("xinfeimd-export-after") as typeof exportAfter.value) || "none";
+      frontmatterExport.value = localStorage.getItem("xinfeimd-frontmatter-export") === "1";
+      imageRoot.value = localStorage.getItem("xinfeimd-image-root") || "assets";
+      imageWidth.value = Number(localStorage.getItem("xinfeimd-image-width") || "0") || 0;
+      trustEmbeds.value = localStorage.getItem("xinfeimd-trust-embeds") === "1";
       headingNumber.value = localStorage.getItem("xinfeimd-heading-number") === "1";
       document.addEventListener("keydown", onKeydown);
     } else {
@@ -73,9 +92,66 @@ function pickDefaultView(view: "files" | "outline"): void {
   setSidebarDefaultView(view);
 }
 
-function pickExportDirMode(mode: "last" | "same"): void {
+function pickExportDirMode(mode: "last" | "same" | "custom"): void {
   exportDirMode.value = mode;
   localStorage.setItem("xinfeimd-export-dir", mode);
+}
+
+/* CR-51 / T-017：自定义目录经原生选择器（无手填路径，避免越界输入）。 */
+async function chooseCustomDir(): Promise<void> {
+  try {
+    const picked = await invoke<string | null>("pick_directory");
+    if (!picked) return;
+    customExportDir.value = picked;
+    localStorage.setItem("xinfeimd-export-custom-dir", picked);
+    pickExportDirMode("custom");
+  } catch {
+    /* 纯浏览器环境（headless 验证）无此命令，保持原值。 */
+  }
+}
+
+function pickExportAfter(value: "none" | "reveal" | "open"): void {
+  exportAfter.value = value;
+  localStorage.setItem("xinfeimd-export-after", value);
+}
+
+function toggleFrontmatterExport(): void {
+  frontmatterExport.value = !frontmatterExport.value;
+  if (frontmatterExport.value) localStorage.setItem("xinfeimd-frontmatter-export", "1");
+  else localStorage.removeItem("xinfeimd-frontmatter-export");
+}
+
+/* CR-51 / T-069：图片根目录与默认宽度。根目录只接受安全相对路径，
+   与 Rust save_image_file 同一白名单口径，双重防护。 */
+function onImageRootInput(value: string): void {
+  const safe = value.length <= 120 && !value.includes("..") &&
+    !/^[a-zA-Z]:[\\/]/.test(value) && !/^[\\/]/.test(value) &&
+    (value === "" || /^[\w/-]+$/.test(value));
+  if (!safe) return;
+  imageRoot.value = value;
+  if (value) localStorage.setItem("xinfeimd-image-root", value);
+  else localStorage.removeItem("xinfeimd-image-root");
+}
+
+function onImageWidthInput(value: string): void {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0 || n > 4096) return;
+  imageWidth.value = Math.floor(n);
+  if (n > 0) localStorage.setItem("xinfeimd-image-width", String(Math.floor(n)));
+  else localStorage.removeItem("xinfeimd-image-width");
+}
+
+/* CR-51 / T-070：切换信任即时广播给编辑器（html 节点视图订阅同源事件）。 */
+function toggleTrustEmbeds(): void {
+  trustEmbeds.value = !trustEmbeds.value;
+  if (trustEmbeds.value) {
+    localStorage.setItem("xinfeimd-trust-embeds", "1");
+    document.documentElement.setAttribute("data-trust-embeds", "1");
+  } else {
+    localStorage.removeItem("xinfeimd-trust-embeds");
+    document.documentElement.removeAttribute("data-trust-embeds");
+  }
+  window.dispatchEvent(new CustomEvent("xinfeimd:trust-embeds", { detail: trustEmbeds.value }));
 }
 
 function toggleReadOnly(): void {
@@ -157,7 +233,46 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           <div class="prefs-options" role="radiogroup" aria-label="默认导出目录">
             <button class="prefs-option" :class="{ active: exportDirMode === 'last' }" type="button" role="radio" :aria-checked="exportDirMode === 'last'" @click="pickExportDirMode('last')">上次导出目录</button>
             <button class="prefs-option" :class="{ active: exportDirMode === 'same' }" type="button" role="radio" :aria-checked="exportDirMode === 'same'" @click="pickExportDirMode('same')">文档同目录</button>
+            <button class="prefs-option" :class="{ active: exportDirMode === 'custom' }" type="button" role="radio" :aria-checked="exportDirMode === 'custom'" @click="chooseCustomDir">自定义目录…</button>
           </div>
+          <p v-if="exportDirMode === 'custom' && customExportDir" class="prefs-hint">{{ customExportDir }}</p>
+        </section>
+
+        <section class="prefs-group">
+          <h3 class="prefs-label">导出后动作</h3>
+          <div class="prefs-options" role="radiogroup" aria-label="导出后动作">
+            <button class="prefs-option" :class="{ active: exportAfter === 'none' }" type="button" role="radio" :aria-checked="exportAfter === 'none'" @click="pickExportAfter('none')">不打开</button>
+            <button class="prefs-option" :class="{ active: exportAfter === 'reveal' }" type="button" role="radio" :aria-checked="exportAfter === 'reveal'" @click="pickExportAfter('reveal')">打开所在目录</button>
+            <button class="prefs-option" :class="{ active: exportAfter === 'open' }" type="button" role="radio" :aria-checked="exportAfter === 'open'" @click="pickExportAfter('open')">打开文件</button>
+          </div>
+        </section>
+
+        <section class="prefs-group">
+          <h3 class="prefs-label">导出高级</h3>
+          <button class="prefs-switch" :class="{ on: frontmatterExport }" type="button" role="switch" :aria-checked="frontmatterExport" @click="toggleFrontmatterExport">
+            <span class="prefs-switch-text">{{ frontmatterExport ? "已开启（文档 YAML frontmatter 可覆盖导出设置）" : "已关闭（忽略 frontmatter 导出字段）" }}</span>
+            <span class="prefs-knob"></span>
+          </button>
+        </section>
+
+        <section class="prefs-group">
+          <h3 class="prefs-label">图片</h3>
+          <label class="prefs-field">
+            <span>根目录（相对文档）</span>
+            <input class="prefs-input" type="text" :value="imageRoot" placeholder="assets" @change="onImageRootInput(($event.target as HTMLInputElement).value)" />
+          </label>
+          <label class="prefs-field">
+            <span>默认宽度（px，0 = 原尺寸）</span>
+            <input class="prefs-input" type="number" min="0" max="4096" :value="imageWidth" @change="onImageWidthInput(($event.target as HTMLInputElement).value)" />
+          </label>
+        </section>
+
+        <section class="prefs-group">
+          <h3 class="prefs-label">嵌入内容安全</h3>
+          <button class="prefs-switch" :class="{ on: trustEmbeds }" type="button" role="switch" :aria-checked="trustEmbeds" @click="toggleTrustEmbeds">
+            <span class="prefs-switch-text">{{ trustEmbeds ? "已信任（渲染白名单视频/嵌入）" : "未信任（嵌入内容仅显示源码）" }}</span>
+            <span class="prefs-knob"></span>
+          </button>
         </section>
       </div>
     </div>
@@ -252,6 +367,34 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   color: var(--fg-selected);
   background: var(--bg-selected);
   border-color: transparent;
+}
+/* CR-51：自定义目录只读回显（长路径截断，不新增视觉层级）。 */
+.prefs-hint {
+  margin: 0;
+  overflow: hidden;
+  color: var(--fg-secondary);
+  font-size: var(--fs-statusbar);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* CR-51：偏好输入行（沿用控件 token，无裸值）。 */
+.prefs-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-row-pad-y);
+  color: var(--fg-primary);
+  font-size: var(--fs-statusbar);
+}
+.prefs-input {
+  width: 140px;
+  padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-app);
+  color: var(--fg-primary);
+  font-family: var(--font-ui);
+  font-size: var(--fs-statusbar);
 }
 .prefs-switch {
   display: flex;

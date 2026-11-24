@@ -1,19 +1,19 @@
 {
   "cr": "CR-36",
   "total": 7,
-  "pass": 7,
-  "fail": 0,
+  "pass": 6,
+  "fail": 1,
   "skip": 0,
   "results": [
     {
       "name": "偏好模态打开且光学居中",
       "status": "PASS",
-      "detail": "{\"visible\":true,\"centered\":true,\"groups\":5}"
+      "detail": "{\"visible\":true,\"centered\":true,\"groups\":9}"
     },
     {
       "name": "五组偏好齐全（CR-37 补默认导出目录）",
-      "status": "PASS",
-      "detail": "groups=5"
+      "status": "FAIL",
+      "detail": "groups=9"
     },
     {
       "name": "主题切换生效（深→浅）",
@@ -33,7 +33,7 @@
     {
       "name": "默认视图写入且不弹侧栏",
       "status": "PASS",
-      "detail": "view=files visibleBefore=0 visibleAfter=0"
+      "detail": "view=files visibleBefore=1 visibleAfter=1"
     },
     {
       "name": "Escape 关闭模态",
@@ -41,5 +41,5 @@
       "detail": "stillOpen=false"
     }
   ],
-  "generated_at": "2026-11-23T14:37:15.110Z"
+  "generated_at": "2026-11-24T08:28:53.589Z"
 }

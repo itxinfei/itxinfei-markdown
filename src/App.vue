@@ -32,6 +32,10 @@ void bindThemeMenu();
 if (localStorage.getItem("xinfeimd-heading-number") === "1") {
   document.documentElement.setAttribute("data-heading-number", "1");
 }
+/* CR-51 / T-070：嵌入内容信任态在启动时恢复（默认未信任，脚本不执行）。 */
+if (localStorage.getItem("xinfeimd-trust-embeds") === "1") {
+  document.documentElement.setAttribute("data-trust-embeds", "1");
+}
 void bindSidebarMenu();
 
 const initial = `# xinfeimd 骨架验证
@@ -90,6 +94,8 @@ const prefsOpen = ref(false);
 const { exportHtml, exportOverwrite } = useExport({
   getView: getEditorView,
   getFilePath: () => documentManager.filePath.value,
+  /* CR-51 / T-018：frontmatter 覆盖读取当前文档 Markdown（源码模式取 textarea）。 */
+  getMarkdown: () => (source.value ? sourceText.value : currentDoc.value),
   notify: showNotice,
 });
 /* 自动化入口：CDP 无法点击原生菜单与保存对话框，detail 为 "html" | "overwrite"。 */
@@ -735,8 +741,15 @@ async function onImageFileChosen(event: Event): Promise<void> {
       bytes: Array.from(bytes),
       docDir: docDir.value,
       fileName,
+      /* CR-51 / T-069：图片根目录与默认宽度偏好（title 承载尺寸保 RT 无损）。 */
+      imageRoot: localStorage.getItem("xinfeimd-image-root") || "assets",
     });
-    const imageNode = view.state.schema.nodes.image?.create({ src: rel, alt: file.name });
+    const width = Number(localStorage.getItem("xinfeimd-image-width") || "0") || 0;
+    const imageNode = view.state.schema.nodes.image?.create({
+      src: rel,
+      alt: file.name,
+      title: width > 0 && width <= 4096 ? `width=${width}` : "",
+    });
     if (!imageNode) return;
     view.dispatch(view.state.tr.replaceSelectionWith(imageNode).scrollIntoView());
   } catch (error) {

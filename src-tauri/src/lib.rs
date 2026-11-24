@@ -22,7 +22,9 @@ pub fn run() {
             pick_file_path,
             pick_save_path,
             pick_export_path,
-            save_text_file
+            save_text_file,
+            pick_directory,
+            reveal_path
         ])
         .menu(build_menu)
         .on_menu_event(|app, event| {
@@ -195,7 +197,7 @@ fn open_external(url: String) -> Result<(), String> {
    保存到「文档同目录 / assets / file_name」，返回相对链接 assets/<file_name>。
    file_name 白名单校验（字母数字-_ 与扩展名），目录不存在则创建。 */
 #[tauri::command]
-fn save_image_file(bytes: Vec<u8>, doc_dir: String, file_name: String) -> Result<String, String> {
+fn save_image_file(bytes: Vec<u8>, doc_dir: String, file_name: String, image_root: Option<String>) -> Result<String, String> {
     let name = file_name.trim();
     if name.is_empty() || name.len() > 80 {
         return Err("文件名非法".into());
@@ -209,11 +211,27 @@ fn save_image_file(bytes: Vec<u8>, doc_dir: String, file_name: String) -> Result
     if doc_dir.trim().is_empty() {
         return Err("请先保存文档后再粘贴图片".into());
     }
-    let dir = PathBuf::from(doc_dir.trim()).join("assets");
+    /* CR-51 / T-069：图片根目录可配置（默认 assets）。防穿越：拒绝绝对/盘符/
+       UNC/含 `..` 的路径，白名单字符，长度上限；最终目录仍在文档目录下。 */
+    let root = image_root
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or("assets");
+    if root.len() > 120
+        || root.starts_with('/')
+        || root.starts_with('\\')
+        || (root.len() >= 3 && root.as_bytes()[1] == b':' && (root.as_bytes()[2] == b'\\' || root.as_bytes()[2] == b'/'))
+        || root.contains("..")
+        || !root.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '/' || c == '\\')
+    {
+        return Err("图片根目录仅允许文档目录下的相对路径".into());
+    }
+    let dir = PathBuf::from(doc_dir.trim()).join(root);
     fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
     let path = dir.join(name);
     fs::write(&path, bytes).map_err(|error| error.to_string())?;
-    Ok(format!("assets/{}", name))
+    Ok(format!("{}/{}", root.replace('\\', "/"), name))
 }
 
 /* ============ 文件打开 / 保存命令 ============ */
@@ -381,6 +399,45 @@ fn pick_export_path(default_dir: Option<String>, file_name: String) -> Result<Op
     }
     let picked = dialog.set_file_name(&file_name).pick_file();
     Ok(picked.map(|path| path.to_string_lossy().to_string()))
+}
+
+/* CR-51 / T-017：自定义导出目录——原生目录选择器，取消返回 None。 */
+#[tauri::command]
+fn pick_directory() -> Result<Option<String>, String> {
+    let picked: Option<PathBuf> = rfd::FileDialog::new()
+        .set_title("选择默认导出目录")
+        .pick_folder();
+    Ok(picked.map(|path| path.to_string_lossy().to_string()))
+}
+
+/* CR-51 / T-017：导出后打开——reveal=true 在文件管理器中选中，false 用默认程序打开。
+   安全：仅接受存在的绝对路径，explorer.exe 以独立参数调用（无 shell 解释）；
+   不允许 http/https 或其他协议，防止借本命令绕过 open_external 的白名单。 */
+#[tauri::command]
+fn reveal_path(path: String, reveal: bool) -> Result<(), String> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return Err("路径为空".into());
+    }
+    let target = PathBuf::from(trimmed);
+    if !target.is_absolute() || !target.exists() {
+        return Err("仅支持存在的绝对路径".into());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let mut command = std::process::Command::new("explorer.exe");
+        if reveal {
+            command.arg("/select,").arg(trimmed);
+        } else {
+            command.arg(trimmed);
+        }
+        command.spawn().map_err(|error| error.to_string())?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("当前平台暂不支持打开所在目录".into())
+    }
 }
 
 /*

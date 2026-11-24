@@ -252,3 +252,15 @@
 .milkdown-host .ProseMirror ::selection {
   background: var(--selection);
 }
+
+/* CR-51 / T-070：白名单嵌入内容（video/iframe/embed）——源码纯文本呈现，
+   不注入可执行 DOM。信任开启后仅以边框区分「已识别」，iframe/embed 永不渲染。 */
+.milkdown-host .ProseMirror .md-embed-recognized {
+  color: var(--fg-secondary);
+  border-bottom: var(--border-w) dashed var(--border);
+  cursor: help;
+}
+html[data-trust-embeds="1"] .milkdown-host .ProseMirror .md-embed-recognized {
+  color: var(--fg-primary);
+  border-bottom-color: var(--border-table);
+}

@@ -3,7 +3,7 @@ import { onBeforeUnmount, watch } from "vue";
 import { Milkdown, useEditor } from "@milkdown/vue";
 import { Editor, rootCtx, defaultValueCtx, editorViewCtx } from "@milkdown/kit/core";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { commonmark } from "@milkdown/kit/preset/commonmark";
+import { commonmark, imageAttr } from "@milkdown/kit/preset/commonmark";
 import { gfm } from "@milkdown/kit/preset/gfm";
 import { getMarkdown, replaceAll } from "@milkdown/kit/utils";
 import { history } from "@milkdown/kit/plugin/history";
@@ -13,10 +13,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { taskCheckboxPlugin } from "../plugins/taskCheckbox";
 import { githubAlertPlugin } from "../plugins/githubAlert";
 import { customMarksPlugin, registerStringifyHandlers } from "../plugins/customMarks";
+import { embedSafetyPlugin, EMBED_TRUST_EVENT } from "../plugins/embedSafety";
 
 /* 不使用 nord 预设主题：视觉由 src/styles/editor.css + tokens.css 接管，
    保证单一事实源，避免两套样式与度量冲突。 */
 const props = defineProps<{ modelValue: string; editable?: boolean; docDir?: string }>();
+
+/* CR-51：图片尺寸写入 title（Markdown 标准属性，RT 无损），渲染时由
+   imageAttr 注入 width 样式；嵌入内容信任开关由 EMBED_TRUST_EVENT 广播。 */
 
 const emit = defineEmits<{ (e: "update:modelValue", value: string): void }>();
 
@@ -29,6 +33,14 @@ const { get, loading } = useEditor(
         // 注册自定义标记（underline/highlight）的 remark-stringify handler，
         // 必须在 init 异步阶段读取 remarkStringifyOptionsCtx 之前完成。
         registerStringifyHandlers(ctx);
+        /* CR-51 / T-069：图片尺寸写入 title（标准 Markdown 属性，RT 无损），
+           渲染时由 imageAttr 注入 style；只接受纯数字且有上限（防 CSS 注入）。 */
+        ctx.set(imageAttr.key, (node: import("@milkdown/kit/prose/model").Node) => {
+          const title = String(node.attrs.title ?? "");
+          const match = /(?:^|\s)width=(\d{1,4})(?:px)?(?:\s|$)/i.exec(title);
+          const width = match ? Number(match[1]) : 0;
+          return width > 0 && width <= 4096 ? { style: `width:${width}px` } : {};
+        });
       })
       .use(commonmark)
       .use(gfm)
@@ -38,6 +50,7 @@ const { get, loading } = useEditor(
       .use(taskCheckboxPlugin)
       .use(githubAlertPlugin)
       .use(customMarksPlugin)
+      .use(embedSafetyPlugin)
 );
 
 function readMarkdown(): string {
@@ -79,6 +92,7 @@ function emitContentChanged(): void {
 let cachedView: EditorView | null = null;
 let contentObserver: MutationObserver | null = null;
 onBeforeUnmount(() => {
+  window.removeEventListener(EMBED_TRUST_EVENT, onEmbedTrustChange);
   contentObserver?.disconnect();
   contentObserver = null;
   if (contentEmitTimer) { clearTimeout(contentEmitTimer); contentEmitTimer = null; }
@@ -114,6 +128,28 @@ watch(
             event.preventDefault();
             void handleImagePaste(view, blob, item.type);
           });
+          /* CR-51 / T-069+T-070：拖入本地图片/视频落盘；拖入 http(s) URL 下载为本地图片。 */
+          view.dom.addEventListener("dragover", (event: DragEvent) => {
+            if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+          });
+          view.dom.addEventListener("drop", (event: DragEvent) => {
+            const dt = event.dataTransfer;
+            if (!dt) return;
+            const file = [...(dt.files ?? [])][0];
+            const url = dt.getData("text/uri-list") || dt.getData("text/plain");
+            if (file?.type.startsWith("image/")) {
+              event.preventDefault();
+              void handleImagePaste(view, file, file.type);
+            } else if (file?.type.startsWith("video/")) {
+              event.preventDefault();
+              void handleVideoDrop(view, file);
+            } else if (/^https?:\/\//i.test(url.trim())) {
+              event.preventDefault();
+              void handleNetworkImage(view, url.trim());
+            }
+          });
+          /* CR-51 / T-070：信任切换广播——重绘装饰，不改变文档内容。 */
+          window.addEventListener(EMBED_TRUST_EVENT, onEmbedTrustChange);
         }
       }
     });
@@ -136,10 +172,14 @@ async function handleImagePaste(
       bytes: Array.from(bytes),
       docDir: props.docDir ?? "",
       fileName,
+      imageRoot: localStorage.getItem("xinfeimd-image-root") || "assets",
     });
+    /* CR-51 / T-069：默认宽度写 title（标准属性，序列化无损）；0 时不写。 */
+    const width = Number(localStorage.getItem("xinfeimd-image-width") || "0") || 0;
     const imageNode = view.state.schema.nodes.image?.create({
       src: rel,
       alt: fileName,
+      title: width > 0 && width <= 4096 ? `width=${width}` : "",
     });
     if (!imageNode) return;
     view.dispatch(view.state.tr.replaceSelectionWith(imageNode).scrollIntoView());
@@ -147,6 +187,54 @@ async function handleImagePaste(
   } catch (error) {
     console.warn("[xinfeimd] 粘贴图片失败", error);
   }
+}
+
+/* CR-51 / T-069：网络图片下载——前端 fetch 转 bytes，复用 save_image_file 落盘。
+   仅 http(s)；失败静默（状态栏由上层统一提示），不产生空链接。 */
+async function handleNetworkImage(view: EditorView, url: string): Promise<void> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return;
+    const type = response.headers.get("content-type") || "";
+    if (!type.startsWith("image/")) return;
+    const blob = await response.blob();
+    await handleImagePaste(view, blob, type);
+  } catch {
+    /* 跨域/CORS/离线失败：保留原链接文本，不插入空节点。 */
+  }
+}
+
+/* CR-51 / T-070：拖入视频文件落盘并以标准 Markdown 链接插入（RT 无损、不注入可执行 DOM）。
+   src 为相对路径，仅当「信任嵌入内容」开启时由 CSS 呈现可控 video 预览。 */
+async function handleVideoDrop(view: EditorView, file: File): Promise<void> {
+  try {
+    const ext = (file.type.split("/")[1] || "mp4").replace(/[^a-z0-9]/g, "") || "mp4";
+    const fileName = `video-${Date.now()}.${ext}`;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const rel = await invoke<string>("save_image_file", {
+      bytes: Array.from(bytes),
+      docDir: props.docDir ?? "",
+      fileName,
+      imageRoot: localStorage.getItem("xinfeimd-image-root") || "assets",
+    });
+    const node = view.state.schema.nodes.image?.create({
+      src: rel,
+      alt: file.name,
+      title: "video",
+    });
+    if (!node) return;
+    view.dispatch(view.state.tr.replaceSelectionWith(node).scrollIntoView());
+    emit("update:modelValue", readMarkdown());
+  } catch (error) {
+    console.warn("[xinfeimd] 拖入视频失败", error);
+  }
+}
+
+/* CR-51 / T-070：信任切换——触发视图刷新，装饰与预览样式随 data 属性生效。 */
+function onEmbedTrustChange(): void {
+  const view = getView();
+  if (!view) return;
+  view.dispatch(view.state.tr);
 }
 
 /* T-056（CR-42）：只读模式。ProseMirror setEditable 切换内容可编辑性；

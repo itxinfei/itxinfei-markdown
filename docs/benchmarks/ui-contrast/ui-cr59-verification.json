@@ -1,0 +1,134 @@
+{
+  "cr": "CR-59",
+  "total": 25,
+  "pass": 25,
+  "fail": 0,
+  "results": [
+    {
+      "name": "drill-s08 默认 20 轮",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "drill-s08 采集关闭后工作集（同 collect-memory 口径）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "drill-s08 对象 URL 为实测计数（包 createObjectURL/revokeObjectURL）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "drill-s08 台账经 exportLedger() 实读而非写死 0",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "drill-s08 关闭语义显式记录（file-new），不做隐含假设",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "gen 含 S-08 规格",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "S-08 判据覆盖四条（回落 ±10% / 不单调 / 台账 / 对象 URL）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "S-08 判据要求 20 轮且全部真实打开/关闭",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "S-08.json 十字段齐备",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "S-08 verdict=pass 且 producer=ci",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "S-08 证据文件全部存在",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "S-08 测量含 20 点曲线与基线/终值",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "S-08 实测文档严于 5 万字判据",
+      "status": "PASS",
+      "detail": "322572 字"
+    },
+    {
+      "name": "S-08 delta_pct 与曲线复算一致",
+      "status": "PASS",
+      "detail": "复算 -0.03% / 记录 -0.03%"
+    },
+    {
+      "name": "S-08 monotonic_lis 与曲线复算一致",
+      "status": "PASS",
+      "detail": "复算 7 / 记录 7"
+    },
+    {
+      "name": "S-08 曲线非单调上升",
+      "status": "PASS",
+      "detail": "LIS 7/20"
+    },
+    {
+      "name": "useDocument 引入 lifecycle.dispose",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "文档离开路径四处均调用 releaseDoc（新建/导入/侧栏打开/对话框打开）",
+      "status": "PASS",
+      "detail": "4 处"
+    },
+    {
+      "name": "台账导出入口仅开发构建暴露（生产包无用户入口）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "演练脚本与证据 md 均已入库",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "动态：台账 API 可导出且初始 remaining=0",
+      "status": "PASS",
+      "detail": "{\"ok\":true,\"remaining\":0}"
+    },
+    {
+      "name": "动态：登记后台账 remaining=1",
+      "status": "PASS",
+      "detail": "remaining=1"
+    },
+    {
+      "name": "动态：关闭文档触发 disposer 执行",
+      "status": "PASS",
+      "detail": "{\"disposed\":true,\"remaining\":0,\"chars\":0}"
+    },
+    {
+      "name": "动态：关闭后台账 remaining 归零",
+      "status": "PASS",
+      "detail": "remaining=0"
+    },
+    {
+      "name": "动态：关闭后编辑器内容清空",
+      "status": "PASS",
+      "detail": "chars=0"
+    }
+  ],
+  "generated_at": "2026-11-24T14:13:55.257Z"
+}

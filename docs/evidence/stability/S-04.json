@@ -55,11 +55,12 @@
   "environment": {
     "os": "win32 10.0.19044",
     "platform": "win32 10.0.19044",
-    "mode": "Tauri 真实桌面窗口（CDP 9222）",
-    "isolation": "dev 窗口"
+    "mode": "Tauri dev 真实桌面窗口（CDP 9222）",
+    "isolation": "dev 窗口",
+    "closing_semantics": null
   },
   "command": "node scripts/drill-s04.mjs",
-  "produced_at": "2026-11-24T12:51:14.218Z",
+  "produced_at": "2026-11-24T14:16:02.028Z",
   "producer": "ci",
   "evidence_files": [
     "docs/benchmarks/stability/S-04.raw.json",

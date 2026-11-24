@@ -1,5 +1,6 @@
 import { computed, ref, type Ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
+import { dispose } from "../core/lifecycle";
 
 /* CR-58：写盘失败必须让用户知道（E-03「明确提示、不崩溃、不改文件」）。
    复用状态栏提示通道 xinfeimd:notice，不新增提示层级。 */
@@ -95,6 +96,13 @@ export function useDocument(
     recentClosed.value = [filePath.value, ...recentClosed.value.filter((p) => p !== filePath.value)].slice(0, 20);
   }
 
+  /** M-8：文档离开（关闭 / 切走 / 被导入内容替换）时按台账逆序释放它的登记资源。
+      无登记项时 dispose 返回 { released: 0, remaining: 0 }——这是「无资源需释放」
+      的真实结果，不是跳过；S-08 逐轮读 exportLedger 的 remaining 作判据。 */
+  function releaseDoc(docId: string): void {
+    void dispose(docId || "untitled");
+  }
+
   function applyPath(path: string, content: string): void {
     setContent(content);
     filePath.value = path;
@@ -122,6 +130,7 @@ export function useDocument(
 
   function newFile(): void {
     recordClose();
+    releaseDoc(filePath.value);
     setContent("");
     filePath.value = "";
     fileName.value = "无标题";
@@ -132,6 +141,7 @@ export function useDocument(
      文件名用作另存建议；源文档磁盘内容不被触碰。 */
   function loadImported(markdown: string, suggestedName: string): void {
     recordClose();
+    releaseDoc(filePath.value);
     setContent(markdown);
     filePath.value = "";
     fileName.value = suggestedName || "导入文档";
@@ -142,6 +152,7 @@ export function useDocument(
   /** 侧边栏/文件列表已持有路径与内容，无需再弹原生选择器。 */
   function openPath(path: string, content: string): void {
     recordClose();
+    releaseDoc(filePath.value);
     applyPath(path, content);
   }
 
@@ -155,6 +166,7 @@ export function useDocument(
       if (!path) return;
       const content = await invoke<string>("read_text_file", { path });
       recordClose();
+      releaseDoc(filePath.value);
       applyPath(path, content);
     } catch (error) {
       console.error("打开文件失败:", error);

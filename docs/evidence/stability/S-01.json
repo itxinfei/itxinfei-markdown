@@ -26,7 +26,8 @@
     "os": "win32 10.0.19044",
     "platform": "win32 10.0.19044",
     "mode": "release exe + 隔离 APPDATA",
-    "isolation": "临时 APPDATA，不写用户真实应用数据"
+    "isolation": "临时 APPDATA，不写用户真实应用数据",
+    "closing_semantics": null
   },
   "command": "node scripts/drill-s01.mjs",
   "produced_at": "2026-11-24T13:54:40.260Z",

@@ -1,6 +1,6 @@
 {
   "cr": "CR-45",
-  "date": "2026-11-24T13:57:44.755Z",
+  "date": "2026-11-24T14:14:38.466Z",
   "total": 11,
   "pass": 11,
   "results": [
@@ -17,12 +17,12 @@
     {
       "name": "未保存修改防抖后统计 +N -M",
       "status": "PASS",
-      "detail": "{\"text\":\"+4 -3\",\"hasChanges\":true}"
+      "detail": "{\"text\":\"+3 -1\",\"hasChanges\":true}"
     },
     {
       "name": "点字段展开浮层且字段高亮",
       "status": "PASS",
-      "detail": "{\"visible\":true,\"delBg\":\"color(srgb 0.811765 0.133333 0.180392 / 0.12)\",\"addBg\":\"color(srgb 0.101961 0.498039 0.215686 / 0.16)\",\"delOk\":true,\"addOk\":true,\"delText\":\"# 标题\",\"addText\":\"标题第三段改了。第一段。\",\"fieldActive\":true}"
+      "detail": "{\"visible\":true,\"delBg\":\"color(srgb 0.811765 0.133333 0.180392 / 0.12)\",\"addBg\":\"color(srgb 0.101961 0.498039 0.215686 / 0.16)\",\"delOk\":true,\"addOk\":true,\"delText\":\"# 标题\",\"addText\":\"# 标题第三段改了。\",\"fieldActive\":true}"
     },
     {
       "name": "浮层 diff 删除行淡红",
@@ -32,7 +32,7 @@
     {
       "name": "浮层 diff 新增行淡绿",
       "status": "PASS",
-      "detail": "addBg=color(srgb 0.101961 0.498039 0.215686 / 0.16) add=\"标题第三段改了。第一段。\""
+      "detail": "addBg=color(srgb 0.101961 0.498039 0.215686 / 0.16) add=\"# 标题第三段改了。\""
     },
     {
       "name": "点浮层外部收起",

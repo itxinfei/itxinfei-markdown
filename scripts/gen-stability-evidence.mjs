@@ -5,7 +5,7 @@
  * 与下方判据逐条比较得出，任何一项不达标即 fail，没有人工改写 pass 的入口。
  * producer=ci 表示证据由自动化脚本真实执行产出（不是手写），原始测量与审计日志均随附。
  *
- * 用法：node scripts/gen-stability-evidence.mjs S-01 S-03 S-04
+ * 用法：node scripts/gen-stability-evidence.mjs S-01 S-03 S-04 S-08
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -60,11 +60,58 @@ const SPEC = {
       items: raw.results.map((r) => ({ name: r.name, status: r.status })),
     }),
   },
+  "S-08": {
+    requirement:
+      "S-08 大文档打开/关闭循环 20 次：内存回落至首次基线 ±10% 以内、曲线不单调上升、生命周期台账 remaining=0、对象 URL 台账归零",
+    command: "node scripts/drill-s08.mjs",
+    threshold: {
+      rounds: 20,
+      delta_pct_abs_max: 10,
+      monotonic_lis_lt_rounds: true,
+      ledger_remaining: 0,
+      object_url_remaining: 0,
+      all_opened: true,
+      all_closed: true,
+    },
+    /* 四条判据逐条机械比较；任一项不达标即 fail。 */
+    judge: (facts) =>
+      facts.all_opened === true &&
+      facts.all_closed === true &&
+      facts.rounds_total >= 20 &&
+      Math.abs(facts.delta_pct) <= 10 &&
+      facts.max_after_warmup_mb <= facts.baseline_rest_mb * 1.1 &&
+      facts.monotonic_lis < facts.rounds_total &&
+      facts.ledger_remaining === 0 &&
+      facts.object_url_remaining === 0,
+    measured: (raw) => ({
+      rounds: raw.facts.rounds_total,
+      baseline_rest_mb: raw.facts.baseline_rest_mb,
+      final_rest_mb: raw.facts.final_rest_mb,
+      delta_pct: raw.facts.delta_pct,
+      max_after_warmup_mb: raw.facts.max_after_warmup_mb,
+      monotonic_lis: raw.facts.monotonic_lis,
+      ledger_remaining: raw.facts.ledger_remaining,
+      ledger_entries_total: raw.facts.ledger_entries_total,
+      object_url_created: raw.facts.object_url_created,
+      object_url_revoked: raw.facts.object_url_revoked,
+      object_url_remaining: raw.facts.object_url_remaining,
+      doc_chars: raw.setup.file_chars,
+      curve_rest_mb: raw.rounds.map((r) => r.rest_mb),
+      curve_js_heap_mb: raw.rounds.map((r) => r.rest_js_heap_mb),
+      note:
+        "文档字符数 " + raw.setup.file_chars + "（判据写 5 万字，实测文档更大，严于判据）；" +
+        "关闭语义 = file-new（清空编辑器 + 路径置空），当前实现无单文档关闭动作；" +
+        "M-8 台账逐轮关闭后经 exportLedger() 实读，" +
+        (raw.facts.ledger_entries_total === 0
+          ? "全程无文档级登记项（M-1～M-4 未实现），remaining=0 属空集通过，M-1～M-4 落地后须重跑本演练才具备强证据。"
+          : "共登记 " + raw.facts.ledger_entries_total + " 条并全部释放。"),
+    }),
+  },
 };
 
 const wanted = process.argv.slice(2).filter((a) => SPEC[a]);
 if (!wanted.length) {
-  console.error("用法：node scripts/gen-stability-evidence.mjs S-01 S-03 S-04");
+  console.error("用法：node scripts/gen-stability-evidence.mjs S-01 S-03 S-04 S-08");
   process.exit(3);
 }
 
@@ -111,8 +158,15 @@ for (const key of wanted) {
     environment: {
       os: `${os.platform()} ${os.release()}`,
       platform: raw.platform,
-      mode: key === "S-04" ? "Tauri 真实桌面窗口（CDP 9222）" : "release exe + 隔离 APPDATA",
-      isolation: key === "S-04" ? "dev 窗口" : "临时 APPDATA，不写用户真实应用数据",
+      mode: ["S-04", "S-08"].includes(key)
+        ? "Tauri dev 真实桌面窗口（CDP 9222）"
+        : "release exe + 隔离 APPDATA",
+      isolation: key === "S-04"
+        ? "dev 窗口"
+        : key === "S-08"
+          ? "dev 窗口；只读大文档夹具，不写用户文件；工作集口径同 collect-memory.mjs"
+          : "临时 APPDATA，不写用户真实应用数据",
+      closing_semantics: raw.environment?.closing_semantics ?? null,
     },
     command: spec.command,
     produced_at: raw.generated_at,

@@ -143,3 +143,14 @@ export function exportLedger(): LedgerSnapshot {
 export function __resetForTest(): void {
   ledger.clear();
 }
+
+/* S-08 演练需要在真实窗口里读台账快照，而台账是模块内闭包、CDP 无法触及。
+   仅在开发构建暴露只读入口（S-08 用 exportLedger，其余供单测）；
+   import.meta.env.DEV 为 false 时整块被构建移除——生产包无任何用户可触达入口。 */
+if (import.meta.env.DEV) {
+  (window as unknown as Record<string, unknown>).__xinfeiLifecycle = {
+    exportLedger,
+    register,
+    dispose,
+  };
+}

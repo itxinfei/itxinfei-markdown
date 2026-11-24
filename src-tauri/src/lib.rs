@@ -1,10 +1,16 @@
+mod stability;
+
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::Emitter;
+use tauri::Manager;
 use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
+
+/* CR-58：启动自检结果（5.1）。前端启动后取一次用于提示，不新增面板。 */
+struct RecoveryState(Mutex<stability::RecoveryReport>);
 
 fn disable_menu_item(item: &MenuItemKind<tauri::Wry>) {
     if let MenuItemKind::MenuItem(i) = item {
@@ -37,10 +43,26 @@ pub fn run() {
             pandoc_import,
             pick_import_path,
             sync_custom_exports,
-            run_custom_export
+            run_custom_export,
+            recovery_report
         ])
         .menu(build_menu)
         .setup(|app| {
+            /* CR-58 / D-16：启动自检（5.1 的 1/2/3/8 步）在菜单构建前跑完，
+               残留事务在该窗口任何写盘动作之前前滚或清账。
+               演练需完全隔离真实应用数据：XINFEIMD_DRILL_APP_DATA 仅演练时设置，
+               正常启动走系统 app_data_dir。 */
+            let app_data = std::env::var_os("XINFEIMD_DRILL_APP_DATA")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| {
+                    app.path()
+                        .app_data_dir()
+                        .unwrap_or_else(|_| std::env::temp_dir())
+                });
+            let report = stability::recover(&app_data);
+            app.manage(RecoveryState(Mutex::new(report)));
+            /* 注入演练入口：不设环境变量时立即返回，正常运行零影响。 */
+            stability::run_drill(&app_data);
             /* CR-53 / T-011：无 Pandoc 时禁用导入菜单项（PRD 4.6：未安装时禁用并给安装指引）。 */
             let available = pandoc_available(None);
             if !available {
@@ -819,26 +841,31 @@ fn reveal_path(path: String, reveal: bool) -> Result<(), String> {
 }
 
 /*
- * 原子写入：先写同目录临时文件，再 rename 替换目标文件。
- * 对齐 C-10 唯一写盘出口——事务 → 原子写入，保证原文件不会因写入中断而处于半写状态。
+ * 唯一写盘出口（C-10 / D-16）：状机在 stability::write_atomic——
+ * 写 tmp → fsync 文件 → journal 落盘 → .bak 备份旧版 → rename → 目录 fsync → 清 journal。
+ * 任一步中断，启动自检按 W1～W6 前滚或清账，磁盘上始终是「旧完整版」或「新完整版」。
  */
 #[tauri::command]
-fn save_text_file(path: String, content: String) -> Result<(), String> {
-    let target = Path::new(&path);
-    let dir = target
-        .parent()
-        .ok_or_else(|| "无效路径：无父目录".to_string())?;
-    let file_name = target
-        .file_name()
-        .ok_or_else(|| "无效路径：无文件名".to_string())?
-        .to_string_lossy()
-        .to_string();
-    let tmp_path = dir.join(format!(".{}.tmp", file_name));
+fn save_text_file(
+    app: tauri::AppHandle,
+    path: String,
+    content: String,
+) -> Result<stability::SaveReport, String> {
+    let app_data = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| format!("取应用数据目录失败: {}", error))?;
+    stability::write_atomic(&app_data, Path::new(&path), &content)
+}
 
-    fs::write(&tmp_path, &content).map_err(|error| format!("写入临时文件失败: {}", error))?;
-    fs::rename(&tmp_path, target).map_err(|error| format!("替换目标文件失败: {}", error))?;
-
-    Ok(())
+/* CR-58：前端启动后取一次自检结果（前滚 / 清账 / 孤儿 tmp 条数与告警）。 */
+#[tauri::command]
+fn recovery_report(state: tauri::State<RecoveryState>) -> stability::RecoveryReport {
+    state
+        .0
+        .lock()
+        .map(|guard| guard.clone())
+        .unwrap_or_default()
 }
 
 /* ============ 文件列表（平铺）命令 ============ */

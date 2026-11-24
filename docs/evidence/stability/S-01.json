@@ -1,0 +1,39 @@
+{
+  "gate_id": "G-13",
+  "requirement_id": "S-01",
+  "verdict": "pass",
+  "measured": {
+    "rounds_total": 18,
+    "torn_files": 0,
+    "residue_after_recover": 0,
+    "recovered_v1": 12,
+    "recovered_v0": 6,
+    "windows": [
+      "W1",
+      "W2",
+      "W3",
+      "W4",
+      "W5",
+      "W6"
+    ]
+  },
+  "threshold": {
+    "torn_files": 0,
+    "residue_after_recover": 0,
+    "rounds_total": 18
+  },
+  "environment": {
+    "os": "win32 10.0.19044",
+    "platform": "win32 10.0.19044",
+    "mode": "release exe + 隔离 APPDATA",
+    "isolation": "临时 APPDATA，不写用户真实应用数据"
+  },
+  "command": "node scripts/drill-s01.mjs",
+  "produced_at": "2026-11-24T13:54:40.260Z",
+  "producer": "ci",
+  "evidence_files": [
+    "docs/benchmarks/stability/S-01.raw.json",
+    "docs/evidence/stability/recovery.log"
+  ],
+  "requirement": "S-01 保存过程强杀（W1～W6 × 3 次）：18 次均无半截文件、无残留 tmp/journal"
+}

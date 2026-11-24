@@ -1,6 +1,12 @@
 import { computed, ref, type Ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 
+/* CR-58：写盘失败必须让用户知道（E-03「明确提示、不崩溃、不改文件」）。
+   复用状态栏提示通道 xinfeimd:notice，不新增提示层级。 */
+function notify(text: string): void {
+  window.dispatchEvent(new CustomEvent("xinfeimd:notice", { detail: text }));
+}
+
 /**
  * 文档管理 composable：持有当前文件路径、文件名与脏状态，
  * 提供新建 / 打开 / 保存 / 另存为操作。
@@ -37,6 +43,10 @@ export interface DocumentManager {
   recentClosedCount: Ref<number>;
   /** T-005：重开最近关闭文件；空栈或读取失败返回 false。 */
   reopenLast: () => Promise<boolean>;
+  /** CR-58 / E-02 三选一之一：保留本地并覆盖磁盘。 */
+  overwriteDisk: () => Promise<boolean>;
+  /** CR-58 / E-02 三选一之二：放弃本地改动，采用磁盘版本。 */
+  acceptDisk: () => Promise<boolean>;
 }
 
 /** 从完整路径取文件名，路径分隔符兼容 Windows 与 POSIX。 */
@@ -170,6 +180,41 @@ export function useDocument(
       dirty.value = false;
     } catch (error) {
       console.error("保存文件失败:", error);
+      notify(`保存失败：${String(error)}`);
+    }
+  }
+
+  /* CR-58 / E-02：外部变更三选一。saveFile() 只负责「发现冲突并停下」，
+     三个动作各自显式调用，绝不静默覆盖磁盘。 */
+
+  /** 选一：保留本地内容，明确覆盖磁盘版本。 */
+  async function overwriteDisk(): Promise<boolean> {
+    if (!filePath.value) return false;
+    const content = getContent();
+    try {
+      await invoke("save_text_file", { path: filePath.value, content });
+      lastSavedContent.value = content;
+      externalChanged.value = false;
+      dirty.value = false;
+      return true;
+    } catch (error) {
+      console.error("覆盖保存失败:", error);
+      notify(`覆盖失败：${String(error)}`);
+      return false;
+    }
+  }
+
+  /** 选二：放弃本地改动，采用磁盘当前版本。 */
+  async function acceptDisk(): Promise<boolean> {
+    if (!filePath.value) return false;
+    try {
+      const disk = await invoke<string>("read_text_file", { path: filePath.value });
+      setContent(disk);
+      resetExternalState(disk);
+      return true;
+    } catch (error) {
+      console.error("读取磁盘版本失败:", error);
+      return false;
     }
   }
 
@@ -184,6 +229,7 @@ export function useDocument(
       resetExternalState(content);
     } catch (error) {
       console.error("另存为失败:", error);
+      notify(`另存为失败：${String(error)}`);
     }
   }
 
@@ -201,5 +247,7 @@ export function useDocument(
     markDirty,
     recentClosedCount,
     reopenLast,
+    overwriteDisk,
+    acceptDisk,
   };
 }

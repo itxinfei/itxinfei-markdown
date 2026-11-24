@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 import MilkdownEditor from "./components/MilkdownEditor.vue";
 import StatusBar from "./components/StatusBar.vue";
 import Sidebar from "./components/Sidebar.vue";
@@ -9,6 +10,7 @@ import FindReplaceBar from "./components/FindReplaceBar.vue";
 import QuickOpen from "./components/QuickOpen.vue";
 import PreferencesModal from "./components/PreferencesModal.vue";
 import GitDiffPopup from "./components/GitDiffPopup.vue";
+import ConflictDialog from "./components/ConflictDialog.vue";
 import { useGitDiff } from "./composables/useGitDiff";
 import { initTheme, bindThemeMenu } from "./composables/useTheme";
 import {
@@ -208,6 +210,49 @@ function onImageUploadNotice(event: Event): void {
 async function reopenLastFile(): Promise<void> {
   const done = await documentManager.reopenLast();
   if (!done) showNotice("无最近关闭文件");
+}
+
+/* CR-58 / D-16：启动自检已在 Rust 侧执行完毕（残留事务前滚 / 孤儿 tmp 清理），
+   这里只取回结果做一次性提示；平时（无事发生）保持静默，不加面板不加图标。 */
+interface RecoveryReport {
+  scanned: number;
+  rolledForward: number;
+  cleanedJournal: number;
+  cleanedOrphanTmp: number;
+  issues: string[];
+}
+async function reportRecovery(): Promise<void> {
+  try {
+    const report = await invoke<RecoveryReport>("recovery_report");
+    if (report.rolledForward > 0) {
+      showNotice(`上次保存未完成，已恢复 ${report.rolledForward} 个事务`);
+    } else if (report.cleanedOrphanTmp > 0) {
+      showNotice(`已清理 ${report.cleanedOrphanTmp} 个残留临时文件`);
+    } else if (report.issues.length > 0) {
+      showNotice(`启动自检：${report.issues[0]}`);
+    }
+  } catch {
+    /* 非 Tauri 环境（浏览器预览）无该命令：静默降级。 */
+  }
+}
+
+/* CR-58 / E-02：外部变更三选一。saveFile 只负责「发现冲突并停下」，
+   三条分支各自显式写盘或换源，绝不静默覆盖任何一方。 */
+const conflictOpen = ref(false);
+watch(externalChanged, (changed) => {
+  if (changed) conflictOpen.value = true;
+});
+async function onConflictUseDisk(): Promise<void> {
+  conflictOpen.value = false;
+  showNotice((await documentManager.acceptDisk()) ? "已采用磁盘版本" : "读取磁盘版本失败");
+}
+async function onConflictKeepLocal(): Promise<void> {
+  conflictOpen.value = false;
+  showNotice((await documentManager.overwriteDisk()) ? "已用本地内容覆盖磁盘" : "覆盖失败：文件可能不可写");
+}
+async function onConflictSaveAs(): Promise<void> {
+  conflictOpen.value = false;
+  await documentManager.saveFileAs();
 }
 
 function onContentChange(markdown: string): void {
@@ -789,6 +834,8 @@ onMounted(() => {
   window.addEventListener(IMAGE_UPLOAD_NOTICE_EVENT, onImageUploadNotice);
   /* CR-53 / T-015：启动时把已存条目同步到原生「自定义导出」子菜单。 */
   void syncCustomExports(readCustomExports());
+  /* CR-58：启动自检结果（有前滚/清理才提示）。 */
+  void reportRecovery();
   updateCursorPosition();
 });
 onBeforeUnmount(() => {
@@ -996,11 +1043,20 @@ const zoomStyle = computed(() => String(zoom.value));
       @command="dispatchMenu"
     />
     <!-- CR-45：Git diff 浮层，状态栏字段 / Ctrl+Shift+G 开关，点外部收起 -->
-    <GitDiffPopup
-      v-if="gitPopupOpen"
-      :text="currentDoc"
-      :path="documentManager.filePath.value"
-      @close="gitPopupOpen = false"
-    />
+      <GitDiffPopup
+        v-if="gitPopupOpen"
+        :text="currentDoc"
+        :path="documentManager.filePath.value"
+        @close="gitPopupOpen = false"
+      />
+      <!-- CR-58 / E-02：外部变更三选一。发现冲突才出现，三个动作各自显式，不静默覆盖。 -->
+      <ConflictDialog
+        :visible="conflictOpen"
+        :file-name="fileName"
+        @use-disk="onConflictUseDisk"
+        @save-as="onConflictSaveAs"
+        @keep-local="onConflictKeepLocal"
+        @cancel="conflictOpen = false"
+      />
   </main>
 </template>

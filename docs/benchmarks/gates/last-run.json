@@ -1,7 +1,7 @@
 {
   "schema": "xinfeimd.gate-run/1",
   "stage": "release",
-  "produced_at": "2026-11-24T12:22:21.530Z",
+  "produced_at": "2026-11-24T13:59:55.515Z",
   "producer": "agent",
   "exit_code": 2,
   "summary": {
@@ -171,7 +171,7 @@
       "id": "G-13",
       "name": "稳定性机制与注入演练",
       "status": "FAIL",
-      "detail": "S-01 证据缺失；S-02 证据缺失；S-03 证据缺失；S-04 证据缺失；S-05 证据缺失；S-06 证据缺失；S-07 证据缺失；S-08 证据缺失；recovery.log 缺失",
+      "detail": "S-02 证据缺失；S-05 证据缺失；S-06 证据缺失；S-07 证据缺失；S-08 证据缺失",
       "evidence": "docs/evidence/stability/",
       "gate": "G-13"
     },

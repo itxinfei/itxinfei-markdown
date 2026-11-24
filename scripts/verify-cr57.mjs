@@ -103,7 +103,12 @@ try {
 
   // ---------------------------------------------------------------- 动态
   ctx = await connect();
-  await ctx.ev(`localStorage.setItem('xinfeimd-sidebar-visible','1');localStorage.setItem('xinfeimd-sidebar-view','files')`);
+  /* 侧栏状态与视图存在 localStorage，改完须 reload 才生效（否则刚重启的窗口
+     可能停在大纲或收起态，树不渲染）。 */
+  await ctx.ev(`localStorage.setItem('xinfeimd-sidebar-visible','1');localStorage.setItem('xinfeimd-sidebar-view','files');location.reload()`);
+  ctx.ws.close();
+  ctx = await connect();
+  await sleep(2200);
   const fixture = path.resolve("docs/benchmarks/tree-fixture").replace(/\\/g, "/");
   await ctx.ev(`window.dispatchEvent(new CustomEvent('xinfeimd:tree-load',{detail:${JSON.stringify(fixture)}}))`);
   await sleep(1200);

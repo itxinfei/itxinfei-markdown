@@ -1,6 +1,6 @@
 {
   "schema": "xinfeimd.verify-cr50/1",
-  "produced_at": "2026-11-24T09:35:56.477Z",
+  "produced_at": "2026-11-24T10:47:33.278Z",
   "checks": [
     {
       "name": "T-027 命令层 jumpToSelection 走 scrollIntoView",

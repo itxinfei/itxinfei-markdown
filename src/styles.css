@@ -53,6 +53,9 @@ body {
   grid-row: 1;
   min-width: 0;
   overflow: auto;
+  /* CR-55：细滚动条占宽 10px，会让居中内容整体左偏 10px（实测 45/55）。
+     both-edges 在两侧各预留等宽 gutter，使内容保持光学居中（实测差值 ≤1px）。 */
+  scrollbar-gutter: stable both-edges;
   background: var(--bg-app);
 }
 

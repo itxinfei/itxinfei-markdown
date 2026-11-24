@@ -1,12 +1,12 @@
 {
   "schema": "xinfeimd.gate-run/1",
   "stage": "release",
-  "produced_at": "2026-11-24T10:39:36.535Z",
+  "produced_at": "2026-11-24T10:46:20.041Z",
   "producer": "agent",
   "exit_code": 2,
   "summary": {
-    "PASS": 9,
-    "FAIL": 3,
+    "PASS": 10,
+    "FAIL": 2,
     "BLOCK": 3,
     "SKIP": 0
   },
@@ -153,9 +153,9 @@
     {
       "id": "G-07",
       "name": "UI 证据链完整性",
-      "status": "FAIL",
-      "detail": "缺 sample.md, computed-styles.json, dom-metrics.json；61 条当前 0 条可打勾（审查报告 RC-04，归入 S0-1）",
-      "evidence": "docs/benchmarks/ui-contrast/computed-styles.json",
+      "status": "PASS",
+      "detail": "样张与度量 JSON 字段齐全",
+      "evidence": "docs/benchmarks/ui-contrast",
       "gate": "G-07"
     },
     {
@@ -218,7 +218,7 @@
       "id": "G-12",
       "name": "V1.0 发布总闸",
       "status": "BLOCK",
-      "detail": "前置门禁未全绿: G-05=BLOCK, G-06=FAIL, G-07=FAIL, G-08=BLOCK, G-13=FAIL；不发版",
+      "detail": "前置门禁未全绿: G-05=BLOCK, G-06=FAIL, G-08=BLOCK, G-13=FAIL；不发版",
       "evidence": "docs/evidence/release-checklist.md",
       "gate": "G-12"
     }

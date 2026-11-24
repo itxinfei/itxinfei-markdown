@@ -106,12 +106,12 @@
     {
       "name": "粘贴图片：上传成功插入远程 URL",
       "ok": true,
-      "detail": "{\"title\":\"xinfeimd\",\"srcs\":[\"https://img.example.test/image-1795513066471.png\"],\"notice\":\"文件\\n大纲\\n粘贴图片演示\\n主页\\n设置\\nAI\\n粘贴图片演示\\n\\n在此段落下粘贴截图。\\n\\n\\npaste-doc.md（未保存） · 22 词\\n+1 -1\\nUTF-8 · LF · Markdown · 22 词 · 2:11 · 光标 20\"}"
+      "detail": "{\"title\":\"xinfeimd\",\"srcs\":[\"https://img.example.test/image-1795517257917.png\"],\"notice\":\"eta.md\\ncr52-upload-probe.png\\ncr52-uploader-record.json\\nexport-out.html\\nlong-doc.md\\npaste-doc.md\\n主页\\n设置\\nAI\\n粘贴图片演示\\n\\n在此段落下粘贴截图。\\n\\n\\npaste-doc.md（未保存） · 22 词\\n+1 -1\\nUTF-8 · LF · Markdown · 22 词 · 2:11 · 光标 20\"}"
     },
     {
       "name": "上传器失效：自动回退本地引用且无空链接",
       "ok": true,
-      "detail": "{\"srcs\":[\"https://img.example.test/image-1795513066471.png\",\"assets/image-1795513067785.png\"],\"notice\":\"文件\\n大纲\\n粘贴图片演示\\n主页\\n设置\\nAI\\n粘贴图片演示\\n\\n在此段落下粘贴截图。\\n\\n\\n图床上传失败，已回退本地图片：上传器退出码 1\\n+1 -1\\nUTF-8 · LF · Markdown · 26 词 · 2:11 · 光标 21\"}"
+      "detail": "{\"srcs\":[\"https://img.example.test/image-1795517257917.png\",\"assets/image-1795517259230.png\"],\"notice\":\"beta.md\\ncr52-upload-probe.png\\ncr52-uploader-record.json\\nexport-out.html\\nlong-doc.md\\npaste-doc.md\\n主页\\n设置\\nAI\\n粘贴图片演示\\n\\n在此段落下粘贴截图。\\n\\n\\n图床上传失败，已回退本地图片：上传器退出码 1\\n+1 -1\\nUTF-8 · LF · Markdown · 26 词 · 2:11 · 光标 21\"}"
     },
     {
       "name": "回退时状态栏给出明确提示",
@@ -119,5 +119,5 @@
       "detail": "true"
     }
   ],
-  "generated_at": "2026-11-24T09:37:49.487Z"
+  "generated_at": "2026-11-24T10:47:40.924Z"
 }

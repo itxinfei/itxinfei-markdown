@@ -91,12 +91,12 @@
   --bg-sidebar-hover: rgba(229, 229, 229, 0.59);  /* [已校准 0.9.98] --item-hover-bg-color */
   --bg-sidebar-active: #eee;        /* [已校准 0.9.98] --active-file-bg-color */
   --fg-primary: #333333;            /* [已校准 0.9.98] body color */
-  --fg-secondary: #777777;          /* [已校准 0.9.98] blockquote/h6/control-text */
-  --fg-muted: #999999;              /* [目标] */
+  --fg-secondary: #5f5f5f;          /* [CR-55] 原 0.9.98 #777 对 #fafafa 仅 4.29:1，未达 UI-C03 ≥4.5；加深至 6.12:1 */
+  --fg-muted: #6b6b6b;              /* [CR-55] 原 #999 对白 2.85:1；加深至 5.33:1（UI-C03） */
   --border: #e7e7e7;                /* [已校准 0.9.98] hr 背景色 */
   --border-heading: #eeeeee;        /* [已校准 0.9.98] h1/h2 border-bottom */
   --border-table: #dfe2e5;          /* [已校准 0.9.98] th,td border */
-  --accent: #4183c4;                /* [已校准 0.9.98] a{color} */
+  --accent: #3a76b3;                /* [CR-55] 原 0.9.98 #4183c4 对白 3.99:1；加深至 4.75:1（UI-C03 链接） */
   /* 柔和视觉（CR-21）：侧栏/菜单的选中与悬浮底色，减少硬边框、用底色分层 */
   --bg-selected: #e8eef5;           /* [目标] 侧栏选中项底色（带 accent 色调） */
   --fg-selected: #2b6ba8;           /* [目标] 选中项文字色 */
@@ -163,8 +163,8 @@
   --bg-sidebar-hover: #70717d;      /* [已校准 0.9.98] --item-hover-bg-color */
   --bg-sidebar-active: #222222;     /* [已校准 0.9.98] --active-file-bg-color */
   --fg-primary: #b8bfc6;            /* [已校准 0.9.98] --text-color */
-  --fg-secondary: #9DA2A6;          /* [已校准 0.9.98] blockquote */
-  --fg-muted: #6f6f6f;              /* [目标] */
+  --fg-secondary: #b8bcc0;          /* [CR-55] 原 #9DA2A6 对 #363B40 仅 4.39:1；加深至 5.92:1（UI-C03） */
+  --fg-muted: #a8a8a8;              /* [CR-55] 原 #6f6f6f 仅 2.25:1；加深至 4.76:1（UI-C03） */
   --border: #333333;                /* [已校准 0.9.98] */
   --border-heading: #474d54;        /* [已校准 0.9.98] */
   --border-table: #474d54;          /* [已校准 0.9.98] th,td border */

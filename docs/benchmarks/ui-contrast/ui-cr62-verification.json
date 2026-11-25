@@ -197,7 +197,7 @@
       "detail": ""
     },
     {
-      "name": "PRD 文首版本行已升到 CR-62 / v1.51",
+      "name": "PRD 含 CR-62 / v1.51 登记（允许后续版本前进）",
       "status": "PASS",
       "detail": ""
     },
@@ -252,5 +252,5 @@
       "detail": ""
     }
   ],
-  "generated_at": "2026-11-25T06:59:10.002Z"
+  "generated_at": "2026-11-25T07:27:49.981Z"
 }

@@ -1,0 +1,37 @@
+{
+  "_notice": "空白证据骨架，不是证据；G-13 不读本文件。人类执行 S-02 并签署 S-02-signoff.md 后，用 gen-s02-evidence.mjs 生成正式 S-02.json（verdict 由实测机械判定，producer=human）。",
+  "gate_id": "G-13",
+  "requirement_id": "S-02",
+  "verdict": null,
+  "measured": {
+    "rounds_total": null,
+    "torn_files": null,
+    "residue_after_recover": null,
+    "bak_available_rounds": null,
+    "windows_covered": null
+  },
+  "threshold": {
+    "rounds_total_min": 8,
+    "torn_files": 0,
+    "residue_after_recover": 0,
+    "bak_available": "all_rounds"
+  },
+  "environment": {
+    "os": null,
+    "platform": null,
+    "mode": "物理断电（关闭磁盘写缓存），隔离 APP_DATA",
+    "isolation": "临时 APP_DATA，不写用户真实应用数据",
+    "power_cut_method": null,
+    "disk_write_cache_disabled": null,
+    "closing_semantics": null
+  },
+  "command": "node scripts/gen-s02-evidence.mjs --signoff docs/evidence/stability/S-02-signoff.md",
+  "produced_at": null,
+  "producer": "human",
+  "evidence_files": [
+    "docs/evidence/stability/S-02-signoff.md",
+    "docs/evidence/stability/S-02-drill-instructions.md",
+    "docs/evidence/stability/recovery.log"
+    ],
+  "requirement": "S-02 断电模拟（关闭磁盘写缓存 + 强制断电）：恢复后为完整版本，.bak 可用"
+}

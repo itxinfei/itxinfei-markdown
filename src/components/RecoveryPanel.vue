@@ -145,13 +145,15 @@ function ageText(ageMs: number): string {
   flex-direction: column;
   gap: var(--sp-btn-gap);
 }
+/* CR-70：草稿信息卡与冲突弹窗「推荐卡」同语言——--bg-selected 浅蓝底 +
+   --fg-selected 强调描边，整卡即视觉重点（用户 2026-11-25 选定第二张风格）。 */
 .recovery-item {
   display: flex;
   align-items: center;
   gap: var(--sp-modal-gap);
   padding: var(--sp-modal-item-pad);
-  background: var(--bg-chrome);
-  border: var(--border-w) solid var(--divider-soft);
+  background: var(--bg-selected);
+  border: var(--border-w) solid var(--fg-selected);
   border-radius: var(--radius-panel);
 }
 .recovery-info {

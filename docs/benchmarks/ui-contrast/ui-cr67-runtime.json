@@ -1,6 +1,6 @@
 {
   "schema": "cr67-modal-focus-v2",
-  "generated_at": "2026-11-25T11:36:56.786Z",
+  "generated_at": "2026-11-25T11:57:19.251Z",
   "mode": "Tauri dev 真实桌面窗口（CDP 9222）",
   "plan": "方案 B 现代卡片（人类对话选定 2026-11-25）",
   "light": {
@@ -12,7 +12,7 @@
     "cardH": 242,
     "iconSize": 40,
     "iconBg": "rgb(232, 238, 245)",
-    "itemBg": "rgb(250, 250, 250)",
+    "itemBg": "rgb(232, 238, 245)",
     "itemRadius": "10px",
     "primary": {
       "h": 32,

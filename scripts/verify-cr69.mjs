@@ -107,8 +107,11 @@ if (panelOpen) {
     const dcs = discard ? getComputedStyle(discard) : null;
     const footDisk = card.querySelector('[data-recovery="disk"]');
     const footLater = card.querySelector('[data-recovery="later"]');
+    const item0 = items[0];
     return {
       itemsCount: items.length,
+      itemBg: item0 ? getComputedStyle(item0).backgroundColor : null,
+      itemBorder: item0 ? getComputedStyle(item0).borderTopColor : null,
       primaryCount: primaries.length,
       discardCount: discards.length,
       primaryBg: primaries.length ? getComputedStyle(primaries[0]).backgroundColor : null,
@@ -129,6 +132,10 @@ if (panelOpen) {
   /* 断言按「每张条目卡」口径（面板条目数可能因应用草稿自动保存而变化，
      关键规则是每张卡有且只有一个主按钮与一个弱化丢弃链接）。 */
   ck("恢复面板条目 ≥1", rec?.itemsCount >= 1, String(rec?.itemsCount));
+  /* CR-70：草稿卡与冲突弹窗推荐卡同语言（--bg-selected 底 + --fg-selected 描边）。 */
+  ck("草稿卡 = 强调卡（--bg-selected 底 + --fg-selected 描边）",
+    rec?.itemBg === "rgb(232, 238, 245)" && rec?.itemBorder === "rgb(43, 107, 168)",
+    `${rec?.itemBg}/${rec?.itemBorder}`);
   ck("每张卡主按钮唯一（is-primary 数 = 条目数）", rec?.primaryCount === rec?.itemsCount,
     `${rec?.primaryCount}/${rec?.itemsCount}`);
   ck("每张卡丢弃链接唯一（recovery-discard 数 = 条目数）", rec?.discardCount === rec?.itemsCount,
@@ -253,7 +260,9 @@ ck("冲突弹窗：is-recommended + 推荐徽标在位，红描边样式已删",
   !conflictSrc.includes("border-color: var(--alert-caution)"));
 ck("规范 v1.9 登记唯一视觉重点规则", uiSpec.includes("**v1.9**") && /唯一视觉重点/.test(uiSpec));
 ck("PRD 升 v1.58 + CR-69 + D-40", /\*\*v1\.58/.test(prd) && /CR-69/.test(prd) && /D-40/.test(prd));
-ck("契约 / CLAUDE 升 v1.20", /\*\*v1\.20/.test(contract) && /\*\*v1\.20/.test(claude));
+ck("契约 / CLAUDE ≥v1.20 已登记（CR-70 后允许版本前进；CLAUDE 历史行无粗体星号）",
+  /\*\*v1\.20/.test(contract) && /v1\.20（/.test(claude) &&
+  /\*\*v1\.21/.test(contract) && /\*\*v1\.21/.test(claude));
 ck("反向：发布总闸仍 pending，未代批", gateState.release.exit === "pending" && gateState.release.approver === null,
   `exit=${gateState.release.exit}`);
 

@@ -227,8 +227,9 @@ ck("图标头部 40px 容器 + 信息蓝底", light.iconSize === 40 && light.ico
   `${light.iconSize}/${light.iconBg}`);
 ck("冲突警示图标 40px + 警示红", conflict?.iconSize === 40 && conflict?.iconColor === "rgb(207, 34, 46)",
   `${conflict?.iconSize}/${conflict?.iconColor}`);
-ck("条目信息卡 = --bg-chrome 底 + 10px 圆角",
-  light.itemBg === "rgb(250, 250, 250)" && light.itemRadius === "10px", `${light.itemBg}/${light.itemRadius}`);
+/* CR-70 同步：条目信息卡改为「推荐卡」同语言（--bg-selected 底 + --fg-selected 描边）。 */
+ck("条目信息卡 = --bg-selected 底 + 10px 圆角（CR-70 强调卡）",
+  light.itemBg === "rgb(232, 238, 245)" && light.itemRadius === "10px", `${light.itemBg}/${light.itemRadius}`);
 const btn32 = (b) => b && b.h === 32 && b.r === "8px";
 /* CR-69 同步：丢弃降级为文字链接（高度自适应 <32px），不再算 32px 按钮。 */
 ck("主按钮/页脚按钮 32px 高 / 8px 圆角",

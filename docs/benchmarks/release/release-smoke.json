@@ -1,6 +1,6 @@
 {
   "schema": "release-smoke-v1",
-  "generated_at": "2026-11-25T10:19:28.325Z",
+  "generated_at": "2026-11-25T10:41:17.716Z",
   "platform": "win32 node",
   "target": {
     "title": "xinfeimd",
@@ -12,7 +12,7 @@
     "editorFound": true,
     "editable": "true",
     "textLength": 225,
-    "bodyLength": 430
+    "bodyLength": 320
   },
   "after": {
     "title": "xinfeimd",
@@ -20,10 +20,10 @@
     "editorFound": true,
     "editable": "true",
     "textLength": 252,
-    "bodyLength": 491
+    "bodyLength": 374
   },
   "input": {
-    "marker": "RELEASE-SMOKE-1795601967528",
+    "marker": "RELEASE-SMOKE-1795603276977",
     "insertResult": {},
     "markerInDom": true
   },

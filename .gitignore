@@ -46,4 +46,5 @@ docs/benchmarks/tree-fixture/cr51-images/
 .serena/
 
 # 发行产物：预览版 zip 与解包目录属构建输出，不入库；烟测证据仍随 docs/benchmarks 入库
-releases/
+releases/*
+!releases/RELEASE-NOTES.md

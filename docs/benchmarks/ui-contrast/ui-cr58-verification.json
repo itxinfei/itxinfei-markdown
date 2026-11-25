@@ -67,7 +67,7 @@
     {
       "name": "动态：保存返回事务信息且生成 .bak",
       "status": "PASS",
-      "detail": "{\"txnId\":\"1795606596705-8576\",\"bakWritten\":true,\"dirFsync\":false}"
+      "detail": "{\"txnId\":\"1795609427399-8576\",\"bakWritten\":true,\"dirFsync\":false}"
     },
     {
       "name": "动态：保存成功后无 tmp / journal 残留",
@@ -95,5 +95,5 @@
       "detail": "dialog=true disk=V1-EXTERNAL"
     }
   ],
-  "generated_at": "2026-11-25T11:36:43.148Z"
+  "generated_at": "2026-11-25T12:23:53.817Z"
 }

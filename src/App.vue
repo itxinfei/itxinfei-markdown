@@ -830,6 +830,10 @@ function onGlobalKeydown(event: KeyboardEvent): void {
   if (event.key === "Escape") {
     if (quickOpen.visible.value) quickOpen.close();
     else if (findReplace.visible.value) findReplace.close();
+    /* CR-72：恢复面板 Esc 等同「稍后决定」——关面板、草稿保留（下次启动仍在）。 */
+    else if (recoveryOpen.value) recoveryOpen.value = false;
+    /* CR-72：冲突弹窗 Esc 等同「稍后决定」——不覆盖磁盘、不丢本地未保存内容。 */
+    else if (conflictOpen.value) conflictOpen.value = false;
     return;
   }
   if (event.key === "F3" && findReplace.visible.value) {

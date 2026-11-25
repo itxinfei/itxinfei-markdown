@@ -25,12 +25,15 @@
               <span class="recovery-meta-text">
                 {{ draft.chars }} 字 · {{ ageText(draft.ageMs) }} · 磁盘版本{{ draft.diskChanged ? "已变更" : "未变" }}
               </span>
-              <button class="recovery-discard" type="button" data-recovery="discard" @click="emit('discard', draft.docId)">
-                丢弃
-              </button>
             </span>
           </div>
           <div class="recovery-side">
+            <button class="recovery-discard" type="button" data-recovery="discard" @click="emit('discard', draft.docId)">
+              丢弃
+            </button>
+            <button class="recovery-action" type="button" data-recovery="disk" @click="emit('use-disk', draft.docId)">
+              用磁盘版本
+            </button>
             <button class="recovery-action is-primary" type="button" data-recovery="restore" @click="emit('restore', draft.docId)">
               恢复草稿
             </button>
@@ -38,9 +41,6 @@
         </li>
       </ul>
       <footer class="recovery-footer">
-        <button class="recovery-action" type="button" data-recovery="disk" @click="emit('use-disk', props.drafts[0]?.docId ?? '')">
-          用磁盘版本
-        </button>
         <button class="recovery-quiet" type="button" data-recovery="later" @click="emit('later')">稍后决定</button>
       </footer>
     </div>
@@ -50,7 +50,7 @@
 <script setup lang="ts">
 import type { DraftMeta } from "../composables/useDraft";
 
-const props = defineProps<{
+defineProps<{
   open: boolean;
   drafts: (DraftMeta & { diskChanged?: boolean })[];
 }>();
@@ -184,26 +184,29 @@ function ageText(ageMs: number): string {
   text-overflow: ellipsis;
 }
 /* CR-69 弱化破坏性动作：丢弃降级为红色文字链接（无描边无底色），
-   视觉唯一重点是主按钮「恢复草稿」；data-recovery 钩子不变。 */
+   视觉唯一重点是主按钮「恢复草稿」；data-recovery 钩子不变。
+   CR-71 与主按钮同处一个横向动作组、垂直居中，落在同一条水平线上。 */
 .recovery-discard {
   flex: 0 0 auto;
-  margin-left: auto;
   padding: 0;
   border: none;
   background: transparent;
   color: var(--alert-caution);
   font-family: inherit;
   font-size: var(--fs-statusbar);
+  line-height: 1;
   cursor: pointer;
 }
 .recovery-discard:hover {
   text-decoration: underline;
 }
+/* CR-71 动作组横排 + 垂直居中：丢弃文字与恢复按钮基线一致。 */
 .recovery-side {
   flex: 0 0 auto;
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-btn-gap);
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-modal-gap);
 }
 .recovery-action {
   height: var(--ui-modal-btn-h);

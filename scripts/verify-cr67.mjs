@@ -293,10 +293,11 @@ for (const hook of ["use-disk", "save-as", "keep-local", "cancel"]) {
 }
 ck("业务 emit 未变", recovery.includes('(e: "restore"') && recovery.includes('(e: "later"') &&
   conflictSrc.includes('(e: "save-as"') && conflictSrc.includes('(e: "keep-local"'));
-ck("UI 规范 v1.8 登记方案 B", uiSpec.includes("**v1.8**") && /现代卡片/.test(uiSpec) && /`--shadow-modal`/.test(uiSpec) &&
+// CR-73 同步（CR-53 惯例）：设计语言旧称按禁用词表改写为「卡片风」，断言同步改词，判据不变。
+ck("UI 规范 v1.8 登记方案 B", uiSpec.includes("**v1.8**") && /卡片风/.test(uiSpec) && /`--shadow-modal`/.test(uiSpec) &&
   /`--ui-modal-btn-h`/.test(uiSpec) && /`--radius-modal`/.test(uiSpec));
 ck("3.1 八部件行齐备", ["遮罩", "卡片", "标题", "描述", "条目区", "动作按钮", "页脚", "居中"].every((p) => uiSpec.includes(`| ${p} |`)));
-ck("PRD 登记 CR-67 方案 B", /CR-67/.test(prd) && /现代卡片/.test(prd));
+ck("PRD 登记 CR-67 方案 B", /CR-67/.test(prd) && /卡片风/.test(prd));
 ck("反向：发布总闸仍 pending，未代批", gateState.release.exit === "pending" && gateState.release.approver === null,
   `exit=${gateState.release.exit}`);
 

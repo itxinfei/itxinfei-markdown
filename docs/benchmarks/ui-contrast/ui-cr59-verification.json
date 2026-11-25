@@ -107,7 +107,7 @@
     {
       "name": "动态：台账 API 可导出且非插件条目为 0",
       "status": "PASS",
-      "detail": "{\"ok\":true,\"remaining\":3,\"nonPlugin\":0}"
+      "detail": "{\"ok\":true,\"remaining\":0,\"nonPlugin\":0}"
     },
     {
       "name": "动态：登记后非插件条目 =1",
@@ -130,5 +130,5 @@
       "detail": "chars=0"
     }
   ],
-  "generated_at": "2026-11-25T11:36:48.122Z"
+  "generated_at": "2026-11-25T12:23:58.815Z"
 }

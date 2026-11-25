@@ -186,7 +186,8 @@ try {
   await ctx.ev(`[...document.querySelectorAll('.footer-entry')].find(b=>b.title.includes('偏好设置'))?.click()`);
   await sleep(500);
   const mask = await ctx.ev(`(()=>{const m=document.querySelector('.prefs-mask');return m?getComputedStyle(m).backgroundColor:null})()`);
-  ck("动态：偏好遮罩底色 = rgba(0, 0, 0, 0.25)（--bg-mask）", mask === "rgba(0, 0, 0, 0.25)", String(mask));
+  // CR-71 同步（CR-53 惯例）：CR-67 方案 B 有意将 --bg-mask 浅色值 0.25→0.4（聚焦），断言跟随 token 现值，判据「取 --bg-mask」不变。
+  ck("动态：偏好遮罩底色 = rgba(0, 0, 0, 0.4)（--bg-mask，CR-67 调值后）", mask === "rgba(0, 0, 0, 0.4)", String(mask));
   await ctx.ev(`document.querySelector('.prefs-mask')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
   await sleep(300);
 

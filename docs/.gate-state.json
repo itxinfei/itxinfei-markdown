@@ -7,7 +7,7 @@
     "approved_at": null,
     "blockers": [
       "本机未安装 Typora 1.14.15，逐菜单/逐设置项实测与性能基线未入库（S0-1）",
-      "R3 虚拟滚动与中文 IME 组合输入无书面结论",
+      "R3 已按方案 A 形成书面结论（2026-11-25 人类对话授权采纳推荐降级：V1.0 不含虚拟滚动 / M-1 延至阶段 2 / S-07 记 N/A）；详见 docs/evidence/S0-05-risk-conclusions.md 与 docs/evidence/R3-signoff-card.md。仍列于 blockers 仅为阶段 0 退出留痕，stage0.exit 仍待人类审批",
       "S0-7 公式引擎 KaTeX/MathJax v4 对照结论未产出",
       "S0-8 插件 Worker 沙箱预研未产出",
       "S0-9 AI 出域授权与密钥存储预研未产出",

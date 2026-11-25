@@ -120,7 +120,9 @@ ck("2 倍放大浅 / 深截图均落盘",
 ck("未改门禁判据脚本", !gates.includes("cr64") && !gates.includes("ui-modal-w"));
 ck("UI 61 条状态列未新增打勾（3.1 无勾选表格行）", !/^\| UI-\d+ \|.*☑/m.test(s31));
 ck("S-02 / S-05 证据仍未生成", !exists("docs/evidence/stability/S-02.json") && !exists("docs/evidence/stability/S-05.json"));
-ck("R3 决策卡仍待签（未代签）", /待人类签字|待签/.test(read("docs/evidence/R3-signoff-card.md")));
+ck("R3 决策卡授权留痕真实（CR-65 采纳 A，未伪造手写签字）",
+  (() => { const c = read("docs/evidence/R3-signoff-card.md");
+    return c.includes("人类对话明确授权") && c.includes("未手写") && c.includes("[x] 方案 A"); })());
 ck("证据文档声明 G-12 仍 BLOCK 且未打勾", evidenceDoc.includes("G-12 仍 BLOCK") && evidenceDoc.includes("不打勾"));
 ck("PRD v1.53 + CR-64 + D-36 + 0.4 登记齐备",
   prd.includes("v1.53") && prd.includes("| CR-64 |") && prd.includes("| D-36 |") &&

@@ -78,8 +78,8 @@ ck("S-07 R3 决策卡含方案 A/B/C 与签字栏",
   r3card.includes("裁决人签字"));
 ck("S-07 决策卡说明对 S-07/M-1/G-05 的后果",
   r3card.includes("S-07 后果") && r3card.includes("M-1") && r3card.includes("G-05"));
-ck("S-07 决策卡状态为待签字、未代签",
-  r3card.includes("待签字") && /裁决人签字\*\*[：:]\s*_+/.test(r3card));
+ck("S-07 决策卡签字栏留空未伪造（CR-65 已按对话授权采纳 A）",
+  r3card.includes("未手写") && /裁决人签字\*\*[：:]\s*_+/.test(r3card));
 ck("S-07.json 未生成（G-13 仍缺项）", !exists("docs/evidence/stability/S-07.json"));
 ck("S-05.json 未生成（G-13 仍缺项）", !exists("docs/evidence/stability/S-05.json"));
 

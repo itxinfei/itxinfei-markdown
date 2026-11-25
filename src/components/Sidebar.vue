@@ -206,7 +206,8 @@ function onResizeEnd(): void {
   min-width: 0;
   height: var(--ui-control-h);
   padding: 0 var(--sp-actions-pad-x);
-  border: var(--border-w) solid transparent;
+  /* CR-74（S0-1 校准）：默认态按 UI-W04 去 border（原为 1px 透明占位，hover 不改边框色，属残留）；高度固定不变布局。 */
+  border: none;
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--fg-secondary);

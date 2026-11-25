@@ -1171,13 +1171,13 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+Shift+N"),
     )?;
-    let f_open = MenuItem::with_id(app, "file-open", "打开(&O)...", true, Some("CmdOrCtrl+O"))?;
+    let f_open = MenuItem::with_id(app, "file-open", "打开(&O)…", true, Some("CmdOrCtrl+O"))?;
     /* CR-33：「打开文件夹」唯一入口放在文件菜单（Typora 同款），
        侧栏头部不再放图标，面板空状态的文字按钮保留。 */
     let f_open_folder = MenuItem::with_id(
         app,
         "file-open-folder",
-        "打开文件夹(&F)...",
+        "打开文件夹(&F)…",
         true,
         Some("CmdOrCtrl+Shift+O"),
     )?;
@@ -1189,12 +1189,12 @@ fn build_menu<R: tauri::Runtime>(
         Some("CmdOrCtrl+P"),
     )?;
     /* CR-53 / T-011：Pandoc 导入（初始 enabled，前端检测到无 Pandoc 时经事件禁用并给指引）。 */
-    let f_import = MenuItem::with_id(app, "file-import", "导入(&I)...", true, None::<&str>)?;
+    let f_import = MenuItem::with_id(app, "file-import", "导入(&I)…", true, None::<&str>)?;
     let f_save = MenuItem::with_id(app, "file-save", "保存(&S)", true, Some("CmdOrCtrl+S"))?;
     let f_save_as = MenuItem::with_id(
         app,
         "file-save-as",
-        "另存为(&A)...",
+        "另存为(&A)…",
         true,
         Some("CmdOrCtrl+Shift+S"),
     )?;
@@ -1206,10 +1206,10 @@ fn build_menu<R: tauri::Runtime>(
         Some("CmdOrCtrl+,"),
     )?;
     /* CR-50 / T-016：打印 / 打印预览（Ctrl+P 已被快速打开占用，故无加速器）。 */
-    let f_print = MenuItem::with_id(app, "file-print", "打印(&R)...", true, None::<&str>)?;
+    let f_print = MenuItem::with_id(app, "file-print", "打印(&R)…", true, None::<&str>)?;
     /* CR-37 导出子菜单：T-014 覆盖上次导出 / 基础 HTML 导出。
        CR-53 / T-015：末尾追加运行时同步的「自定义导出」子菜单。 */
-    let x_html = MenuItem::with_id(app, "file-export-html", "导出为 HTML(&H)...", true, None::<&str>)?;
+    let x_html = MenuItem::with_id(app, "file-export-html", "导出为 HTML(&H)…", true, None::<&str>)?;
     let x_overwrite = MenuItem::with_id(app, "file-export-overwrite", "用上次设置覆盖导出(&P)", true, None::<&str>)?;
     let custom_items = custom_export_snapshot();
     let mut custom_menus: Vec<MenuItem<R>> = Vec::new();
@@ -1221,11 +1221,13 @@ fn build_menu<R: tauri::Runtime>(
         .iter()
         .map(|m| m as &dyn tauri::menu::IsMenuItem<R>)
         .collect();
-    let x_custom = Submenu::with_items(app, "自定义导出(&C)", !custom_refs.is_empty(), &custom_refs)?;
+    let x_custom = Submenu::with_items(app, "自定义导出(&Z)", !custom_refs.is_empty(), &custom_refs)?;
     let export_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![&x_html, &x_overwrite, &x_custom];
     let export_menu = Submenu::with_items(app, "导出(&X)", true, &export_items)?;
-    let f_close = PredefinedMenuItem::close_window(app, None)?;
-    let f_quit = PredefinedMenuItem::quit(app, None)?;
+    /* CR-74：系统预置项必须显式给中文文案。传 None 时 muda 用内置英文默认值
+       （Close Window / Quit / About），不随系统语言本地化，中文界面会出现英文菜单项。 */
+    let f_close = PredefinedMenuItem::close_window(app, Some("关闭窗口(&C)"))?;
+    let f_quit = PredefinedMenuItem::quit(app, Some("退出(&U)"))?;
     let file = Submenu::with_items(
         app,
         "文件(&F)",
@@ -1253,7 +1255,7 @@ fn build_menu<R: tauri::Runtime>(
 
     /* ============ 编辑(&E) ============ */
     let e_undo = MenuItem::with_id(app, "edit-undo", "撤销(&U)", true, Some("CmdOrCtrl+Z"))?;
-    let e_redo = MenuItem::with_id(app, "edit-redo", "重做(&R)", true, Some("CmdOrCtrl+Y"))?;
+    let e_redo = MenuItem::with_id(app, "edit-redo", "重做(&Y)", true, Some("CmdOrCtrl+Y"))?;
     let e_cut = MenuItem::with_id(app, "edit-cut", "剪切(&T)", true, Some("CmdOrCtrl+X"))?;
     let e_copy = MenuItem::with_id(app, "edit-copy", "复制(&C)", true, Some("CmdOrCtrl+C"))?;
     let e_paste = MenuItem::with_id(app, "edit-paste", "粘贴(&P)", true, Some("CmdOrCtrl+V"))?;
@@ -1267,11 +1269,11 @@ fn build_menu<R: tauri::Runtime>(
     )?;
     /* T-028：文档内查找 / 替换。F3 / Shift+F3 由前端键盘监听处理，
        不占用菜单加速器，避免一次按键触发两次跳转。 */
-    let e_find = MenuItem::with_id(app, "edit-find", "查找(&F)...", true, Some("CmdOrCtrl+F"))?;
+    let e_find = MenuItem::with_id(app, "edit-find", "查找(&F)…", true, Some("CmdOrCtrl+F"))?;
     let e_replace = MenuItem::with_id(
         app,
         "edit-replace",
-        "替换(&R)...",
+        "替换(&R)…",
         true,
         Some("CmdOrCtrl+H"),
     )?;
@@ -1332,11 +1334,11 @@ fn build_menu<R: tauri::Runtime>(
     let p_h6 = MenuItem::with_id(app, "para-h6", "标题 6(&6)", true, Some("CmdOrCtrl+6"))?;
     let p_quote = MenuItem::with_id(app, "para-blockquote", "引用(&Q)", true, None::<&str>)?;
     /* T-037 GitHub Alert：五型转换（无加速器，D-27）。 */
-    let p_alert_note = MenuItem::with_id(app, "para-alert-note", "Alert：Note", true, None::<&str>)?;
-    let p_alert_tip = MenuItem::with_id(app, "para-alert-tip", "Alert：Tip", true, None::<&str>)?;
-    let p_alert_important = MenuItem::with_id(app, "para-alert-important", "Alert：Important", true, None::<&str>)?;
-    let p_alert_warning = MenuItem::with_id(app, "para-alert-warning", "Alert：Warning", true, None::<&str>)?;
-    let p_alert_caution = MenuItem::with_id(app, "para-alert-caution", "Alert：Caution", true, None::<&str>)?;
+    let p_alert_note = MenuItem::with_id(app, "para-alert-note", "告警块：Note", true, None::<&str>)?;
+    let p_alert_tip = MenuItem::with_id(app, "para-alert-tip", "告警块：Tip", true, None::<&str>)?;
+    let p_alert_important = MenuItem::with_id(app, "para-alert-important", "告警块：Important", true, None::<&str>)?;
+    let p_alert_warning = MenuItem::with_id(app, "para-alert-warning", "告警块：Warning", true, None::<&str>)?;
+    let p_alert_caution = MenuItem::with_id(app, "para-alert-caution", "告警块：Caution", true, None::<&str>)?;
     let p_code = MenuItem::with_id(app, "para-code", "代码块(&C)", true, None::<&str>)?;
     let p_math = MenuItem::with_id(app, "para-math", "公式块(&M)", true, None::<&str>)?;
     let p_ul = MenuItem::with_id(app, "para-ul", "无序列表(&U)", true, None::<&str>)?;
@@ -1388,7 +1390,7 @@ fn build_menu<R: tauri::Runtime>(
     )?;
     let o_strike = MenuItem::with_id(app, "fmt-strike", "删除线(&S)", true, None::<&str>)?;
     let o_mark = MenuItem::with_id(app, "fmt-mark", "高亮(&H)", true, None::<&str>)?;
-    let o_link = MenuItem::with_id(app, "fmt-link", "超链接(&L)...", true, Some("CmdOrCtrl+K"))?;
+    let o_link = MenuItem::with_id(app, "fmt-link", "超链接(&L)…", true, Some("CmdOrCtrl+K"))?;
     let format = Submenu::with_items(
         app,
         "格式(&O)",
@@ -1418,9 +1420,9 @@ fn build_menu<R: tauri::Runtime>(
     let v_outline = MenuItem::with_id(app, "view-outline", "大纲(&O)", true, Some("CmdOrCtrl+Shift+1"))?;
     let v_files = MenuItem::with_id(app, "view-files", "文件树(&T)", true, Some("CmdOrCtrl+Shift+3"))?;
     /* CR-44：Git Diff（无加速器，快捷键 Ctrl+Shift+G 由前端接管——D-27 单一归属）。 */
-    let v_git = MenuItem::with_id(app, "view-git-diff", "Git Diff(&D)", true, None::<&str>)?;
+    let v_git = MenuItem::with_id(app, "view-git-diff", "Git 变更对比(&D)", true, None::<&str>)?;
     let v_focus = MenuItem::with_id(app, "view-focus", "专注模式(&F)", true, Some("F8"))?;
-    let v_type = MenuItem::with_id(app, "view-typewriter", "打字机模式(&T)", true, Some("F9"))?;
+    let v_type = MenuItem::with_id(app, "view-typewriter", "打字机模式(&P)", true, Some("F9"))?;
     let v_full = MenuItem::with_id(app, "view-fullscreen", "全屏(&G)", true, Some("F11"))?;
     let v_source = MenuItem::with_id(
         app,
@@ -1463,7 +1465,7 @@ fn build_menu<R: tauri::Runtime>(
     let theme = Submenu::with_items(app, "主题(&T)", true, &[&t_light, &t_dark])?;
 
     /* ============ 帮助(&H) ============ */
-    let h_about = PredefinedMenuItem::about(app, None, None)?;
+    let h_about = PredefinedMenuItem::about(app, Some("关于 xinfeimd"), None)?;
     let h_docs = MenuItem::with_id(app, "help-docs", "使用文档(&D)", true, Some("F1"))?;
     let help = Submenu::with_items(app, "帮助(&H)", true, &[&h_about, &h_docs])?;
 

@@ -33,6 +33,7 @@ import {
   insertImageBlob,
   IMAGE_UPLOAD_NOTICE_EVENT,
 } from "./composables/useImageUpload";
+import { usePlugins } from "./composables/usePlugins";
 
 /* 恢复主题、绑定原生菜单事件（主题 + 侧边栏 + 全量命令）。 */
 initTheme();
@@ -315,6 +316,11 @@ function showNotice(text: string): void {
     noticeTimer = null;
   }, 4000);
 }
+/* CR-66 / F-25：插件运行时。notice 走唯一出口；状态栏文本与命令列表由 ref 驱动。 */
+const plugins = usePlugins();
+plugins.runtime.setNoticeSink(showNotice);
+/* 模板按顶层 ref 解包，中转一层确保插件文本随 Worker 消息刷新。 */
+const pluginStatusText = computed(() => plugins.statusText.value);
 /* CR-52：编辑器侧的图床失败提示统一回流到状态栏（唯一提示出口）。 */
 function onImageUploadNotice(event: Event): void {
   showNotice(String((event as CustomEvent<unknown>).detail ?? ""));
@@ -713,6 +719,11 @@ function dispatchMenu(id: string): void {
         void runCustomExport(id.slice("file-export-custom-".length));
         break;
       }
+      /* CR-66 / F-25：插件命令（id 前缀匹配；权限在运行时网关已裁定）。 */
+      if (plugins.isPluginCommand(id)) {
+        if (!plugins.runCommand(id)) console.warn("插件命令未注册:", id);
+        break;
+      }
       /* 原生菜单中暂为占位的项（新窗口/偏好/帮助）静默忽略，避免误报；
          其余未知 id 显式留痕，不静默吞掉（C-02）。 */
       if (
@@ -957,6 +968,8 @@ onMounted(() => {
   void reportRecovery();
   /* CR-62：启动即列草稿；有未处理草稿就弹恢复面板（崩溃后第一入口）。 */
   void refreshDrafts();
+  /* CR-66 / F-25：启动插件运行时（恢复上次启用态；权限默认拒绝）。 */
+  plugins.runtime.start();
   window.addEventListener("blur", onWindowBlur);
   window.addEventListener("beforeunload", onBeforeUnload);
   updateCursorPosition();
@@ -979,6 +992,8 @@ onBeforeUnmount(() => {
     clearTimeout(noticeTimer);
     noticeTimer = null;
   }
+  /* CR-66 / F-25：停止 watchdog 并释放全部插件 Worker（走 M-8 台账）。 */
+  plugins.runtime.stop();
   for (const unlisten of unlisteners) unlisten();
   unlisteners.length = 0;
 });
@@ -1163,6 +1178,7 @@ const zoomStyle = computed(() => String(zoom.value));
       :column="cursorColumn"
       :cursor-offset="cursorOffset"
       :notice="statusNotice"
+      :plugin-note="pluginStatusText"
       :git="gitStats"
       :git-active="gitPopupOpen"
       @command="dispatchMenu"

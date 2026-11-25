@@ -1,0 +1,35 @@
+{
+  "schema": "cr66-f25-runtime-v1",
+  "generated_at": "2026-11-25T08:56:07.919Z",
+  "mode": "Tauri dev 真实桌面窗口（CDP 9222）",
+  "host": "win32 node",
+  "note": "dev-only window.__xinfeiPlugins 受控入口；生产包无此入口。",
+  "pathA_normal": {
+    "statusbar_enabled": true,
+    "statusbar_text": "插件 示例·状态栏 已就绪",
+    "statusbar_contributed": true,
+    "command_enabled": true,
+    "command_registered": true,
+    "command_dispatch_notice": true
+  },
+  "pathB_permission_denied": {
+    "plugin_activated": true,
+    "no_grant": true,
+    "gateway_denied": true,
+    "no_write_side_effect_audit": true
+  },
+  "pathC_crash_isolation": {
+    "isolated": true,
+    "workers_before": 3,
+    "workers_after": 3,
+    "worker_removed": true,
+    "editor_len_before": 188,
+    "editor_len_after": 197,
+    "editor_accepted_input": true
+  },
+  "observer_sanity": {
+    "other_plugins_not_isolated": true,
+    "detail": []
+  },
+  "overall_pass": true
+}

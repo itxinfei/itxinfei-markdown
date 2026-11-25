@@ -22,6 +22,8 @@ const props = defineProps<{
   cursorOffset: number;
   /** 一次性非阻塞提示（UI-W10 / UI-F05），不弹 toast。 */
   notice: string;
+  /* CR-66 / F-25：插件贡献的状态栏只读文本；notice 优先级更高，插件文本为常驻兜底。 */
+  pluginNote: string;
   /* CR-45：Git 统计字段——null = 非 Git 仓库/无文档，不渲染（零占用）；
      hasChanges=false 淡色「Git」，true 显示 +N -M。 */
   git: { add: number; del: number; hasChanges: boolean } | null;
@@ -43,6 +45,7 @@ const emit = defineEmits<{
 
 const statusText = computed(() => {
   if (props.notice) return props.notice;
+  if (props.pluginNote) return props.pluginNote;
   let text = props.fileName;
   if (props.dirty) text += "（未保存）";
   if (props.externalChanged) text += "（外部已修改，保存已跳过）";

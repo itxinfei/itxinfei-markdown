@@ -15,6 +15,10 @@ import {
 } from "../composables/useCustomExports";
 /* CR-62 / D-34：崩溃恢复草稿开关（默认开启）。 */
 import { DRAFT_ENABLED_KEY } from "../composables/useDraft";
+/* CR-66 / F-25：插件运行时开关与权限（默认零权限、逐项授权、可撤销）。 */
+import { usePlugins } from "../composables/usePlugins";
+import type { Permission } from "../core/plugins/protocol";
+const plugins = usePlugins();
 
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ (e: "close"): void; (e: "readonly-change", value: boolean): void }>();
@@ -56,12 +60,13 @@ const customExports = ref<CustomExportEntry[]>(readCustomExports());
 
 /* CR-56：面板改「左侧分类 + 右侧内容」四页承载原有 10 个分组；
    只做导航，不新增任何设置项（UI-F10：不创建空面板）。 */
-type PrefsTab = "appearance" | "editor" | "export" | "assets";
+type PrefsTab = "appearance" | "editor" | "export" | "assets" | "plugins";
 const TABS: { id: PrefsTab; label: string }[] = [
   { id: "appearance", label: "外观" },
   { id: "editor", label: "编辑" },
   { id: "export", label: "导出" },
   { id: "assets", label: "图片与安全" },
+  { id: "plugins", label: "插件" },
 ];
 const tab = ref<PrefsTab>("appearance");
 
@@ -152,6 +157,23 @@ function toggleCrashDraft(): void {
 function pickDefaultView(view: "files" | "outline"): void {
   defaultView.value = view;
   setSidebarDefaultView(view);
+}
+
+/* CR-66 / F-25：插件开关与权限。启用即激活 Worker；权限默认拒绝、逐项授予。 */
+const pluginManifests = plugins.runtime.manifests();
+function isPluginOn(id: string): boolean {
+  return plugins.runtime.isEnabled(id);
+}
+function togglePlugin(id: string): void {
+  if (isPluginOn(id)) void plugins.runtime.deactivate(id);
+  else void plugins.runtime.activate(id);
+}
+function isPermOn(id: string, perm: Permission): boolean {
+  return plugins.runtime.grantedOf(id).includes(perm);
+}
+function togglePerm(id: string, perm: Permission): void {
+  if (isPermOn(id, perm)) plugins.runtime.revoke(id, perm);
+  else plugins.runtime.grant(id, perm);
 }
 
 function pickExportDirMode(mode: "last" | "same" | "custom"): void {
@@ -481,6 +503,32 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           </template>
           <button class="prefs-add" type="button" :disabled="customExports.length >= 20" @click="addCustomExport">+ 新增导出条目</button>
         </section>
+
+        <!-- CR-66 / F-25：内置示例插件。默认全部停用、权限默认拒绝，逐项授权可撤销。 -->
+        <section v-show="tab === 'plugins'" class="prefs-group">
+          <h3 class="prefs-label">内置示例插件</h3>
+          <p class="prefs-hint prefs-hint-wrap">插件运行在独立沙箱，默认无权限；权限需逐项授予，随时可撤销。仅用于验证扩展能力。</p>
+          <div v-for="m in pluginManifests" :key="m.id" class="plugin-entry">
+            <button class="prefs-switch" :data-pref="`plugin-${m.id}`" :class="{ on: isPluginOn(m.id) }" type="button" role="switch" :aria-checked="isPluginOn(m.id)" @click="togglePlugin(m.id)">
+              <span class="prefs-switch-text">{{ m.name }} <small>v{{ m.version }}</small></span>
+              <span class="prefs-knob"></span>
+            </button>
+            <p class="prefs-hint prefs-hint-wrap">{{ m.description }}</p>
+            <div class="plugin-perms">
+              <button
+                v-for="perm in m.permissions"
+                :key="perm"
+                class="prefs-option plugin-perm"
+                :data-pref="`perm-${m.id}-${perm}`"
+                :class="{ active: isPermOn(m.id, perm) }"
+                type="button"
+                role="switch"
+                :aria-checked="isPermOn(m.id, perm)"
+                @click="togglePerm(m.id, perm)"
+              >{{ perm }}</button>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   </div>
@@ -784,5 +832,27 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 .prefs-add:disabled {
   opacity: 0.4;
   cursor: default;
+}
+/* CR-66 / F-25：插件条目与权限按钮，全部沿用既有 token（无裸值/非刻度间距）。 */
+.plugin-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-btn-gap);
+  padding: var(--sp-btn-gap);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
+}
+.plugin-entry small {
+  color: var(--fg-muted);
+  font-size: var(--fs-statusbar);
+}
+.plugin-perms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-actions-gap);
+}
+.plugin-perm {
+  min-height: var(--ui-control-h);
+  font-size: var(--fs-statusbar);
 }
 </style>

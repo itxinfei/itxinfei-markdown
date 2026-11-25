@@ -97,9 +97,13 @@ try {
     JSON.stringify({ w: geo?.w, h: geo?.h }));
   ck("对话框光学居中（偏差 ≤1px）", geo && Math.abs(geo.cx) <= 1 && Math.abs(geo.cy) <= 1,
     `cx=${geo?.cx} cy=${geo?.cy}`);
-  ck("左分类导航 4 项且仅 1 项选中", geo?.tabs?.length === 4 && geo?.selected === 1,
+  /* CR-66 同步旧断言：偏好面板新增第五页「插件」（F-25 开关与授权），
+     原四页文案必须保留且顺序不变；仅要求末页为新增项，允许后续继续扩展（同 CR-53 惯例）。 */
+  ck("左分类导航含原四页 + 插件页且仅 1 项选中", geo?.tabs?.length >= 5 && geo?.selected === 1,
     JSON.stringify(geo?.tabs) + ` selected=${geo?.selected}`);
-  ck("分类项文案正确", JSON.stringify(geo?.tabs) === JSON.stringify(["外观", "编辑", "导出", "图片与安全"]),
+  ck("分类项文案正确（含新增插件页）",
+    JSON.stringify(geo?.tabs?.slice(0, 4)) === JSON.stringify(["外观", "编辑", "导出", "图片与安全"]) &&
+    geo?.tabs?.[4] === "插件",
     JSON.stringify(geo?.tabs));
 
   // ---------------------------------------------------------------- 四页逐页断言
@@ -153,7 +157,7 @@ try {
   await ctx.ev(`document.querySelector('.prefs-nav').dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}))`);
   await sleep(180);
   const kbEnd = await ctx.ev(`document.querySelector('.prefs-nav-item.active')?.textContent?.trim()`);
-  ck("键盘 End 跳到末页", kbEnd === "图片与安全", String(kbEnd));
+  ck("键盘 End 跳到末页（现为插件页）", kbEnd === "插件", String(kbEnd));
 
   // ---------------------------------------------------------------- 对比度（浅 / 深）
   const contrastLight = await ctx.ev(`(()=>{${CONTRAST_FN}

@@ -42,5 +42,3 @@ docs/benchmarks/tree-fixture/cr51-images/
 
 # Serena local tool cache
 .serena/
-# 每次跑基线生成的历史记录，只保留 last-run.json
-run-*.json

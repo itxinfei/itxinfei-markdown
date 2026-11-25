@@ -62,12 +62,12 @@
     {
       "name": "动态：recovery_report 返回十字段结构",
       "status": "PASS",
-      "detail": "{\"scanned\":0,\"rolledForward\":0,\"cleanedJournal\":0,\"cleanedOrphanTmp\":0,\"issues\":[]}"
+      "detail": "{\"scanned\":1,\"rolledForward\":1,\"cleanedJournal\":0,\"cleanedOrphanTmp\":0,\"issues\":[]}"
     },
     {
       "name": "动态：保存返回事务信息且生成 .bak",
       "status": "PASS",
-      "detail": "{\"txnId\":\"1795597186060-16512\",\"bakWritten\":true,\"dirFsync\":false}"
+      "detail": "{\"txnId\":\"1795601392777-14392\",\"bakWritten\":true,\"dirFsync\":false}"
     },
     {
       "name": "动态：保存成功后无 tmp / journal 残留",
@@ -95,5 +95,5 @@
       "detail": "dialog=true disk=V1-EXTERNAL"
     }
   ],
-  "generated_at": "2026-11-25T08:59:52.502Z"
+  "generated_at": "2026-11-25T10:09:59.271Z"
 }

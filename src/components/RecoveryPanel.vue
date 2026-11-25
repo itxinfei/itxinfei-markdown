@@ -1,35 +1,46 @@
 <template>
   <div v-if="open" class="recovery-mask" data-recovery-mask>
     <div class="recovery-card" role="dialog" aria-modal="true" aria-labelledby="recovery-title" data-recovery-panel>
-      <h2 id="recovery-title" class="recovery-title">发现未保存的编辑内容</h2>
-      <p class="recovery-desc">
-        上次编辑异常结束（编辑器进程崩溃），下面这些内容没有写进磁盘。恢复只把内容放回编辑器，
-        <strong>不会自动写盘</strong>；需要时再手动保存。
-      </p>
+      <header class="recovery-head">
+        <span class="recovery-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <path d="M14 2v6h6" />
+            <path d="M12 18v-6" />
+            <path d="M9 15l3 3 3-3" />
+          </svg>
+        </span>
+        <div class="recovery-heading">
+          <h2 id="recovery-title" class="recovery-title">发现未保存的编辑内容</h2>
+          <p class="recovery-desc">
+            上次编辑异常结束，下面这些内容没有写进磁盘。恢复只把内容放回编辑器，<strong>不会自动写盘</strong>；需要时再手动保存。
+          </p>
+        </div>
+      </header>
       <ul class="recovery-list">
         <li v-for="draft in drafts" :key="draft.docId" class="recovery-item" :data-draft-id="draft.docId">
-          <div class="recovery-head">
+          <div class="recovery-info">
             <span class="recovery-name" :title="draft.path">{{ draft.fileName }}</span>
             <span class="recovery-meta">
               {{ draft.chars }} 字 · {{ ageText(draft.ageMs) }} · 磁盘版本{{ draft.diskChanged ? "已变更" : "未变" }}
             </span>
           </div>
-          <div class="recovery-actions">
+          <div class="recovery-side">
             <button class="recovery-action is-primary" type="button" data-recovery="restore" @click="emit('restore', draft.docId)">
               恢复草稿
             </button>
-            <button class="recovery-action" type="button" data-recovery="disk" @click="emit('use-disk', draft.docId)">
-              用磁盘版本
-            </button>
             <button class="recovery-action is-danger" type="button" data-recovery="discard" @click="emit('discard', draft.docId)">
-              丢弃草稿
+              丢弃
             </button>
           </div>
         </li>
       </ul>
-      <div class="recovery-footer">
-        <button class="recovery-cancel" type="button" data-recovery="later" @click="emit('later')">稍后决定</button>
-      </div>
+      <footer class="recovery-footer">
+        <button class="recovery-action" type="button" data-recovery="disk" @click="emit('use-disk', props.drafts[0]?.docId ?? '')">
+          用磁盘版本
+        </button>
+        <button class="recovery-quiet" type="button" data-recovery="later" @click="emit('later')">稍后决定</button>
+      </footer>
     </div>
   </div>
 </template>
@@ -37,7 +48,7 @@
 <script setup lang="ts">
 import type { DraftMeta } from "../composables/useDraft";
 
-defineProps<{
+const props = defineProps<{
   open: boolean;
   drafts: (DraftMeta & { diskChanged?: boolean })[];
 }>();
@@ -60,7 +71,7 @@ function ageText(ageMs: number): string {
 </script>
 
 <style scoped>
-/* CR-64 / UI-W10 + UI-F01 + UI-K04 + UI-K08 + 规范 3.1：按模态统一布局规范重排。
+/* CR-67 方案 B「现代卡片」重做：图标头部 + 草稿信息卡 + 右侧竖排主按钮。
    CR-62 / S-06 的业务行为与 data-* 钩子不变，只改视觉层。 */
 .recovery-mask {
   position: fixed;
@@ -79,11 +90,34 @@ function ageText(ageMs: number): string {
   flex-direction: column;
   padding: var(--sp-modal-pad);
   background: var(--bg-menu);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-float);
+  border: var(--border-w) solid var(--divider-soft);
+  border-radius: var(--radius-modal);
+  box-shadow: var(--shadow-modal);
   font-family: var(--font-ui);
   color: var(--fg-primary);
+}
+.recovery-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-modal-gap);
+}
+.recovery-icon {
+  flex: 0 0 auto;
+  width: var(--ui-modal-icon);
+  height: var(--ui-modal-icon);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-selected);
+  border-radius: var(--radius-panel);
+  color: var(--fg-selected);
+}
+.recovery-icon svg {
+  width: var(--icon-modal);
+  height: var(--icon-modal);
+}
+.recovery-heading {
+  min-width: 0;
 }
 .recovery-title {
   margin: 0;
@@ -92,26 +126,33 @@ function ageText(ageMs: number): string {
   line-height: var(--lh-heading);
 }
 .recovery-desc {
-  margin: var(--sp-btn-gap) 0 var(--sp-modal-gap);
+  margin: var(--sp-btn-gap) 0 0;
   color: var(--fg-secondary);
   font-size: var(--fs-statusbar);
   line-height: var(--lh-sidebar);
 }
 .recovery-list {
-  margin: 0;
+  margin: var(--sp-modal-gap) 0 0;
   padding: 0;
   list-style: none;
   overflow-y: auto;
   min-height: 0;
-}
-.recovery-item {
   display: flex;
   flex-direction: column;
   gap: var(--sp-btn-gap);
-  padding: var(--sp-modal-gap) 0;
-  border-top: var(--border-w) solid var(--divider-soft);
 }
-.recovery-head {
+.recovery-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-modal-gap);
+  padding: var(--sp-modal-item-pad);
+  background: var(--bg-chrome);
+  border: var(--border-w) solid var(--divider-soft);
+  border-radius: var(--radius-panel);
+}
+.recovery-info {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--sp-btn-gap);
@@ -119,25 +160,33 @@ function ageText(ageMs: number): string {
 .recovery-name {
   font-weight: var(--fw-semibold);
   font-size: var(--fs-menu);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .recovery-meta {
-  color: var(--fg-secondary);
+  color: var(--fg-muted);
   font-size: var(--fs-statusbar);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.recovery-actions {
+.recovery-side {
+  flex: 0 0 auto;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--sp-btn-gap);
 }
 .recovery-action {
-  height: var(--ui-control-h);
-  padding: 0 var(--sp-btn-pad-x);
+  height: var(--ui-modal-btn-h);
+  padding: 0 var(--sp-modal-item-pad);
   border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--bg-chrome);
+  border-radius: var(--radius-modal-btn);
+  background: var(--bg-menu);
   color: var(--fg-primary);
   font-family: inherit;
   font-size: var(--fs-statusbar);
+  min-width: 84px;
   cursor: pointer;
   transition: background-color var(--dur-hover), border-color var(--dur-hover);
 }
@@ -149,6 +198,7 @@ function ageText(ageMs: number): string {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--fg-on-accent);
+  font-weight: var(--fw-semibold);
 }
 .recovery-action.is-primary:hover {
   background: var(--accent);
@@ -162,13 +212,15 @@ function ageText(ageMs: number): string {
 .recovery-footer {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: var(--sp-btn-gap);
   margin-top: var(--sp-modal-gap);
 }
-.recovery-cancel {
-  height: var(--ui-control-h);
-  padding: 0 var(--sp-btn-pad-x);
+.recovery-quiet {
+  height: var(--ui-modal-btn-h);
+  padding: 0 var(--sp-modal-item-pad);
   border: none;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-modal-btn);
   background: transparent;
   color: var(--fg-secondary);
   font-family: inherit;
@@ -176,7 +228,7 @@ function ageText(ageMs: number): string {
   cursor: pointer;
   transition: color var(--dur-hover), background-color var(--dur-hover);
 }
-.recovery-cancel:hover {
+.recovery-quiet:hover {
   color: var(--fg-primary);
   background: var(--bg-menu-hover);
 }

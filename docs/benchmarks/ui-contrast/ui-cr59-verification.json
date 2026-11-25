@@ -105,24 +105,24 @@
       "detail": ""
     },
     {
-      "name": "动态：台账 API 可导出且初始 remaining=0",
+      "name": "动态：台账 API 可导出且非插件条目为 0",
       "status": "PASS",
-      "detail": "{\"ok\":true,\"remaining\":0}"
+      "detail": "{\"ok\":true,\"remaining\":3,\"nonPlugin\":0}"
     },
     {
-      "name": "动态：登记后台账 remaining=1",
+      "name": "动态：登记后非插件条目 =1",
       "status": "PASS",
-      "detail": "remaining=1"
+      "detail": "nonPlugin=1"
     },
     {
       "name": "动态：关闭文档触发 disposer 执行",
       "status": "PASS",
-      "detail": "{\"disposed\":true,\"remaining\":0,\"chars\":0}"
+      "detail": "{\"disposed\":true,\"nonPlugin\":0,\"chars\":0}"
     },
     {
-      "name": "动态：关闭后台账 remaining 归零",
+      "name": "动态：关闭后非插件条目归零",
       "status": "PASS",
-      "detail": "remaining=0"
+      "detail": "nonPlugin=0"
     },
     {
       "name": "动态：关闭后编辑器内容清空",
@@ -130,5 +130,5 @@
       "detail": "chars=0"
     }
   ],
-  "generated_at": "2026-11-25T09:00:53.910Z"
+  "generated_at": "2026-11-25T10:10:05.162Z"
 }

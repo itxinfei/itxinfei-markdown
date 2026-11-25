@@ -147,10 +147,16 @@ ck("演练脚本与证据 md 均已入库", fs.existsSync("docs/evidence/cr59-le
 let ctx = null;
 try {
   ctx = await connect();
+  /* CR-66 后 F-25 插件 Worker 启动即登记台账（scope 以 plugin: 开头），其生命周期归 F-25；
+     本脚本判别力收窄为「文档/定时器类资源无泄漏」，故口径改为非插件条目数（CR-53 惯例同步）。 */
+  const countNonPlugin = `(exports)=>{
+    const e = (exports && exports.entries) || [];
+    return e.filter(x => !String(x.scope || '').startsWith('plugin:')).length;
+  }`;
   const api = await ctx.ev(
-    `(()=>{const lc=window.__xinfeiLifecycle;return lc&&typeof lc.exportLedger==='function'?{ok:true,remaining:lc.exportLedger().remaining}:{ok:false}})()`
+    `(()=>{const lc=window.__xinfeiLifecycle;return lc&&typeof lc.exportLedger==='function'?{ok:true,remaining:lc.exportLedger().remaining,nonPlugin:(${countNonPlugin})(lc.exportLedger())}:{ok:false}})()`
   );
-  ck("动态：台账 API 可导出且初始 remaining=0", api?.ok === true && api.remaining === 0, JSON.stringify(api));
+  ck("动态：台账 API 可导出且非插件条目为 0", api?.ok === true && api.nonPlugin === 0, JSON.stringify(api));
 
   await ctx.ev(`window.dispatchEvent(new CustomEvent('xinfeimd:tree-load',{detail:${JSON.stringify(CORPUS)}}))`);
   await sleep(900);
@@ -168,16 +174,16 @@ try {
     window.__cr59Disposed = false;
     window.__xinfeiLifecycle.register(${JSON.stringify(docPath)}, 'cr59-probe', 'timer', () => { window.__cr59Disposed = true; });
   })()`);
-  const before = await ctx.ev(`window.__xinfeiLifecycle.exportLedger().remaining`);
-  ck("动态：登记后台账 remaining=1", before === 1, `remaining=${before}`);
+  const before = await ctx.ev(`(()=>{const e=window.__xinfeiLifecycle.exportLedger().entries;return e.filter(x=>!String(x.scope||'').startsWith('plugin:')).length})()`);
+  ck("动态：登记后非插件条目 =1", before === 1, `nonPlugin=${before}`);
 
   await ctx.ev(`window.dispatchEvent(new CustomEvent('menu-command',{detail:'file-new'}))`);
   await sleep(1200);
   const after = await ctx.ev(
-    `(()=>({disposed:window.__cr59Disposed===true,remaining:window.__xinfeiLifecycle.exportLedger().remaining,chars:document.querySelector('.ProseMirror')?.textContent?.length??-1}))()`
+    `(()=>{const e=window.__xinfeiLifecycle.exportLedger().entries;return {disposed:window.__cr59Disposed===true,nonPlugin:e.filter(x=>!String(x.scope||'').startsWith('plugin:')).length,chars:document.querySelector('.ProseMirror')?.textContent?.length??-1}})()`
   );
   ck("动态：关闭文档触发 disposer 执行", after?.disposed === true, JSON.stringify(after));
-  ck("动态：关闭后台账 remaining 归零", after?.remaining === 0, `remaining=${after?.remaining}`);
+  ck("动态：关闭后非插件条目归零", after?.nonPlugin === 0, `nonPlugin=${after?.nonPlugin}`);
   ck("动态：关闭后编辑器内容清空", after?.chars === 0, `chars=${after?.chars}`);
 } catch (err) {
   fail += 1;

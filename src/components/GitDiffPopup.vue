@@ -58,7 +58,7 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", onDocPointerDo
   overflow: hidden;
   background: var(--bg-chrome);
   border: var(--border-w) solid var(--divider-soft);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-panel);
   z-index: 60;
 }
 </style>

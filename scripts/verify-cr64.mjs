@@ -76,10 +76,11 @@ ck("恢复面板四级按钮层级齐全",
 ck("primary 实心底 + --fg-on-accent，danger 透明底 + 警示色",
   /\.recovery-action\.is-primary\s*\{[^}]*background:\s*var\(--accent\)[^}]*color:\s*var\(--fg-on-accent\)/s.test(recovery) &&
   /\.recovery-action\.is-danger\s*\{[^}]*background:\s*transparent[^}]*--alert-caution/s.test(recovery));
-ck("按钮高度统一 --ui-control-h（两行说明项用 min-height）",
-  (recovery.match(/height:\s*var\(--ui-control-h\)/g) || []).length >= 2 &&
-  conflict.includes("height: var(--ui-control-h)") &&
-  conflict.includes("min-height: var(--ui-control-h)"));
+/* CR-53 惯例同步：CR-67 方案 B 将模态动作按钮升到 --ui-modal-btn-h(32px)，
+   全局控件 28px 断言随之收窄为「模态按钮走模态档」。 */
+ck("按钮高度走模态档 --ui-modal-btn-h（CR-67 方案 B）",
+  (recovery.match(/height:\s*var\(--ui-modal-btn-h\)/g) || []).length >= 2 &&
+  conflict.includes("height: var(--ui-modal-btn-h)"));
 const bareColor = /#[0-9a-fA-F]{3,8}\b|rgba?\(/;
 ck("两组件无裸色值（UI-K04）", !bareColor.test(recovery) && !bareColor.test(conflict));
 for (const hook of ["restore", "disk", "discard", "later"]) {

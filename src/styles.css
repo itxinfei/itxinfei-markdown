@@ -351,9 +351,9 @@ body.sidebar-resizing * {
   max-width: calc(100% - var(--ui-content-gutter));
   padding: var(--sp-btn-gap);
   background: var(--bg-chrome);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-float);
-  box-shadow: var(--shadow-float);
+  border: var(--border-w) solid var(--divider-soft);
+  border-radius: var(--radius-modal);
+  box-shadow: var(--shadow-modal);
   font-family: var(--font-ui);
   font-size: var(--fs-sidebar);
 }

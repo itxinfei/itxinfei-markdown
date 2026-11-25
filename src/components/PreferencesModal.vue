@@ -557,9 +557,9 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   height: min(460px, calc(100vh - 64px));
   overflow: hidden;
   background: var(--bg-menu);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-float);
+  border: var(--border-w) solid var(--divider-soft);
+  border-radius: var(--radius-modal);
+  box-shadow: var(--shadow-modal);
   font-family: var(--font-ui);
   font-size: var(--fs-sidebar);
   color: var(--fg-primary);
@@ -570,24 +570,24 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px 12px 24px;
-  border-bottom: var(--border-w) solid var(--border);
+  padding: var(--sp-modal-item-pad) var(--sp-modal-gap) var(--sp-modal-item-pad) var(--sp-modal-pad);
+  border-bottom: var(--border-w) solid var(--divider-soft);
 }
 .prefs-nav {
   grid-column: 1;
   grid-row: 2;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 8px;
-  border-right: var(--border-w) solid var(--border);
+  gap: var(--sp-btn-gap);
+  padding: var(--sp-btn-gap);
+  border-right: var(--border-w) solid var(--divider-soft);
   background: var(--bg-chrome);
 }
 .prefs-nav-item {
-  height: 32px;
-  padding: 0 8px;
+  height: 34px;
+  padding: 0 var(--sp-modal-item-pad);
   border: none;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-modal-btn);
   background: transparent;
   color: var(--fg-secondary);
   font: inherit;
@@ -605,18 +605,18 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   font-weight: var(--fw-semibold);
 }
 .prefs-title {
-  font-size: var(--fs-sidebar);
+  font-size: var(--fs-dialog-title);
   font-weight: var(--fw-semibold);
 }
 .prefs-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: none;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-modal-btn);
   background: transparent;
   color: var(--fg-muted);
   cursor: pointer;
@@ -661,8 +661,8 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 .prefs-option {
   min-height: 28px;
   padding: 4px 12px;
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-control);
+  border: var(--border-w) solid var(--divider-soft);
+  border-radius: var(--radius-modal-btn);
   background: var(--bg-chrome);
   color: var(--fg-secondary);
   font: inherit;
@@ -711,9 +711,9 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 .prefs-input {
   width: 100%;
   height: 28px;
-  padding: 0 8px;
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-control);
+  padding: 0 var(--sp-btn-gap);
+  border: var(--border-w) solid var(--divider-soft);
+  border-radius: var(--radius-modal-btn);
   background: var(--bg-app);
   color: var(--fg-primary);
   font-family: var(--font-ui);
@@ -777,9 +777,10 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   display: flex;
   flex-direction: column;
   gap: var(--sp-btn-gap);
-  padding: var(--sp-btn-gap);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-control);
+  padding: var(--sp-modal-item-pad);
+  border: var(--border-w) solid var(--divider-soft);
+  border-radius: var(--radius-panel);
+  background: var(--bg-chrome);
 }
 .export-entry-head {
   display: flex;
@@ -804,8 +805,8 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   flex: 0 0 auto;
   min-width: 22px;
   padding: var(--sp-actions-pad-x);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-control);
+  border: var(--border-w) solid var(--divider-soft);
+  border-radius: var(--radius-modal-btn);
   background: var(--bg-chrome);
   color: var(--fg-secondary);
   font: inherit;
@@ -823,7 +824,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   margin-top: 4px;
   padding: 4px 8px;
   border: var(--border-w) dashed var(--border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-modal-btn);
   background: var(--bg-chrome);
   color: var(--fg-secondary);
   font: inherit;
@@ -838,9 +839,10 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   display: flex;
   flex-direction: column;
   gap: var(--sp-btn-gap);
-  padding: var(--sp-btn-gap);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-control);
+  padding: var(--sp-modal-item-pad);
+  border: var(--border-w) solid var(--divider-soft);
+  border-radius: var(--radius-panel);
+  background: var(--bg-chrome);
 }
 .plugin-entry small {
   color: var(--fg-muted);

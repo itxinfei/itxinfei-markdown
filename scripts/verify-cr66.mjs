@@ -90,7 +90,10 @@ ck("不加载远程/未签名代码", !/fetch\s*\(|https?:\/\//.test(sandbox) &&
 ck("F-26 官方插件集未实现（不越界）", !exists("src/plugins/p01") && !exists("src/plugins/image-host"));
 ck("未改门禁判据/阈值", !/G-13[\s\S]{0,40}S-02[\s\S]{0,40}pass/.test(read("scripts/check-gates.mjs").slice(0, 200)));
 ck("PRD 版本 v1.55 + CR-66 + D-38 + 0.4", prd.includes("v1.55") && prd.includes("| CR-66 |") && prd.includes("| D-38 |") && /\|\s\*\*v1\.55\*\*\s\|/.test(prd));
-ck("方案 v1.8 / 契约 v1.17 / CLAUDE v1.17", stability.includes("**v1.8**") && contract.includes("**v1.17**") && claude.includes("**v1.17**"));
+// CR-53 惯例：升版后旧断言同步——v1.17 已随 CR-67 前进到 v1.18，登记历史仍在（含「v1.17（」），允许版本前进。
+ck("方案 v1.8 / 契约 ≥v1.17 已登记 / CLAUDE ≥v1.17 已登记", stability.includes("**v1.8**") &&
+  /v1\.17（/.test(contract) && /v1\.17（/.test(claude) &&
+  /v1\.18\*{0,2}（.*CR-67/s.test(contract) && /v1\.18\*{0,2}（.*CR-67/s.test(claude));
 ck("证据文档存在且声明不越界", evidenceDoc.includes("F-25") && evidenceDoc.includes("不宣称 L2 整体达成"));
 ck("S-05 仍无 pass（如实）", !exists("docs/evidence/stability/S-05.json"));
 ck("S-02 断电仍待人工签字（如实）", !exists("docs/evidence/stability/S-02.json"));

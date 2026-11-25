@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 文档版本 | **v1.7**（2026-11-25 CR-64 模态统一布局规范：新增 3.1「结构 / 宽度档位 / 间距 / 四级按钮层级 / 光学居中」；按 8.2 规则 2 先补 1.1 / 1.2 / 1.3 再改 `tokens.css`，新增 6 个 token；恢复 / 冲突面板按规范重排，真实窗口 δX=0 / δY=0.008px + 2 倍放大双主题目测通过；**61 条与打勾状态不变**）；历史 — v1.6（2026-11-24 CR-56 + CR-57：① CR-56 按 Typora 0.9.98 实测校准 7 条阈值（行高 1.6 / 代码 0.9em·14.4px / 引用 4px·15px / 粗体 700 / 编辑区上下 20·100 / 列表缩进 30 / 状态栏 30）并回填 5.2 校准表；② CR-57 补齐 1.4 表登记的 `--shadow-divider-*` 定义、移除 CR-46 已废弃的 `--ui-titlebar-h`、修 1.1 表与 tokens.css 的三处值漂移（状态栏 26→30、内容区上 30→20、下 70→100）；**61 条要求、12 条硬约束、16 条反模式条目数均不变**） |
+| 文档版本 | **v1.8**（2026-11-25 CR-67 模态「现代卡片」重做（用户选定方案 B）：3.1 八部件升级——图标头部（40px 容器 + 20px 线性图标）、条目信息卡（`--bg-chrome` 底 + 10px 圆角）、卡片 14px 圆角 + `--shadow-modal` 深阴影、动作按钮 32px 高 / 8px 圆角竖排贴卡缘；新增 7 个 token（浅深两套）；恢复 / 冲突 / 偏好设置 / QuickOpen 统一；真实窗口 δX=0 / δY=0.008px + 双主题 2 倍截图复验；**61 条与打勾状态不变**）；历史 — v1.7（2026-11-25 CR-64 模态统一布局规范：新增 3.1「结构 / 宽度档位 / 间距 / 四级按钮层级 / 光学居中」；按 8.2 规则 2 先补 1.1 / 1.2 / 1.3 再改 `tokens.css`，新增 6 个 token；恢复 / 冲突面板按规范重排，真实窗口 δX=0 / δY=0.008px + 2 倍放大双主题目测通过；**61 条与打勾状态不变**） |
 | 日期 | 2026-11-11（v1.4 修订 2026-11-13） |
 | 关联基线 | **以 `docs/PRD.md` 当前生效版本为准**（版本号只在 PRD 文首维护，按 D-13 不硬编码）：第 7 章（7.1～7.4）、第 20 章、2.1 / 2.2 / 7.3 / 第 10 章验收第 3 条；`docs/Typora功能清单.md` 当前生效版本；`docs/大模型开发契约.md` 当前生效版本 |
 | 对标版本 | **Typora 0.9.98**（唯一基线，CR-10 / D-19；本机已装实测，`D:\Program Files\Typora`） |
@@ -80,6 +80,8 @@
 | `--ui-menu-row-h` | 28px | [目标] | 0.9.98 无菜单行高实测值，保留目标 |
 | `--ui-menu-min-w` | 180px | [目标] | 右键菜单最小宽，0.9.98 无实测值 |
 | `--ui-modal-w-compact` | 480px | [目标] | 窄模态档（冲突三选一），0.9.98 无模态实测值；CR-64 |
+| `--ui-modal-btn-h` | 32px | [目标] | CR-67：模态动作按钮高，重于全局控件 28px |
+| `--ui-modal-icon` / `--icon-modal` | 40px / 20px | [目标] | CR-67：模态标题图标容器与线性图标尺寸 |
 | `--ui-modal-w-default` | 560px | [目标] | 标准模态档（崩溃恢复），0.9.98 无模态实测值；CR-64 |
 
 > 标题栏高度 token（原名 ui-titlebar-h，20px）已随 CR-46 移除 DOM 标题栏而废弃（窗口拖拽与控制交由原生标题栏），tokens.css 保留同名注释占位，本表不再登记。
@@ -110,6 +112,7 @@
 | `--sp-scale` | 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64（唯一合法间距刻度） | [目标] | 项目自定刻度，0.9.98 无对应 |
 | `--sp-modal-pad` | 24px | [目标] | 模态卡片四周内边距（CR-64：原用控件横向 10px，过挤）；合法刻度 |
 | `--sp-modal-gap` | 16px | [目标] | 模态标题 / 描述 / 列表 / 页脚之间的区块间距；合法刻度 |
+| `--sp-modal-item-pad` | 12px | [目标] | CR-67：模态条目信息卡内边距（12 为 `--ui-filelist-item-pad` 既有刻度） |
 
 ### 1.3 颜色（浅色 / 深色两套；`[已校准 0.9.98]` 取自 0.9.98 主题实测，`[目标]` 无实测来源）
 
@@ -142,8 +145,11 @@
 | `--radius-code` | 3px | [已校准 0.9.98] | 同 `--radius-control` |
 | `--border-w` | 1px（禁止 ≥2px 装饰边框） | [已校准 0.9.98] | 0.9.98 全 1px 边框 |
 | `--shadow-float` | `0 2px 8px rgba(0,0,0,.12)`（仅浮层 / 菜单 / 浮动工具栏） | [目标] | 0.9.98 无阴影实测值 |
+| `--shadow-modal` | `0 24px 48px rgba(15,25,38,.28), 0 4px 10px rgba(15,25,38,.10)`（仅模态卡片；深色另有同名值） | [目标] | CR-67：模态专属深阴影（方案 B），比 `--shadow-menu` 更深 |
 | `--shadow-none` | 常规控件、侧栏、状态栏、编辑区**禁止阴影** | [目标] | 项目约束（见下方 CR-28 chrome 分界阴影例外） |
-| `--radius-panel` | 10px | [目标] | CR-28：chrome 选中行 / 标签药丸容器圆角；仅视觉层，不改正文排版 |
+| `--radius-panel` | 10px | [目标] | CR-28：chrome 选中行 / 标签药丸容器圆角；仅视觉层，不改正文排版；CR-67 兼作模态条目信息卡圆角 |
+| `--radius-modal` | 14px | [目标] | CR-67：模态卡片圆角（方案 B「现代卡片」） |
+| `--radius-modal-btn` | 8px | [目标] | CR-67：模态动作按钮 / 关闭键 / 偏好导航圆角 |
 | `--shadow-divider-bottom` / `--shadow-divider-top` / `--shadow-divider-right` | `0 1px 5px rgba(0,0,0,.06)` / `0 -1px 5px rgba(0,0,0,.06)` / `2px 0 6px rgba(0,0,0,.05)` | [目标] | CR-28：chrome 分区边界以阴影替代 1px 硬线；深色主题另有同名低亮度值 |
 | `--shadow-panel` | `0 1px 3px rgba(0,0,0,.08)` | [目标] | CR-28：选中行抬升阴影，替代 `inset` 硬竖条；深色主题另有同名值 |
 | `--dur-hover` / `--dur-active` | 120ms / 80ms | [目标] | 0.9.98 仅 `night.css` `transition:.2s`，无分级实测 |
@@ -284,13 +290,13 @@
 
 | 部件 | 规范 |
 |---|---|
-| 遮罩 | 全屏 `position:fixed; inset:0`，底色 `--bg-mask`，层级沿用各组件既有 z-index，不新增裸值 |
-| 卡片 | 宽度取档位 `--ui-modal-w-compact`（480px）或 `--ui-modal-w-default`（560px）；`max-width:calc(100vw - 64px)`；四周内边距 `--sp-modal-pad`；`--bg-menu` 底、`--border-w` 描边、`--radius-panel` 圆角、`--shadow-float` 阴影 |
-| 标题 | `--fs-dialog-title`（16px）+ `--fw-semibold`，独占一行，与描述间距 `--sp-btn-gap` |
+| 遮罩 | 全屏 `position:fixed; inset:0`，底色 `--bg-mask`（CR-67：浅色 rgba(0,0,0,.4)、深色 .55，加深以聚焦弹窗），层级沿用各组件既有 z-index，不新增裸值 |
+| 卡片 | 宽度取档位 `--ui-modal-w-compact`（480px）或 `--ui-modal-w-default`（560px）；`max-width:calc(100vw - 64px)`；四周内边距 `--sp-modal-pad`；`--bg-menu` 底、`--border-w` + `--divider-soft` 描边、`--radius-modal`（14px）圆角、`--shadow-modal` 阴影（CR-67 方案 B「现代卡片」） |
+| 标题 | 图标头部：`--ui-modal-icon`（40px）容器 + `--icon-modal`（20px）线性单色图标（信息蓝 `--fg-selected`/警示红 `--alert-caution`），右侧标题 `--fs-dialog-title`（16px）+ `--fw-semibold`，描述与标题同列、间距 `--sp-btn-gap` |
 | 描述 | `--fs-statusbar` / `--fg-secondary` / `--lh-sidebar`，最多两行；风险说明用加粗而非红色 |
-| 条目区 | 条目之间以 `--border-w` + `--divider-soft` 细线分隔；条目内「名称 → 元信息 → 动作」纵向排列；列表内部滚动，卡片不溢出窗口 |
-| 动作按钮 | 高度 `--ui-control-h`，圆角 `--radius-control`，横向 padding `--sp-btn-pad-x`；两行说明的动作项（冲突三选一）改用 `min-height` 自适应；层级见下表 |
-| 页脚 | 右对齐，仅放 `quiet` 按钮（稍后决定 / 取消）；与内容区间距 `--sp-modal-gap` |
+| 条目区 | 条目为信息卡：`--bg-chrome` 底 + `--border-w` + `--divider-soft` 描边 + `--radius-panel` 圆角 + `--sp-modal-item-pad` 内边距，卡间 `--sp-btn-gap`；卡内「名称与元信息同行或上下排」（名称加粗可截断省略，元信息 `--fg-muted`）；列表内部滚动，卡片不溢出窗口 |
+| 动作按钮 | 高 `--ui-modal-btn-h`（32px）、圆角 `--radius-modal-btn`（8px）、横向 padding `--sp-modal-item-pad`；主推动作（primary）+ 破坏性动作（danger）竖排贴条目卡右侧；其余收进页脚；层级见下表 |
+| 页脚 | 右对齐，放 `secondary`（描边）与 `quiet`（透明）按钮；与内容区间距 `--sp-modal-gap` |
 | 居中 | 卡片在遮罩内水平垂直居中，按 8.2 规则 7 做光学居中验收；禁止入场 / 回弹动画 |
 
 **按钮四级层级（唯一入口，不得自创第五级）**
@@ -302,7 +308,7 @@
 | `danger` | 透明底 + `--alert-caution` 描边与文字 | 破坏性动作，不用大面积红底 | 丢弃草稿 |
 | `quiet` | 透明底 + `--fg-secondary` | 取消 / 延后 | 稍后决定 |
 
-> 层级不只靠颜色区分：文字语义 + 底色 + 边框形态三者同时变化（UI-K08）。hover 只允许底色变化且必须用 token：`secondary` / `danger` / `quiet` 用 `--bg-menu-hover`，`primary` 保持 `--accent` 底不改色以免白字失对比；动效 ≤ `--dur-hover`。
+> 层级不只靠颜色区分：文字语义 + 底色 + 边框形态三者同时变化（UI-K08）。hover 只允许底色变化且必须用 token：`secondary` / `danger` / `quiet` 用 `--bg-menu-hover`，`primary` 保持 `--accent` 底不改色以免白字失对比；动效 ≤ `--dur-hover`。CR-67 方案 B 摆位：primary + danger 竖排贴条目卡右缘，secondary / quiet 收进页脚右对齐。
 
 ---
 
@@ -485,6 +491,7 @@ pnpm gates --stage=release        # 61 条 + 12 硬约束 + 16 反模式 + 例�
 
 | **v1.5** | **2026-11-22** | **CR-28 分区柔和化（范围不变）**：1.4 形状表登记 5 项 chrome token（`--radius-panel:10px`、`--shadow-divider-bottom/top/right`、`--shadow-panel`，均 `[目标]`），并在 `--shadow-none` 行标注例外指向；正文排版度量（`--radius-content:0px`、行内/代码块圆角、限宽、留白）未改。真实 Tauri 桌面窗口 CDP 14/14 见 `docs/PRD.md` 0.2 CR-28 与 `ui-cr28-verification.json`。**61 条要求、12 条硬约束、16 条反模式与正文排版数值均未改动** |
 | **v1.3** | **2026-11-12** | **CR-07 第二轮审查校订**：文首三处章节号错位修正（「第 9 章大模型实现契约」→ 第 8 章；「第 8 章为变更记录」→ 第 9 章；「大模型执行形态见第 9 章」→ 第 8 章）；关联基线按 **D-13** 去掉 3 处硬编码版本号。**61 条要求、12 条硬约束、16 条反模式与全部 `[目标]` 数值均未改动**，逐条见 `docs/需求审查报告-第二轮.md` |
+| **v1.8** | **2026-11-25** | **CR-67 模态「现代卡片」重做（用户选定方案 B）**：用户「重新优化一下弹窗的设计和布局……我认为这个弹窗不好用，难看」——三方案设计稿（轻精致 / 现代卡片 / 原生系统风）交人类选定 B。① 遮罩聚焦：`--bg-mask` 浅 0.4 / 深 .55；② 卡片：`--radius-modal` 14px + `--shadow-modal` 深阴影（浅深两套）+ `--divider-soft` 描边；③ 图标头部：`--ui-modal-icon` 40px 容器 + `--icon-modal` 20px 线性图标（恢复=信息蓝、冲突=警示红）；④ 条目信息卡：`--bg-chrome` 底 + `--radius-panel` + `--sp-modal-item-pad`；⑤ 动作按钮：`--ui-modal-btn-h` 32px + `--radius-modal-btn` 8px，primary+danger 竖排贴条目卡、secondary+quiet 收页脚；⑥ 偏好设置弹窗（760px）与 QuickOpen 同语言重做（样式层，data-pref / 文案不动）。真实窗口几何居中 δX=0 / δY=0.008px、双主题 2x 截图复验。**61 条要求、12 条硬约束、16 条反模式与四级按钮层级语义未改动** |
 | **v1.7** | **2026-11-25** | **CR-64 模态统一布局规范（范围不变）**：新增 3.1 章节定义遮罩 / 卡片 / 标题 / 描述 / 条目 / 按钮 / 页脚 / 居中八部件与四级按钮层级；1.1 增宽度档位 480/560、1.2 增标题 16px 与卡片 24px / 区块 16px、1.3 增 `--fg-on-accent` 浅深两套；恢复 / 冲突面板据此重排。真实窗口几何 δX=0 / δY=0.008px、2 倍放大浅深双主题截图目测无偏移；**61 条验收、12 硬约束、16 反模式与打勾状态一律未动** |
 | **v1.6** | **2026-11-24** | **CR-56 校准 + CR-57 token 自洽（范围不变）**：① CR-56 按 0.9.98 实测校准 7 条阈值（T02 行高 1.6、T05 代码 0.9em、T07 引用 4px/15px、T08 粗体 700、S02 编辑区上下 20/100、L04 列表缩进 30px、S06 状态栏 30px），每条附 0.9.98 选择器依据，5.2 校准表回填 7 行，S02 验收口径改为量取上下内边距；② CR-57 补齐 1.4 表早在 CR-28 登记却未定义的 `--shadow-divider-bottom/top/right`（tokens.css 浅深各一套）、从 1.1 表移除 CR-46 已废弃的 `--ui-titlebar-h`（保留注释说明）、修 1.1 表与 tokens.css 的三处值漂移（`--ui-statusbar-h` 26→30、`--ui-content-pad-top` 30→20、`--ui-content-pad-bottom` 70→100）。**61 条要求、12 条硬约束、16 条反模式条目数不变；阈值只跟随实测，不为凑绿放宽** |
 

@@ -1,5 +1,5 @@
 {
-  "produced_at": "2026-11-25T13:36:08.303Z",
+  "produced_at": "2026-11-25T13:57:33.904Z",
   "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
   "records": [
     {
@@ -10,7 +10,7 @@
       "threshold": "全量界面入口清单：账号/广告位/付费墙/升级弹窗/强制遥测 = 0",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "ui-s01-batch1.json"
@@ -24,7 +24,7 @@
       "threshold": "构建产物无字体文件（图标字体除外）、不加载网络字体、离线可用（系统栈）",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "ui-s01-batch1.json",
@@ -39,7 +39,7 @@
       "threshold": "状态栏只承载文档状态字段白名单；升级提示/AI 推广/账号/广告/彩色徽章 = 0",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "ui-s01-batch1.json",
@@ -54,7 +54,7 @@
       "threshold": "chrome 按钮默认态 border-width=0、background=transparent、--control-h 28px",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "ui-s01-batch1.json",
@@ -65,11 +65,11 @@
       "gate_id": "G-08",
       "requirement_id": "UI-W05",
       "verdict": "fail",
-      "measured": "chrome svg 8 个，非线性/彩色/异常尺寸 4 个 [{\"w\":\"28\"},{\"w\":\"15\"},{\"w\":\"15\"},{\"w\":\"15\"}]",
-      "threshold": "线性单色图标、描边风格统一；彩色图标数 = 0、emoji 数 = 0",
+      "measured": "chrome svg 8 个，非线性/彩色/异常尺寸 4 个 [{\"w\":\"28\"},{\"w\":\"15\"},{\"w\":\"15\"},{\"w\":\"15\"}]；D-41 已裁决（CR-75）：判据保留 16px 占比 100%，现存 14/15px 图标迁移延后（待办，本轮不动 src/ 图标），verdict 维持 fail 直至迁移完成复测 pass",
+      "threshold": "线性单色图标、描边风格统一；彩色图标数 = 0、emoji 数 = 0；尺寸 16px 占比 100%（D-41 裁决保留，迁移待办）",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "ui-s01-batch1.json"
@@ -83,7 +83,7 @@
       "threshold": "视图切换、折叠、主题、缩放均不改变磁盘 .md 内容（哈希一致）",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "ui-s01-batch1.json"
@@ -93,11 +93,11 @@
       "gate_id": "G-08",
       "requirement_id": "UI-C01",
       "verdict": "pass",
-      "measured": "侧栏彩色像素占比 0.50%、状态栏 0.00%（阈值 ≤10%）",
+      "measured": "侧栏彩色像素占比 0.68%、状态栏 0.00%（阈值 ≤10%）",
       "threshold": "chrome 区域灰阶像素占比 ≥90%（非灰阶 ≤10%）；accent 仅限焦点/链接/选中/插入线",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "ui-s01-batch1.json"
@@ -111,7 +111,7 @@
       "threshold": "组件 CSS 中颜色字面量仅出现在 token 定义文件",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "../../.gate-baseline.json",
@@ -127,7 +127,7 @@
       "threshold": "深色非反色：图片/公式不反色、代码块独立 --bg-code、invert 使用 = 0",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "ui-cr67-conflict-2x.png",
@@ -143,7 +143,7 @@
       "threshold": "不分发官方主题 CSS/图标/Logo；文案无官方同款表述",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "../ap-exclusions.md"
@@ -157,7 +157,7 @@
       "threshold": "所有度量与颜色引用第 1 章 token；组件裸数值/裸色值 = 0",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "gates/last-run.json",
@@ -172,7 +172,7 @@
       "threshold": "插件/AI/Articles 默认可隐藏，不改变编辑区排版 token",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "../cr66-plugin-runtime.md"
@@ -186,7 +186,7 @@
       "threshold": "UI 不引入 >100ms 长任务；扩展 UI 代码不进首屏包",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "../stability/S-05.json缺失说明见cr63",
@@ -202,7 +202,7 @@
       "threshold": "新增/改动界面元素先过本清单并附证据，否则不合并",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "../gates/baseline-history.jsonl",
@@ -217,7 +217,7 @@
       "threshold": "滚动条 ≤10px 灰阶、不占内容宽（overlay/gutter 对称）",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/calibrate-ui-s01.mjs",
-      "produced_at": "2026-11-25T13:36:08.303Z",
+      "produced_at": "2026-11-25T13:57:33.904Z",
       "producer": "ci",
       "evidence_files": [
         "../cr55-ui-evidence.md",

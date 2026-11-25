@@ -123,8 +123,8 @@ const iconProbe = await ev(`(()=>{
   return { count: svgs.length, bad: bad.slice(0, 4) };
 })()`);
 rec("UI-W05", iconProbe?.bad?.length === 0 ? "pass" : "fail",
-  `chrome svg ${iconProbe?.count} 个，非线性/彩色/异常尺寸 ${iconProbe?.bad?.length} 个 ${JSON.stringify(iconProbe?.bad)}`,
-  "线性单色图标、描边风格统一；彩色图标数 = 0、emoji 数 = 0",
+  `chrome svg ${iconProbe?.count} 个，非线性/彩色/异常尺寸 ${iconProbe?.bad?.length} 个 ${JSON.stringify(iconProbe?.bad)}；D-41 已裁决（CR-75）：判据保留 16px 占比 100%，现存 14/15px 图标迁移延后（待办，本轮不动 src/ 图标），verdict 维持 fail 直至迁移完成复测 pass`,
+  "线性单色图标、描边风格统一；彩色图标数 = 0、emoji 数 = 0；尺寸 16px 占比 100%（D-41 裁决保留，迁移待办）",
   ["ui-s01-batch1.json"]);
 
 // UI-K11 UI 不改数据：视图操作（缩放/折叠/主题/源码切换往返）前后磁盘文件哈希一致

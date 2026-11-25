@@ -38,21 +38,25 @@ const emit = defineEmits<{
 /* UI-L04 / UI-H04 / UI-W10 / UI-F05：状态栏为单行文档状态区；
    未保存、外部已修改等非阻塞提示一律走状态栏文字，不使用 toast 或模态。
 
-   Typora 0.9.x 底栏（base-control.css #footer{height:50px}）左侧有一组视图开关：
-   侧栏 / 源码模式 / 专注 / 打字机，右侧为字数。左侧图标点击走 menu-command，
+   CR-68（走查 BUG 修复）：此前 pluginNote 在优先级链中位于文档信息之前，
+   样例插件常驻激活导致文件名 /（未保存）/ 缩放百分比 /「无标题」被永久顶掉。
+   现在 note 字段只承载 notice（一次性提示，优先）与文档信息；
+   插件贡献文本改为独立字段渲染，不再抢占文档信息。字数在 metrics 已有，
+   note 不再重复拼接「· N 词」。 */
+/* Typora 0.9.x 底栏（base-control.css #footer{height:50px}）左侧有一组视图开关：
+   侧栏 / 源码模式 / 专注 / 打字机。左侧图标点击走 menu-command，
    复用 App 已有命令分发（view-sidebar / view-source / view-focus / view-typewriter），
-   不新增第二套逻辑。相关条目尚未采集真实窗口证据，保持未打勾状态。 */
+   不新增第二套逻辑。 */
 
 const statusText = computed(() => {
   if (props.notice) return props.notice;
-  if (props.pluginNote) return props.pluginNote;
   let text = props.fileName;
   if (props.dirty) text += "（未保存）";
   if (props.externalChanged) text += "（外部已修改，保存已跳过）";
   if (props.sourceMode) text += " · 源码模式";
   if (props.fullscreen) text += " · 全屏";
   if (props.zoom !== 1) text += ` · ${Math.round(props.zoom * 100)}%`;
-  return `${text} · ${props.wordCount} 词`;
+  return text;
 });
 
 /* UI-L04：五个字段固定顺序、右对齐；字段之间只放分隔点，不加彩色徽章。 */
@@ -93,6 +97,12 @@ const tools = computed(() => [
     </div>
     <div class="status-right">
       <span class="status-field status-note">{{ statusText }}</span>
+      <!-- CR-68：插件贡献文本独立字段，不再抢占文档信息 -->
+      <span
+        v-if="pluginNote && !notice"
+        class="status-field status-plugin"
+        :title="pluginNote"
+      >{{ pluginNote }}</span>
       <!-- CR-45：Git 统计常驻字段，点击开关 diff 浮层 -->
       <button
         v-if="git"
@@ -172,6 +182,15 @@ const tools = computed(() => [
 .status-note {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* CR-68：插件贡献独立字段——淡色辅助信息，过长截断，不与文档信息争夺空间 */
+.status-plugin {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg-muted);
 }
 
 .status-metrics {

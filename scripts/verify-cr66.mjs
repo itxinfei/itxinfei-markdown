@@ -68,7 +68,14 @@ ck("清文档缓存接口（性能纪律）", /clearContributions\(/.test(runtim
 ck("单例 usePlugins + dev-only CDP 入口", /let model/.test(usePlugins) && /import\.meta\.env\.DEV/.test(usePlugins) && /__xinfeiPlugins/.test(usePlugins));
 ck("App 命令前缀分发", /plugins\.isPluginCommand\(id\)/.test(app) && /plugins\.runCommand\(id\)/.test(app));
 ck("App 启停运行时", /plugins\.runtime\.start\(\)/.test(app) && /plugins\.runtime\.stop\(\)/.test(app));
-ck("StatusBar pluginNote 且 notice 优先", /pluginNote: string/.test(statusBar) && /if \(props\.notice\) return props\.notice[\s\S]*if \(props\.pluginNote\)/.test(statusBar));
+/* CR-68 同步（走查 BUG 修复）：插件贡献改为独立字段，不再抢占文档信息。
+   断言改为：pluginNote prop 仍在、notice 在 statusText 中优先、
+   statusText 不再引用 pluginNote、模板有 status-plugin 独立字段。 */
+ck("StatusBar pluginNote 且 notice 优先（CR-68 后：插件独立字段）",
+  /pluginNote: string/.test(statusBar) &&
+  /if \(props\.notice\) return props\.notice/.test(statusBar) &&
+  !/if \(props\.pluginNote\) return/.test(statusBar) &&
+  /status-plugin/.test(statusBar));
 ck("偏好面板插件开关与逐项授权", /tab === 'plugins'/.test(prefs) && /togglePlugin\(/.test(prefs) && /togglePerm\(/.test(prefs));
 
 // ---- 4. 证据层 ----

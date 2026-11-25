@@ -2,6 +2,7 @@ use serde::Serialize;
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::Emitter;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 
@@ -15,13 +16,17 @@ pub fn run() {
             read_text_file,
             pick_file_path,
             pick_save_path,
-            save_text_file
+            save_text_file,
+            save_image_asset,
+            pick_export_path,
+            open_new_window
         ])
-        .menu(build_menu)
+        /* UI-K03 / UI-W01：原生菜单不再挂载，页面内 MenuBar 是唯一菜单。
+           桌面窗口与浏览器预览共用同一套入口与快捷键，避免两套菜单重复、
+           也避免功能只在原生菜单事件链上才能触发。 */
         .on_menu_event(|app, event| {
-            // UI-K03 / UI-W01：菜单保持 Tauri 原生实现，Rust 侧只转发事件，
-            // 不在网页内重建菜单或工具条。主题由 useTheme 处理，侧边栏由
-            // useSidebar 处理，文件操作由 useDocument 处理。
+            // 保留事件转发以兼容既有运行留痕；菜单未挂载时不会触发。
+            // 主题由 useTheme 处理，侧边栏由 useSidebar 处理。
             match event.id().as_ref() {
                 "theme-light" => {
                     let _ = app.emit("theme-changed", "light");
@@ -203,6 +208,127 @@ fn save_text_file(path: String, content: String) -> Result<(), String> {
     Ok(())
 }
 
+/* ============ 图片资源 / 导出 / 多窗口（T-068 / T-012 / T-016 / T-001） ============ */
+
+/* 手写 base64 解码：仅为图片落盘服务，不为此引入额外 crate。
+   每次凑够 8 位输出一字节，其余位保留在累加器的低位。 */
+fn decode_base64(input: &str) -> Result<Vec<u8>, String> {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = Vec::with_capacity(input.len() / 4 * 3);
+    let mut acc: u32 = 0;
+    let mut bits: u32 = 0;
+    for ch in input.chars() {
+        if ch == '=' || ch.is_whitespace() {
+            continue;
+        }
+        let value = TABLE
+            .iter()
+            .position(|&c| c == ch as u8)
+            .ok_or_else(|| format!("非法 base64 字符: {}", ch))? as u32;
+        acc = (acc << 6) | value;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push(((acc >> bits) & 0xff) as u8);
+            acc &= (1u32 << bits) - 1;
+        }
+    }
+    Ok(out)
+}
+
+fn extension_for_mime(mime: &str) -> &'static str {
+    match mime {
+        "image/jpeg" => "jpg",
+        "image/gif" => "gif",
+        "image/webp" => "webp",
+        "image/svg+xml" => "svg",
+        "image/bmp" => "bmp",
+        _ => "png",
+    }
+}
+
+/* 图片落盘：写到文档同目录 assets/，返回可供 Markdown 引用的相对路径。
+   写入同样走「临时文件 + rename」，与 save_text_file 保持同一套原子语义。
+   浏览器预览无法访问本地相对路径，由 platform.ts 直接改用内嵌 data URL。 */
+#[tauri::command]
+fn save_image_asset(
+    doc_path: String,
+    name: String,
+    data_url: String,
+) -> Result<String, String> {
+    let (mime, encoded) = data_url
+        .strip_prefix("data:")
+        .and_then(|rest| rest.split_once(";base64,"))
+        .ok_or_else(|| "图片数据不是 base64 data URL".to_string())?;
+    let bytes = decode_base64(encoded)?;
+    if bytes.is_empty() {
+        return Err("图片数据为空".to_string());
+    }
+
+    let doc = Path::new(&doc_path);
+    let dir = doc.parent().ok_or_else(|| "文档路径无效".to_string())?;
+    let assets = dir.join("assets");
+    fs::create_dir_all(&assets).map_err(|e| format!("创建 assets 失败: {}", e))?;
+
+    let stem: String = Path::new(&name)
+        .file_stem()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_else(|| "image".to_string())
+        .chars()
+        .filter(|c| c.is_alphanumeric() || *c == '-' || *c == '_')
+        .take(32)
+        .collect();
+    let stem = if stem.is_empty() { "image".to_string() } else { stem };
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|e| e.to_string())?
+        .as_millis();
+    let file_name = format!("{}-{}.{}", stem, stamp, extension_for_mime(mime));
+    let target = assets.join(&file_name);
+    let tmp = assets.join(format!(".{}.tmp", file_name));
+    fs::write(&tmp, &bytes).map_err(|e| format!("写入图片临时文件失败: {}", e))?;
+    fs::rename(&tmp, &target).map_err(|e| format!("替换图片文件失败: {}", e))?;
+
+    Ok(format!("assets/{}", file_name))
+}
+
+/* 导出路径：按目标格式弹保存对话框，写入仍复用 save_text_file。 */
+#[tauri::command]
+fn pick_export_path(
+    default_name: String,
+    filter_name: String,
+    extensions: Vec<String>,
+) -> Result<Option<String>, String> {
+    let refs: Vec<&str> = extensions.iter().map(|s| s.as_str()).collect();
+    let picked: Option<PathBuf> = rfd::FileDialog::new()
+        .set_title("导出文件")
+        .add_filter(&filter_name, &refs)
+        .set_file_name(&default_name)
+        .save_file();
+    Ok(picked.map(|p| p.to_string_lossy().to_string()))
+}
+
+/* 新建独立窗口：由 Rust 侧创建，避免前端权限表需额外开放 webview 创建能力。 */
+#[tauri::command]
+fn open_new_window(app: tauri::AppHandle) -> Result<(), String> {
+    let label = format!(
+        "editor-{}",
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|e| e.to_string())?
+            .as_millis()
+    );
+    tauri::WebviewWindowBuilder::new(
+        &app,
+        label.as_str(),
+        tauri::WebviewUrl::App("index.html".into()),
+    )
+    .title("xinfeimd")
+    .build()
+    .map_err(|e| format!("新建窗口失败: {}", e))?;
+    Ok(())
+}
+
 /* ============ 文件列表（平铺）命令 ============ */
 
 #[derive(Serialize)]
@@ -336,6 +462,8 @@ fn quick_open_scan(root: Option<String>) -> Result<Option<QuickOpenResult>, Stri
     }))
 }
 
+/* 原生菜单定义保留为可选实现（当前未挂载，快捷键由前端统一处理）。 */
+#[allow(dead_code)]
 fn build_menu<R: tauri::Runtime>(
     app: &tauri::AppHandle<R>,
 ) -> tauri::Result<Menu<R>> {

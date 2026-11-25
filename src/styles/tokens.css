@@ -125,6 +125,20 @@
   --z-float: 100;
   --z-toast: 150;
   --z-modal: 200;
+
+  /* 对话框 / 浮层 / 表格选择器（[目标]：无 0.9.98 实测来源，标注为目标值） */
+  --ui-dialog-w: 420px;
+  --ui-toolbar-h: 28px;
+  --ui-grid-cell: 20px;
+  --sp-dialog-pad: 24px;
+  --sp-dialog-gap: 12px;
+  --radius-image: 4px;
+  --bg-overlay: rgba(0, 0, 0, 0.18);
+  --bg-table-head: #f6f7f8;
+  --bg-input: #ffffff;
+  --fg-inverse: #ffffff;
+  --accent-soft: rgba(65, 131, 196, 0.14);
+  --shadow-dialog: 0 12px 32px rgba(0, 0, 0, 0.18);
 }
 
 /* ============ 深色主题（[已校准 0.9.98]：night.css 实测；[目标]：无实测来源） ============ */
@@ -152,4 +166,9 @@
   --code-hl-func: #8fb3d9;          /* [目标] */
 
   --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.4);  /* [目标] */
+  --bg-overlay: rgba(0, 0, 0, 0.46);
+  --bg-table-head: #2b2e31;
+  --bg-input: #3a3f44;
+  --accent-soft: rgba(109, 193, 231, 0.18);
+  --shadow-dialog: 0 12px 32px rgba(0, 0, 0, 0.5);
 }

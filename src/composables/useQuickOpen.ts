@@ -1,5 +1,5 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from "vue";
-import { invoke } from "@tauri-apps/api/core";
+import { isTauri, listBrowserDocs, pickFolderMd, readDocument } from "./platform";
 
 /**
  * 快速打开（T-004 / Ctrl+P）：模糊匹配当前文件夹内的 .md 文件。
@@ -12,11 +12,6 @@ export interface QuickFile {
   name: string;
   path: string;
   summary: string;
-}
-
-interface QuickOpenScan {
-  root: string;
-  files: QuickFile[];
 }
 
 export interface QuickOpen {
@@ -66,10 +61,6 @@ export function dirnameOf(path: string): string {
   return index > 0 ? path.slice(0, index) : "";
 }
 
-function isTauri(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-}
-
 export function useQuickOpen(
   onPick: (path: string, content: string) => void
 ): QuickOpen {
@@ -100,22 +91,20 @@ export function useQuickOpen(
 
   async function scan(): Promise<void> {
     notice.value = "";
-    if (!isTauri()) {
-      notice.value = "快速打开需在 Tauri 桌面窗口中使用";
-      return;
-    }
     busy.value = true;
     try {
-      const result = await invoke<QuickOpenScan | null>("quick_open_scan", {
-        root: root.value || null,
-      });
+      const result = await pickFolderMd(root.value);
       if (!result) {
         notice.value = "未选择文件夹";
         return;
       }
       root.value = result.root;
       localStorage.setItem(ROOT_KEY, result.root);
-      files.value = result.files;
+      files.value = result.files.map((file) => ({
+        name: file.name,
+        path: file.path,
+        summary: file.summary,
+      }));
       if (!result.files.length) notice.value = "该文件夹下没有 .md 文件";
     } catch (error) {
       notice.value = String(error);
@@ -124,12 +113,16 @@ export function useQuickOpen(
     }
   }
 
-  /* 已缓存时只聚焦，不重复扫描；菜单加速器和前端快捷键同时触发也无副作用。 */
+  /* 浏览器预览里优先复用已读入的文件，避免每次 Ctrl+P 都重新弹目录选择器；
+     桌面窗口沿用记住的根目录扫描，菜单与快捷键同时触发也无副作用。 */
   async function open(): Promise<void> {
     visible.value = true;
-    if (!isTauri()) {
-      notice.value = "快速打开需在 Tauri 桌面窗口中使用";
-      return;
+    if (!files.value.length && !isTauri()) {
+      files.value = listBrowserDocs().map((doc) => ({
+        name: doc.name,
+        path: doc.path,
+        summary: doc.summary,
+      }));
     }
     if (!files.value.length) await scan();
   }
@@ -153,14 +146,14 @@ export function useQuickOpen(
   async function choose(index: number): Promise<void> {
     const file = filtered.value[index];
     if (!file) return;
-    try {
-      const content = await invoke<string>("read_text_file", { path: file.path });
-      onPick(file.path, content);
-      setRootFromPath(file.path);
-      close();
-    } catch (error) {
-      notice.value = String(error);
+    const content = await readDocument(file.path);
+    if (content === null) {
+      notice.value = `读取失败：${file.name}`;
+      return;
     }
+    onPick(file.path, content);
+    setRootFromPath(file.path);
+    close();
   }
 
   async function rescan(): Promise<void> {

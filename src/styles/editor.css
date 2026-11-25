@@ -188,3 +188,38 @@
 .milkdown-host .ProseMirror ::selection {
   background: var(--selection);
 }
+
+/* ---- 视觉增强（非 0.9.98 实测值，相关 UI 条目保持未打勾；C-06 / UI-K04） ----
+   目的：让图片、表格、引用、高亮在浅色与深色主题下都有清晰层次。
+   所有度量与颜色仍引用 tokens.css 的 var(--xxx)。 */
+.milkdown-host .ProseMirror img {
+  display: block;
+  max-width: 100%;
+  margin: var(--sp-block) auto;
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-image);
+}
+
+.milkdown-host .ProseMirror th {
+  background: var(--bg-table-head);
+}
+.milkdown-host .ProseMirror tbody tr:hover td {
+  background: var(--bg-sidebar-hover);
+}
+
+.milkdown-host .ProseMirror mark {
+  padding: 0 var(--sp-arrow-margin-x);
+  background: var(--accent-soft);
+  border-radius: var(--radius-control);
+  color: inherit;
+}
+
+.milkdown-host .ProseMirror blockquote {
+  padding: var(--sp-row-pad-y) var(--sp-blockquote-pad-x);
+  background: var(--bg-code);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+}
+
+.milkdown-host .ProseMirror a:hover {
+  text-decoration-color: var(--fg-muted);
+}

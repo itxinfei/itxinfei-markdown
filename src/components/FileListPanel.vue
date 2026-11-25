@@ -4,8 +4,8 @@
  * 平铺当前文件夹内所有 .md 文件，每项显示文件名（加粗）+ 三行内容摘要。
  * 数据来自 Rust open_folder_list，摘要为文件开头原始 markdown 文本。
  */
-import { ref } from "vue";
-import { invoke } from "@tauri-apps/api/core";
+import { onBeforeUnmount, onMounted, ref } from "vue";
+import { pickFolderMd, readDocument } from "../composables/platform";
 
 interface FileListItemData {
   name: string;
@@ -22,10 +22,6 @@ const selectedPath = ref<string | null>(null);
 const loading = ref(false);
 const notice = ref("");
 
-function isTauri(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-}
-
 /* 拆分主文件名与扩展名，扩展名弱化显示。 */
 function splitName(name: string): { base: string; ext: string } {
   const idx = name.lastIndexOf(".");
@@ -35,16 +31,13 @@ function splitName(name: string): { base: string; ext: string } {
 
 async function openFolder(): Promise<void> {
   notice.value = "";
-  if (!isTauri()) {
-    notice.value = "文件列表需在 Tauri 桌面窗口中使用";
-    return;
-  }
   loading.value = true;
   try {
-    const list = await invoke<FileListItemData[] | null>("open_folder_list");
-    if (list) {
-      items.value = list;
+    const result = await pickFolderMd();
+    if (result) {
+      items.value = result.files;
       selectedPath.value = null;
+      if (!result.files.length) notice.value = "该文件夹下没有 .md 文件";
     }
   } catch (error) {
     notice.value = String(error);
@@ -56,13 +49,20 @@ async function openFolder(): Promise<void> {
 async function selectFile(item: FileListItemData): Promise<void> {
   notice.value = "";
   selectedPath.value = item.path;
-  try {
-    const content = await invoke<string>("read_text_file", { path: item.path });
-    emit("open-file", item.path, content);
-  } catch (error) {
-    notice.value = String(error);
+  const content = await readDocument(item.path);
+  if (content === null) {
+    notice.value = `读取失败：${item.name}`;
+    return;
   }
+  emit("open-file", item.path, content);
 }
+
+/* 菜单「文件 → 打开文件夹」经全局事件转到这里，避免菜单与面板各存一份状态。 */
+const onOpenFolderEvent = (event: Event): void => {
+  if ((event as CustomEvent<string>).detail === "list") void openFolder();
+};
+onMounted(() => window.addEventListener("xf-open-folder", onOpenFolderEvent));
+onBeforeUnmount(() => window.removeEventListener("xf-open-folder", onOpenFolderEvent));
 
 defineExpose({ openFolder });
 </script>

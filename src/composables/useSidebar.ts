@@ -22,8 +22,9 @@ const MIN_WIDTH = 180;
 const MAX_WIDTH = 400;
 const DEFAULT_WIDTH = 270;
 
+/* 默认显示侧栏：首次打开就能看到大纲 / 文件列表，不必先猜快捷键。 */
 function loadVisible(): boolean {
-  return localStorage.getItem(VISIBLE_KEY) === "1";
+  return localStorage.getItem(VISIBLE_KEY) !== "0";
 }
 function loadView(): SidebarView {
   return localStorage.getItem(VIEW_KEY) === "files" ? "files" : "outline";

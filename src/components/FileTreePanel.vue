@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import FileTreeNode from "./FileTreeNode.vue";
+import { isTauri, pickFolderMd, readDocument, type PickedDoc } from "../composables/platform";
 
 interface FileNodeData {
   name: string;
@@ -20,23 +21,54 @@ const selectedPath = ref<string | null>(null);
 const loading = ref(false);
 const notice = ref("");
 
-function isTauri(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+/** 浏览器目录选择只给出扁平列表，按相对路径还原成树节点。 */
+function buildTree(rootName: string, docs: PickedDoc[]): FileNodeData {
+  const rootNode: FileNodeData = {
+    name: rootName,
+    path: rootName,
+    isDir: true,
+    children: [],
+  };
+  for (const doc of docs) {
+    const parts = doc.path.split(/[/\\]/).filter(Boolean);
+    let parent = rootNode;
+    let prefix = rootName;
+    parts.forEach((part, index) => {
+      const isFile = index === parts.length - 1;
+      const nodePath = `${prefix}/${part}`;
+      let node = parent.children.find((child) => child.path === nodePath);
+      if (!node) {
+        node = { name: part, path: nodePath, isDir: !isFile, children: [] };
+        parent.children.push(node);
+      }
+      if (!isFile) {
+        parent = node;
+        prefix = nodePath;
+      }
+    });
+  }
+  return rootNode;
 }
 
 async function openFolder(): Promise<void> {
   notice.value = "";
-  if (!isTauri()) {
-    notice.value = "文件树需在 Tauri 桌面窗口中使用";
-    return;
-  }
   loading.value = true;
   try {
-    const node = await invoke<FileNodeData | null>("open_folder_tree");
-    if (node) {
-      root.value = node;
-      expandedPaths.value = new Set([node.path]);
-      selectedPath.value = null;
+    if (isTauri()) {
+      const node = await invoke<FileNodeData | null>("open_folder_tree");
+      if (node) {
+        root.value = node;
+        expandedPaths.value = new Set([node.path]);
+        selectedPath.value = null;
+      }
+    } else {
+      const result = await pickFolderMd();
+      if (result) {
+        root.value = buildTree(result.root, result.files);
+        expandedPaths.value = new Set([root.value.path]);
+        selectedPath.value = null;
+        if (!result.files.length) notice.value = "该文件夹下没有 .md 文件";
+      }
     }
   } catch (error) {
     notice.value = String(error);
@@ -66,13 +98,20 @@ async function selectFile(node: FileNodeData): Promise<void> {
   }
   notice.value = "";
   selectedPath.value = node.path;
-  try {
-    const content = await invoke<string>("read_text_file", { path: node.path });
-    emit("open-file", node.path, content);
-  } catch (error) {
-    notice.value = String(error);
+  const content = await readDocument(node.path);
+  if (content === null) {
+    notice.value = `读取失败：${node.name}`;
+    return;
   }
+  emit("open-file", node.path, content);
 }
+
+/* 菜单「文件 → 打开文件夹」经全局事件转到这里。 */
+const onOpenFolderEvent = (event: Event): void => {
+  if ((event as CustomEvent<string>).detail === "tree") void openFolder();
+};
+onMounted(() => window.addEventListener("xf-open-folder", onOpenFolderEvent));
+onBeforeUnmount(() => window.removeEventListener("xf-open-folder", onOpenFolderEvent));
 </script>
 
 <template>

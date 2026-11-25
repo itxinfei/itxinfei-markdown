@@ -29,6 +29,9 @@
   --ui-control-h: 28px;            /* [目标] */
   --ui-menu-row-h: 28px;           /* [目标] */
   --ui-menu-min-w: 180px;          /* [目标] */
+  /* CR-64：模态宽度档位（见 UI设计规范 1.1 / 3.1），0.9.98 无模态实测，保留目标 */
+  --ui-modal-w-compact: 480px;
+  --ui-modal-w-default: 560px;
   --ui-filelist-item-pad: 12px 8px 12px 24px;  /* [已校准 0.9.98] .file-list-item */
   --ui-filelist-summary-h: 38px;  /* [已校准 0.9.98] .file-list-item-summary{height:38px} */
   --ui-filelist-summary-lh: 18px; /* [已校准 0.9.98] 同上 line-height:18px */
@@ -50,6 +53,7 @@
   --fs-sidebar: 13px;   /* [已校准 0.9.98] .file-list-item-summary */
   --fs-statusbar: 12px; /* [目标] */
   --fs-menu: 13px;      /* [已校准 0.9.98] .dropdown-menu>li */
+  --fs-dialog-title: 16px;  /* [目标] CR-64 模态标题，须重于 --fs-menu */
 
   --lh-content: 1.6;   /* [已校准 0.9.98] body line-height:1.6 */
   --lh-heading: 1.3;   /* [已校准 0.9.98] 标题行高折中（h1 1.2/h2 1.225/h3 1.43） */
@@ -80,6 +84,8 @@
   --sp-row-pad-y: 4px;          /* [已校准 0.9.98] .file-node-content{padding-top:4px;margin-bottom:4px} */
   --sp-arrow-margin-x: 4px;     /* [已校准 0.9.98] .file-node-icon{margin-right:4px} */
   --sp-panel-pad-y: 6px;        /* [目标] */
+  --sp-modal-pad: 24px;         /* [目标] CR-64 模态卡片四周内边距（合法刻度） */
+  --sp-modal-gap: 16px;         /* [目标] CR-64 模态区块间距（合法刻度） */
   --sp-actions-gap: 2px;        /* [目标] */
   --sp-actions-pad-x: 6px;      /* [目标] */
 
@@ -98,6 +104,7 @@
   --border-heading: #eeeeee;        /* [已校准 0.9.98] h1/h2 border-bottom */
   --border-table: #dfe2e5;          /* [已校准 0.9.98] th,td border */
   --accent: #3a76b3;                /* [CR-55] 原 0.9.98 #4183c4 对白 3.99:1；加深至 4.75:1（UI-C03 链接） */
+  --fg-on-accent: #ffffff;          /* [目标] CR-64 强调底文字色，对比度 4.75:1 */
   /* 柔和视觉（CR-21）：侧栏/菜单的选中与悬浮底色，减少硬边框、用底色分层 */
   --bg-selected: #e8eef5;           /* [目标] 侧栏选中项底色（带 accent 色调） */
   --bg-highlight: #e8e4d6;          /* [CR-56] ==高亮== 低饱和底色（HSL S=28%，UI-T08 ≤30%） */
@@ -175,6 +182,7 @@
   --border-heading: #474d54;        /* [已校准 0.9.98] */
   --border-table: #474d54;          /* [已校准 0.9.98] th,td border */
   --accent: #6dc1e7;                /* [已校准 0.9.98] --primary-color */
+  --fg-on-accent: #1a1f24;          /* [目标] CR-64 深色强调底文字色，对比度 >4.5:1 */
   --selection: #4a89dc;             /* [已校准 0.9.98] ::selection */
   /* 柔和视觉（CR-21，深色） */
   --bg-selected: #35485a;

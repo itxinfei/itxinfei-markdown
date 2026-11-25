@@ -99,7 +99,11 @@ ck("PRD 版本 v1.52 与 CR-63 行登记", prd.includes("v1.52") && prd.includes
 ck("PRD D-35 登记", prd.includes("| D-35 |"));
 ck("PRD 0.4 变更记录含 v1.52", /\|\s*\*\*v1\.52\*\*\s*\|/.test(prd));
 ck("方案 v1.6 登记与版本历史", plan.includes("v1.6"));
-ck("契约 v1.14 登记与 CLAUDE 同步", contract.includes("v1.14") && claude.includes("v1.14"));
+// CR-64 升 v1.15 后同步旧断言（同 CR-53 / CR-62 惯例）：保留 v1.14 历史登记，允许版本前进。
+ck("契约 v1.14 历史登记保留、版本未回退且 CLAUDE 同步",
+  contract.includes("v1.14") &&
+  [...contract.matchAll(/文档版本 \| \*\*v1\.(\d+)/g)].some((m) => Number(m[1]) >= 14) &&
+  [...claude.matchAll(/文档版本 \| \*\*v1\.(\d+)/g)].some((m) => Number(m[1]) >= 14));
 ck("证据文档 cr63-three-items.md 存在且声明 G-13 FAIL",
   evidenceDoc.includes("G-13") && /FAIL/.test(evidenceDoc));
 

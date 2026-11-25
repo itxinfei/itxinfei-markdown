@@ -60,8 +60,8 @@ function ageText(ageMs: number): string {
 </script>
 
 <style scoped>
-/* CR-62 / S-06：崩溃恢复面板。与 ConflictDialog 同一族（遮罩 + 卡片），
-   尺寸按内容自适应，条目多时列表内部滚动，卡片不溢出窗口。 */
+/* CR-64 / UI-W10 + UI-F01 + UI-K04 + UI-K08 + 规范 3.1：按模态统一布局规范重排。
+   CR-62 / S-06 的业务行为与 data-* 钩子不变，只改视觉层。 */
 .recovery-mask {
   position: fixed;
   inset: 0;
@@ -72,12 +72,12 @@ function ageText(ageMs: number): string {
   background: var(--bg-mask);
 }
 .recovery-card {
-  width: 560px;
+  width: var(--ui-modal-w-default);
   max-width: calc(100vw - 64px);
   max-height: calc(100vh - 96px);
   display: flex;
   flex-direction: column;
-  padding: var(--sp-btn-pad-x);
+  padding: var(--sp-modal-pad);
   background: var(--bg-menu);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius-panel);
@@ -87,11 +87,12 @@ function ageText(ageMs: number): string {
 }
 .recovery-title {
   margin: 0;
-  font-size: var(--fs-menu);
+  font-size: var(--fs-dialog-title);
   font-weight: var(--fw-semibold);
+  line-height: var(--lh-heading);
 }
 .recovery-desc {
-  margin: var(--sp-panel-pad-y) 0 var(--sp-btn-gap);
+  margin: var(--sp-btn-gap) 0 var(--sp-modal-gap);
   color: var(--fg-secondary);
   font-size: var(--fs-statusbar);
   line-height: var(--lh-sidebar);
@@ -101,16 +102,19 @@ function ageText(ageMs: number): string {
   padding: 0;
   list-style: none;
   overflow-y: auto;
+  min-height: 0;
 }
 .recovery-item {
-  padding: var(--sp-row-pad-y) 0;
-  border-top: var(--border-w) solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-btn-gap);
+  padding: var(--sp-modal-gap) 0;
+  border-top: var(--border-w) solid var(--divider-soft);
 }
 .recovery-head {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-row-pad-y);
-  margin-bottom: var(--sp-row-pad-y);
+  gap: var(--sp-btn-gap);
 }
 .recovery-name {
   font-weight: var(--fw-semibold);
@@ -122,15 +126,17 @@ function ageText(ageMs: number): string {
 }
 .recovery-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-btn-gap);
 }
 .recovery-action {
-  padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
+  height: var(--ui-control-h);
+  padding: 0 var(--sp-btn-pad-x);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius-control);
   background: var(--bg-chrome);
   color: var(--fg-primary);
-  font: inherit;
+  font-family: inherit;
   font-size: var(--fs-statusbar);
   cursor: pointer;
   transition: background-color var(--dur-hover), border-color var(--dur-hover);
@@ -138,25 +144,37 @@ function ageText(ageMs: number): string {
 .recovery-action:hover {
   background: var(--bg-menu-hover);
 }
+/* primary 保持强调底，hover 不改底色，避免 --fg-on-accent 白字落在浅底上。 */
 .recovery-action.is-primary {
+  background: var(--accent);
   border-color: var(--accent);
+  color: var(--fg-on-accent);
 }
+.recovery-action.is-primary:hover {
+  background: var(--accent);
+}
+/* danger 走透明底 + 警示描边与文字，不用大面积红底（规范 3.1）。 */
 .recovery-action.is-danger {
+  background: transparent;
   border-color: var(--alert-caution);
+  color: var(--alert-caution);
 }
 .recovery-footer {
   display: flex;
   justify-content: flex-end;
-  margin-top: var(--sp-btn-gap);
+  margin-top: var(--sp-modal-gap);
 }
 .recovery-cancel {
-  padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
+  height: var(--ui-control-h);
+  padding: 0 var(--sp-btn-pad-x);
   border: none;
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--fg-secondary);
-  font: inherit;
+  font-family: inherit;
+  font-size: var(--fs-statusbar);
   cursor: pointer;
+  transition: color var(--dur-hover), background-color var(--dur-hover);
 }
 .recovery-cancel:hover {
   color: var(--fg-primary);

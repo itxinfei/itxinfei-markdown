@@ -38,8 +38,8 @@ const emit = defineEmits<{
 </script>
 
 <style scoped>
-/* CR-58 / E-02：外部变更三选一（S-04 判定要求三个结果都正确，
-   因此三个动作必须各自显式触发，任何一方都不被静默覆盖）。 */
+/* CR-58 / E-02 + CR-64 / 规范 3.1：外部变更三选一。S-04 要求三个结果都正确，
+   因此三个动作必须各自显式触发，不设 primary 暗示首选；只改视觉，data-* 钩子不变。 */
 .conflict-mask {
   position: fixed;
   inset: 0;
@@ -50,9 +50,12 @@ const emit = defineEmits<{
   background: var(--bg-mask);
 }
 .conflict-card {
-  width: 480px;
+  width: var(--ui-modal-w-compact);
   max-width: calc(100vw - 64px);
-  padding: var(--sp-btn-pad-x);
+  max-height: calc(100vh - 96px);
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-modal-pad);
   background: var(--bg-menu);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius-panel);
@@ -62,11 +65,12 @@ const emit = defineEmits<{
 }
 .conflict-title {
   margin: 0;
-  font-size: var(--fs-menu);
+  font-size: var(--fs-dialog-title);
   font-weight: var(--fw-semibold);
+  line-height: var(--lh-heading);
 }
 .conflict-desc {
-  margin: var(--sp-panel-pad-y) 0 var(--sp-btn-gap);
+  margin: var(--sp-btn-gap) 0 var(--sp-modal-gap);
   color: var(--fg-secondary);
   font-size: var(--fs-statusbar);
   line-height: var(--lh-sidebar);
@@ -74,18 +78,22 @@ const emit = defineEmits<{
 .conflict-actions {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-row-pad-y);
+  gap: var(--sp-btn-gap);
+  overflow-y: auto;
+  min-height: 0;
 }
 .conflict-action {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-row-pad-y);
-  padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
+  gap: var(--sp-btn-gap);
+  min-height: var(--ui-control-h);
+  padding: var(--sp-btn-gap) var(--sp-btn-pad-x);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius-control);
   background: var(--bg-chrome);
   color: var(--fg-primary);
-  font: inherit;
+  font-family: inherit;
+  font-size: var(--fs-statusbar);
   text-align: left;
   cursor: pointer;
   transition: background-color var(--dur-hover), border-color var(--dur-hover);
@@ -100,23 +108,30 @@ const emit = defineEmits<{
   color: var(--fg-secondary);
   font-size: var(--fs-statusbar);
 }
-/* 唯一带风险色的动作：覆盖会丢外部改动，用 alert 色描边走中立提示，不用大面积红底。 */
+/* 唯一带风险色的动作：覆盖会丢外部改动。透明底 + 警示描边与文字，不用大面积红底。 */
 .conflict-action.is-danger {
+  background: transparent;
   border-color: var(--alert-caution);
+}
+.conflict-action.is-danger .conflict-action-label {
+  color: var(--alert-caution);
 }
 .conflict-footer {
   display: flex;
   justify-content: flex-end;
-  margin-top: var(--sp-btn-gap);
+  margin-top: var(--sp-modal-gap);
 }
 .conflict-cancel {
-  padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
+  height: var(--ui-control-h);
+  padding: 0 var(--sp-btn-pad-x);
   border: none;
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--fg-secondary);
-  font: inherit;
+  font-family: inherit;
+  font-size: var(--fs-statusbar);
   cursor: pointer;
+  transition: color var(--dur-hover), background-color var(--dur-hover);
 }
 .conflict-cancel:hover {
   color: var(--fg-primary);

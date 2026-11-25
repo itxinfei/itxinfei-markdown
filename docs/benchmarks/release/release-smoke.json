@@ -1,0 +1,40 @@
+{
+  "schema": "release-smoke-v1",
+  "generated_at": "2026-11-25T07:38:42.149Z",
+  "platform": "win32 node",
+  "target": {
+    "title": "xinfeimd",
+    "url": "http://tauri.localhost/"
+  },
+  "before": {
+    "title": "xinfeimd",
+    "readyState": "complete",
+    "editorFound": true,
+    "editable": "true",
+    "textLength": 225,
+    "bodyLength": 443
+  },
+  "after": {
+    "title": "xinfeimd",
+    "readyState": "complete",
+    "editorFound": true,
+    "editable": "true",
+    "textLength": 252,
+    "bodyLength": 504
+  },
+  "input": {
+    "marker": "RELEASE-SMOKE-1795592321389",
+    "insertResult": {},
+    "markerInDom": true
+  },
+  "exceptions": [],
+  "consoleErrors": [],
+  "screenshot": "docs\\benchmarks\\release\\release-smoke.png",
+  "checks": {
+    "pageLoaded": true,
+    "editorReady": true,
+    "inputAccepted": true,
+    "noExceptions": true,
+    "noConsoleErrors": true
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "schema": "cr64-modal-layout-v1",
+  "generated_at": "2026-11-25T08:02:53.682Z",
+  "mode": "Tauri dev 真实桌面窗口（CDP 9222）",
+  "geometry": {
+    "viewport": {
+      "w": 1200,
+      "h": 780
+    },
+    "card": {
+      "left": 320,
+      "top": 251.59375,
+      "w": 560,
+      "h": 276.796875,
+      "padding": "24px"
+    },
+    "maskCenter": {
+      "x": 600,
+      "y": 390
+    },
+    "cardContentCenter": {
+      "x": 600,
+      "y": 389.9921875
+    },
+    "deltaX": 0,
+    "deltaY": 0.0078125,
+    "radius": "10px",
+    "shadow": "rgba(0, 0, 0, 0.12) 0px 2px 8px 0px",
+    "titleFont": "16px",
+    "descFont": "12px"
+  },
+  "buttons": {
+    "primary": {
+      "text": "恢复草稿",
+      "bg": "rgb(58, 118, 179)",
+      "color": "rgb(255, 255, 255)",
+      "border": "rgb(58, 118, 179)",
+      "height": 28,
+      "radius": "6px"
+    },
+    "secondary": {
+      "text": "用磁盘版本",
+      "bg": "rgb(250, 250, 250)",
+      "color": "rgb(51, 51, 51)",
+      "border": "rgb(231, 231, 231)",
+      "height": 28,
+      "radius": "6px"
+    },
+    "danger": {
+      "text": "丢弃草稿",
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(207, 34, 46)",
+      "border": "rgb(207, 34, 46)",
+      "height": 28,
+      "radius": "6px"
+    },
+    "quiet": {
+      "text": "稍后决定",
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(95, 95, 95)",
+      "border": "rgb(95, 95, 95)",
+      "height": 28,
+      "radius": "6px"
+    }
+  },
+  "screenshot_2x": "docs\\benchmarks\\ui-contrast\\ui-cr64-recovery-2x.png",
+  "note": "本脚本只落原始观测；是否判光学居中过线按 UI设计规范 8.2 规则 7 以放大目测 + 几何差值双确认。"
+}

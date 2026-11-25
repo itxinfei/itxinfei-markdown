@@ -167,7 +167,7 @@
       "detail": ""
     },
     {
-      "name": "S-06 仍无证据文件（未把 spike 当实现）",
+      "name": "spike 不等于实现（CR-61 卡仍在且标注只做 spike，S-06 证据由 CR-62 产出）",
       "status": "PASS",
       "detail": ""
     },
@@ -187,12 +187,12 @@
       "detail": ""
     },
     {
-      "name": "PRD 版本行 v1.50 且 CR-61 卡已登记",
+      "name": "PRD 版本历史保留 v1.50 行且 CR-61 卡已登记（文首已升至 CR-62）",
       "status": "PASS",
       "detail": ""
     },
     {
-      "name": "方案版本行 v1.4",
+      "name": "方案版本历史保留 v1.4 行（文首已升至 CR-62 / v1.5）",
       "status": "PASS",
       "detail": ""
     },
@@ -207,5 +207,5 @@
       "detail": ""
     }
   ],
-  "generated_at": "2026-11-24T15:16:17.482Z"
+  "generated_at": "2026-11-25T06:54:38.021Z"
 }

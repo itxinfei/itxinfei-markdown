@@ -24,6 +24,11 @@ serde_json = "1"
 rfd = "0.15"
 trash = "5.2.3"
 
+# CR-62：WebView2 ProcessFailed 事件（wry 未封装，经 with_webview 拿底层 controller）。
+# 版本与 wry 依赖树里的 webview2-com 保持一致（见 Cargo.lock），避免重复编译。
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+
 [profile.release]
 opt-level = "z"
 lto = true

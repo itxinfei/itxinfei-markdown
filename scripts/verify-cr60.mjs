@@ -69,13 +69,15 @@ ck(
   /S-06 \|.*草稿开关关闭时本项判 \*\*N\/A\*\*/.test(plan)
 );
 ck(
-  "5.4 有 S-06 前置技术验证（两条路径 + 不承诺 3 s）",
-  plan.includes("**S-06 前置技术验证（CR-60）**") &&
-    plan.includes("ProcessFailed") && plan.includes("不承诺 ≤3 s")
+  "5.4 保留 S-06 前置技术验证记录（CR-60 提出 / CR-61 实测，目标未预设达标写在 v1.3 历史行）",
+  plan.includes("S-06 前置技术验证") &&
+    plan.includes("ProcessFailed") &&
+    /\|\s*\*\*v1\.3\*\*[^\n]*spike 前不承诺 ST-05 ≤3 s/.test(plan)
 );
 ck("E-15 证据列笔误已修（不再引 S-06.json）", plan.includes("`update-*.json`（待补；原引 `S-06.json` 系笔误"));
 ck("SQ-03 已关闭并沿用原口径", plan.includes("| SQ-03 |") && plan.includes("**已定（CR-60 / D-34）**"));
-ck("SQ-02 补了 spike 前置", plan.includes("崩溃检测无平台事件") && plan.includes("阶段 2 联调"));
+ck("SQ-02 的 spike 结论已落（CR-62 在 CR-60 前置上完成实测，不回退）",
+  plan.includes("| SQ-02 |") && plan.includes("CR-62") && plan.includes("阶段 2 联调"));
 
 /* ---- 4. 不新增数值、不虚报 ---- */
 const draftSection = plan.slice(plan.indexOf("**草稿区写入口径"), plan.indexOf("拒绝的做法："));
@@ -85,13 +87,19 @@ ck(
   "草稿段内仅沿用 30 s / 500 字"
 );
 ck("ST-05 目标值未被改动（仍 ≤3 s [目标]）", plan.includes("≤3 s `[目标]`（SQ-02）"));
-ck("S-06 仍未产出证据（裁决不等于实现）", !fs.existsSync("docs/evidence/stability/S-06.json"));
+/* CR-62 已实现 S-06，但不能把「裁决」本身记成「实现」：核验 CR-60 卡仍在、
+   且卡内明确标注「不含实现」，S-06 证据由后续 CR 而非本卡产出。 */
+ck("裁决不等于实现（CR-60 卡仍在且标注不含实现，S-06 证据由 CR-62 产出）",
+  /\|\s*CR-60\s*\|[^\n]*不含实现/.test(prd) &&
+    fs.existsSync("docs/evidence/stability/S-06.json") &&
+    prd.includes("CR-62"));
 ck("裁决记录已入库", fs.existsSync("docs/evidence/cr60-s06-ruling.md"));
 
 /* ---- 5. 登记完整性 ---- */
-ck("PRD 版本行为 v1.49 且 CR-60 卡已登记",
-  prd.includes("| **v1.49** |") && prd.includes("| CR-60 |") && prd.includes("| 文档版本 | **v1.49（CR-60"));
-ck("方案版本行为 v1.3", plan.includes("| 文档版本 | **v1.3**（2026-11-24 CR-60"));
+ck("PRD 版本历史保留 v1.49 行且 CR-60 卡已登记（文首已升至 CR-62）",
+  prd.includes("| **v1.49** |") && prd.includes("| CR-60 |") && prd.includes("| 文档版本 | **v1.51（CR-62"));
+ck("方案版本历史保留 v1.3 行（文首已升至 CR-62 / v1.5）",
+  /\|\s*\*\*v1\.3\*\*\s*\|\s*\*\*2026-11-24\*\*\s*\|\s*\*\*CR-60/.test(plan) && plan.includes("| 文档版本 | **v1.5**（2026-11-25 CR-62"));
 
 fs.mkdirSync("docs/benchmarks/ui-contrast", { recursive: true });
 fs.writeFileSync(

@@ -5,7 +5,7 @@
  * 与下方判据逐条比较得出，任何一项不达标即 fail，没有人工改写 pass 的入口。
  * producer=ci 表示证据由自动化脚本真实执行产出（不是手写），原始测量与审计日志均随附。
  *
- * 用法：node scripts/gen-stability-evidence.mjs S-01 S-03 S-04 S-08
+ * 用法：node scripts/gen-stability-evidence.mjs S-01 S-03 S-04 S-06 S-08
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -107,11 +107,52 @@ const SPEC = {
           : "共登记 " + raw.facts.ledger_entries_total + " 条并全部释放。"),
     }),
   },
+  "S-06": {
+    requirement:
+      "S-06 结束 WebView2 渲染进程：ST-05（检测→编辑区可输入）≤3 s，且输入中的 600 字草稿完整恢复、恢复后草稿清理干净",
+    command: "node scripts/drill-s06.mjs",
+    threshold: {
+      st05_max_ms: 3000,
+      rounds: 10,
+      restored_rounds: 10,
+      draft_written_rounds: 10,
+      input_accepted_rounds: 10,
+      drafts_left_after_restore: 0,
+    },
+    judge: (facts) =>
+      facts.rounds_total >= 10 &&
+      facts.st05_max_ms <= 3000 &&
+      facts.restored_rounds === facts.rounds_total &&
+      facts.draft_written_rounds === facts.rounds_total &&
+      facts.input_accepted_rounds === facts.rounds_total &&
+      facts.drafts_left_after_restore === 0,
+    measured: (raw, f) => ({
+      rounds: raw.rounds.length,
+      st05_median_ms: f.st05_median_ms,
+      st05_max_ms: f.st05_max_ms,
+      detect_max_ms: f.detect_max_ms,
+      detect_to_restored_max_ms: f.detect_to_restored_max_ms,
+      draft_chars: raw.setup.mark_chars,
+      doc_chars: raw.setup.disk_chars,
+      doc_chars_note: raw.setup.disk_chars_note ?? null,
+      editor_chars: raw.rounds.length ? raw.rounds[0].chars_before : null,
+      restored_chars: raw.rounds.length ? raw.rounds[0].chars_after_typing : null,
+      st05_curve_ms: f.st05_ms,
+      note:
+        "ST-05 按方案 2 章定义从「崩溃被检测到」起算（检测点 = WebView2 ProcessFailed 事件），" +
+        "不含用户在恢复面板里选择版本的时间；另附「检测→内容恢复完成」的总时长供参考。" +
+        "崩溃注入 = taskkill 渲染进程；恢复机制 = ProcessFailed → reload()（CR-61 spike 已证明 runtime 不会自愈）。" +
+        "口径差（与 CR-61 spike 同）：用户实际感知中断 = 杀进程→可打字，逐轮 " +
+        raw.rounds.map((r) => r.detect_ms + r.editor_ms_from_detect).join("/") +
+        " ms，中位约 3.8 s，超过 3 s；其中「杀→检测」含 taskkill 子进程启动 + WebView2 事件回调开销" +
+        "（本机本批 2.9～3.0 s），非应用逻辑耗时，ST-05 判据不含此段。判据与目标值均未改，仅如实登记。",
+    }),
+  },
 };
 
 const wanted = process.argv.slice(2).filter((a) => SPEC[a]);
 if (!wanted.length) {
-  console.error("用法：node scripts/gen-stability-evidence.mjs S-01 S-03 S-04 S-08");
+  console.error("用法：node scripts/gen-stability-evidence.mjs S-01 S-03 S-04 S-06 S-08");
   process.exit(3);
 }
 
@@ -119,7 +160,7 @@ fs.mkdirSync(EV_DIR, { recursive: true });
 let failed = 0;
 
 /* 5.1 第 8 步要求全程写 recovery.log：把各演练的审计流水合并成一份归档。 */
-const logParts = ["recovery-s01.log", "recovery-s03.log"]
+const logParts = ["recovery-s01.log", "recovery-s03.log", "recovery-s06.log"]
   .map((n) => path.join(OUT_DIR, n))
   .filter((f) => fs.existsSync(f))
   .map((f) => fs.readFileSync(f, "utf8").trim())
@@ -141,7 +182,33 @@ for (const key of wanted) {
     ? { ...raw.facts, rounds_total: raw.rounds_total }
     : key === "S-04"
       ? { failed_results: raw.results.filter((r) => r.status === "FAIL").length }
-      : raw.facts;
+      : key === "S-06"
+        ? (() => {
+            const nums = (p) => raw.rounds.map(p).filter((v) => typeof v === "number");
+            const median = (list) => {
+              const sorted = [...list].sort((a, b) => a - b);
+              if (!sorted.length) return null;
+              const n = sorted.length;
+              return n % 2 ? sorted[(n - 1) / 2] : Math.round((sorted[n / 2 - 1] + sorted[n / 2]) / 2);
+            };
+            const st05 = nums((r) => r.editor_ms_from_detect);
+            const detect = nums((r) => r.detect_ms);
+            const total = nums((r) => r.total_ms_from_detect);
+            return {
+              rounds_total: raw.rounds.length,
+              st05_ms: st05,
+              st05_median_ms: median(st05),
+              st05_max_ms: st05.length ? Math.max(...st05) : Number.POSITIVE_INFINITY,
+              detect_max_ms: detect.length ? Math.max(...detect) : null,
+              detect_to_restored_max_ms: total.length ? Math.max(...total) : null,
+              restored_rounds: raw.rounds.filter((r) => r.restored === true).length,
+              draft_written_rounds: raw.rounds.filter((r) => r.draft_appeared === true).length,
+              input_accepted_rounds: raw.rounds.filter((r) => r.input_accepted_after_reload === true).length,
+              drafts_left_after_restore: raw.rounds.reduce(
+                (sum, r) => sum + (r.drafts_left_after_restore || 0), 0),
+            };
+          })()
+        : raw.facts;
   const pass = spec.judge(facts);
 
   const evidenceFiles = [
@@ -153,19 +220,21 @@ for (const key of wanted) {
     gate_id: "G-13",
     requirement_id: key,
     verdict: pass ? "pass" : "fail",
-    measured: spec.measured(raw),
+    measured: spec.measured(raw, facts),
     threshold: spec.threshold,
     environment: {
       os: `${os.platform()} ${os.release()}`,
-      platform: raw.platform,
-      mode: ["S-04", "S-08"].includes(key)
+      platform: raw.platform ?? os.platform(),
+      mode: ["S-04", "S-06", "S-08"].includes(key)
         ? "Tauri dev 真实桌面窗口（CDP 9222）"
         : "release exe + 隔离 APPDATA",
       isolation: key === "S-04"
         ? "dev 窗口"
-        : key === "S-08"
-          ? "dev 窗口；只读大文档夹具，不写用户文件；工作集口径同 collect-memory.mjs"
-          : "临时 APPDATA，不写用户真实应用数据",
+        : key === "S-06"
+          ? "dev 窗口；appData 用 XINFEIMD_DRILL_APP_DATA 隔离（草稿与 recovery.log 不写用户真实目录），夹具只读且演练期关闭自动保存"
+          : key === "S-08"
+            ? "dev 窗口；只读大文档夹具，不写用户文件；工作集口径同 collect-memory.mjs"
+            : "临时 APPDATA，不写用户真实应用数据",
       closing_semantics: raw.environment?.closing_semantics ?? null,
     },
     command: spec.command,

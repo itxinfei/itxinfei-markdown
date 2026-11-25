@@ -13,6 +13,8 @@ import {
   writeCustomExports,
   type CustomExportEntry,
 } from "../composables/useCustomExports";
+/* CR-62 / D-34：崩溃恢复草稿开关（默认开启）。 */
+import { DRAFT_ENABLED_KEY } from "../composables/useDraft";
 
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ (e: "close"): void; (e: "readonly-change", value: boolean): void }>();
@@ -21,6 +23,7 @@ const { activeView } = useSidebar();
 
 const theme = ref<Theme>(getStoredTheme());
 const autosave = ref(localStorage.getItem("xinfeimd-autosave") !== "0");
+const crashDraft = ref(localStorage.getItem(DRAFT_ENABLED_KEY) !== "0");
 const wheelZoom = ref(localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0");
 const defaultView = ref<"files" | "outline">(activeView.value);
 /* CR-37 / T-017：默认导出目录模式（last=上次 / same=文档同目录 / custom=自定义）。 */
@@ -105,6 +108,7 @@ watch(
         localStorage.getItem("xinfeimd-image-upload-args") || "upload {file}";
       trustEmbeds.value = localStorage.getItem("xinfeimd-trust-embeds") === "1";
       headingNumber.value = localStorage.getItem("xinfeimd-heading-number") === "1";
+      crashDraft.value = localStorage.getItem(DRAFT_ENABLED_KEY) !== "0";
       customExports.value = readCustomExports();
       tab.value = "appearance";
       document.addEventListener("keydown", onKeydown);
@@ -136,6 +140,13 @@ function toggleWheelZoom(): void {
   wheelZoom.value = !wheelZoom.value;
   if (wheelZoom.value) localStorage.removeItem("xinfeimd-ctrl-wheel-zoom");
   else localStorage.setItem("xinfeimd-ctrl-wheel-zoom", "0");
+}
+
+/* CR-62 / D-34 第 1 条：关闭后崩溃即丢未保存内容，S-06 判 N/A。 */
+function toggleCrashDraft(): void {
+  crashDraft.value = !crashDraft.value;
+  if (crashDraft.value) localStorage.removeItem(DRAFT_ENABLED_KEY);
+  else localStorage.setItem(DRAFT_ENABLED_KEY, "0");
 }
 
 function pickDefaultView(view: "files" | "outline"): void {
@@ -338,6 +349,11 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
             <span class="prefs-knob"></span>
           </button>
           <p class="prefs-hint prefs-hint-wrap">停止输入 30 秒后写入磁盘；关闭后仅 Ctrl+S 手动保存。</p>
+          <button class="prefs-switch" data-pref="crash-draft" :class="{ on: crashDraft }" type="button" role="switch" :aria-checked="crashDraft" @click="toggleCrashDraft">
+            <span class="prefs-switch-text">崩溃恢复草稿</span>
+            <span class="prefs-knob"></span>
+          </button>
+          <p class="prefs-hint prefs-hint-wrap">编辑器进程崩溃时把未保存内容留在本地，下次启动可选择恢复；关闭后崩溃会直接丢失未保存的编辑。</p>
         </section>
 
         <section v-show="tab === 'editor'" class="prefs-group">

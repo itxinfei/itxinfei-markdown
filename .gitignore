@@ -36,6 +36,8 @@ docs/benchmarks/tree-fixture/cr51-images/
 
 # CR-61：S-06 时延 spike 的逐事件日志是复现依据，随证据一起入库
 !docs/benchmarks/stability/S-06-spike*.log
+# CR-62：S-06 崩溃恢复演练的逐事件流水（gen 脚本合并进 evidence/recovery.log）
+!docs/benchmarks/stability/recovery-s06.log
 
 # Local AI tool work logs
 .workbuddy

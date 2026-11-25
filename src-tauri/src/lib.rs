@@ -1,4 +1,8 @@
 mod stability;
+/* CR-62：S-06 崩溃恢复草稿区与渲染进程崩溃守卫。 */
+mod drafts;
+#[cfg(windows)]
+mod crashguard;
 /* CR-61：S-06 恢复时延 spike，仅 debug 构建编译，release 零字节。 */
 #[cfg(debug_assertions)]
 mod spike;
@@ -19,6 +23,17 @@ fn disable_menu_item(item: &MenuItemKind<tauri::Wry>) {
     if let MenuItemKind::MenuItem(i) = item {
         let _ = i.set_enabled(false);
     }
+}
+
+/* CR-62：应用数据目录的唯一取法。演练用 XINFEIMD_DRILL_APP_DATA 显式覆盖，
+   避免把草稿与恢复日志写进真实用户目录（CR-58 踩过 APPDATA 对 dirs 无效的坑）。 */
+fn app_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    if let Some(dir) = std::env::var_os("XINFEIMD_DRILL_APP_DATA") {
+        return Ok(PathBuf::from(dir));
+    }
+    app.path()
+        .app_data_dir()
+        .map_err(|error| format!("取应用数据目录失败: {error}"))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -48,6 +63,11 @@ pub fn run() {
             sync_custom_exports,
             run_custom_export,
             recovery_report,
+            save_draft,
+            list_drafts,
+            read_draft,
+            discard_draft,
+            draft_disk_changed,
             #[cfg(debug_assertions)]
             spike::spike_boot,
             #[cfg(debug_assertions)]
@@ -76,6 +96,16 @@ pub fn run() {
             app.manage(RecoveryState(Mutex::new(report)));
             /* 注入演练入口：不设环境变量时立即返回，正常运行零影响。 */
             stability::run_drill(&app_data);
+            /* CR-62 / D-34：过期草稿清理（7 天）在崩溃守卫之前跑完，
+               避免把即将被清理的草稿展示给用户。 */
+            let swept = drafts::sweep(&app_data);
+            if swept > 0 {
+                stability::log_event(&app_data, "INFO", &format!("draft sweep removed={swept}"));
+            }
+            /* CR-62 / S-06：注册 WebView2 ProcessFailed（渲染进程崩溃 → 主动重载）。
+               CR-61 spike 已证明 runtime 不会自己重载页面。 */
+            #[cfg(windows)]
+            crashguard::install(app.handle().clone(), app_data.clone());
             /* CR-61：S-06 时延 spike（仅 debug；不设 XINFEIMD_SPIKE_WATCHDOG 时零执行）。 */
             #[cfg(debug_assertions)]
             spike::start_watchdog(app.handle().clone());
@@ -882,6 +912,44 @@ fn recovery_report(state: tauri::State<RecoveryState>) -> stability::RecoveryRep
         .lock()
         .map(|guard| guard.clone())
         .unwrap_or_default()
+}
+
+/* ============ CR-62 / S-06：崩溃恢复草稿 ============ */
+
+#[tauri::command]
+fn save_draft(
+    app: tauri::AppHandle,
+    path: String,
+    content: String,
+) -> Result<drafts::DraftMeta, String> {
+    let dir = app_data_dir(&app)?;
+    drafts::save(&dir, &path, &content)
+}
+
+#[tauri::command]
+fn list_drafts(app: tauri::AppHandle) -> Vec<drafts::DraftMeta> {
+    app_data_dir(&app)
+        .map(|dir| drafts::list(&dir))
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+fn read_draft(app: tauri::AppHandle, doc_id: String) -> Result<drafts::Draft, String> {
+    let dir = app_data_dir(&app)?;
+    drafts::read(&dir, &doc_id)
+}
+
+#[tauri::command]
+fn discard_draft(app: tauri::AppHandle, doc_id: String) -> Result<(), String> {
+    let dir = app_data_dir(&app)?;
+    drafts::discard(&dir, &doc_id)
+}
+
+#[tauri::command]
+fn draft_disk_changed(app: tauri::AppHandle, doc_id: String) -> bool {
+    app_data_dir(&app)
+        .map(|dir| drafts::disk_changed(&dir, &doc_id))
+        .unwrap_or(true)
 }
 
 /* ============ 文件列表（平铺）命令 ============ */

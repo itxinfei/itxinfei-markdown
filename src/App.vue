@@ -11,6 +11,7 @@ import QuickOpen from "./components/QuickOpen.vue";
 import PreferencesModal from "./components/PreferencesModal.vue";
 import GitDiffPopup from "./components/GitDiffPopup.vue";
 import ConflictDialog from "./components/ConflictDialog.vue";
+import RecoveryPanel from "./components/RecoveryPanel.vue";
 import { useGitDiff } from "./composables/useGitDiff";
 import { initTheme, bindThemeMenu } from "./composables/useTheme";
 import {
@@ -20,6 +21,7 @@ import {
   useSidebar,
 } from "./composables/useSidebar";
 import { useDocument } from "./composables/useDocument";
+import { useDraft, type Draft, type DraftMeta } from "./composables/useDraft";
 import { useEditorCommands } from "./composables/useEditorCommands";
 import { useViewMode } from "./composables/useViewMode";
 import { useFindReplace } from "./composables/useFindReplace";
@@ -153,6 +155,112 @@ const documentManager = useDocument(
 );
 const { fileName, dirty, externalChanged } = documentManager;
 
+/* ===== CR-62 / S-06：崩溃恢复草稿 =====
+   写入策略在 useDraft（30 s 或 500 字取先到 + 三类补写点），这里只负责接线：
+   内容变化上报、切文档前补写、保存成功后删草稿、启动时列草稿并弹恢复面板。 */
+const draftKeeper = useDraft(
+  () => documentManager.filePath.value,
+  () => documentManager.dirty.value,
+  () =>
+    source.value
+      ? sourceText.value
+      : editorRef.value?.readMarkdown() ?? currentDoc.value
+);
+
+type RecoveryDraft = DraftMeta & { diskChanged?: boolean };
+const recoveryDrafts = ref<RecoveryDraft[]>([]);
+const recoveryOpen = ref(false);
+
+/** 列草稿并标注「磁盘版本是否已变」；列表空则关面板。 */
+async function refreshDrafts(openPanel = true): Promise<void> {
+  let list: DraftMeta[] = [];
+  try {
+    list = await invoke<DraftMeta[]>("list_drafts");
+  } catch (error) {
+    console.error("读取草稿列表失败:", error);
+  }
+  const marked: RecoveryDraft[] = [];
+  for (const item of list) {
+    let diskChanged = true;
+    try {
+      diskChanged = await invoke<boolean>("draft_disk_changed", { docId: item.docId });
+    } catch {
+      /* 判断不了就按「已变」提示，宁可让用户看一眼磁盘版本。 */
+    }
+    marked.push({ ...item, diskChanged });
+  }
+  recoveryDrafts.value = marked;
+  if (!marked.length) recoveryOpen.value = false;
+  else if (openPanel) recoveryOpen.value = true;
+}
+
+/** 恢复草稿：先取磁盘版本作为「已保存基线」，再把草稿内容放进编辑器并标脏。
+    D-34 第 6 条：确认前不写盘；恢复成功后草稿即删（后续按正常策略重新生成）。 */
+async function onRecoveryRestore(docId: string): Promise<void> {
+  try {
+    const draft = await invoke<Draft>("read_draft", { docId });
+    let disk = "";
+    try {
+      disk = await invoke<string>("read_text_file", { path: draft.path });
+    } catch {
+      disk = "";
+    }
+    documentManager.openPath(draft.path, disk);
+    currentDoc.value = draft.text;
+    sourceText.value = draft.text;
+    editorRef.value?.writeMarkdown(draft.text);
+    documentManager.markDirty();
+    draftKeeper.reset(draft.text);
+    await invoke("discard_draft", { docId });
+    await refreshDrafts(false);
+    if (!recoveryDrafts.value.length) recoveryOpen.value = false;
+    showNotice(`已恢复 ${draft.chars} 字未保存内容，记得保存`);
+  } catch (error) {
+    showNotice(`恢复草稿失败：${String(error)}`);
+  }
+}
+
+/** 用磁盘版本：放弃草稿，按磁盘当前内容打开。 */
+async function onRecoveryUseDisk(docId: string): Promise<void> {
+  try {
+    const draft = await invoke<Draft>("read_draft", { docId });
+    const disk = await invoke<string>("read_text_file", { path: draft.path });
+    documentManager.openPath(draft.path, disk);
+    draftKeeper.reset(disk);
+    await invoke("discard_draft", { docId });
+    await refreshDrafts(false);
+    if (!recoveryDrafts.value.length) recoveryOpen.value = false;
+  } catch (error) {
+    showNotice(`读取磁盘版本失败：${String(error)}`);
+  }
+}
+
+async function onRecoveryDiscard(docId: string): Promise<void> {
+  try {
+    await invoke("discard_draft", { docId });
+  } catch (error) {
+    showNotice(`丢弃草稿失败：${String(error)}`);
+  }
+  await refreshDrafts(false);
+  if (!recoveryDrafts.value.length) recoveryOpen.value = false;
+}
+
+/* 写盘成功即删草稿：内容已经在磁盘上，留着会让下次启动误报「未保存内容」。
+   用 savedTick 而不是 dirty 变化：切文档同样会把 dirty 置 false，那会误删别的文档的草稿。 */
+watch(
+  () => documentManager.savedTick.value,
+  () => {
+    void draftKeeper.discardCurrent();
+  }
+);
+
+function onWindowBlur(): void {
+  void draftKeeper.flush();
+}
+function onBeforeUnload(): void {
+  void draftKeeper.flush();
+}
+
 /* CR-47（用户反馈「顶部名字应该是文件名字」）：原生标题栏跟随文档显示文件名，
    未保存时加 * 前缀（Typora 0.9.x 惯例）；无文档时显示「无标题」。
    守卫：无 Tauri internals 的纯浏览器环境（headless 验证实例）跳过，防崩溃。 */
@@ -186,7 +294,11 @@ const commands = useEditorCommands(getEditorView);
 const findReplace = useFindReplace(getEditorView, () => source.value);
 
 function onOpenFile(path: string, content: string): void {
+  /* CR-62：切文档前补写草稿（D-34 第 2 条的补写点之一）。 */
+  void draftKeeper.flush();
   documentManager.openPath(path, content);
+  /* 新文档的字符数基线在这里对齐，否则首次 500 字增量会被算成旧文档的差值。 */
+  draftKeeper.syncBaseline();
   /* 快速打开的候选目录跟随当前文件所在文件夹。 */
   quickOpen.setRootFromPath(path);
 }
@@ -210,6 +322,7 @@ function onImageUploadNotice(event: Event): void {
 async function reopenLastFile(): Promise<void> {
   const done = await documentManager.reopenLast();
   if (!done) showNotice("无最近关闭文件");
+  else draftKeeper.syncBaseline();
 }
 
 /* CR-58 / D-16：启动自检已在 Rust 侧执行完毕（残留事务前滚 / 孤儿 tmp 清理），
@@ -258,6 +371,8 @@ async function onConflictSaveAs(): Promise<void> {
 function onContentChange(markdown: string): void {
   currentDoc.value = markdown;
   documentManager.markDirty();
+  /* CR-62：草稿写入策略（30 s / 500 字取先到）。 */
+  draftKeeper.noteChange(markdown);
 }
 
 /* ===== 源码模式与滚动位置（T-052）=====
@@ -354,10 +469,13 @@ function dispatchMenu(id: string): void {
   switch (id) {
     /* 文件 */
     case "file-new":
+      void draftKeeper.flush();
       documentManager.newFile();
+      draftKeeper.syncBaseline();
       break;
     case "file-open":
-      void documentManager.openFile();
+      void draftKeeper.flush();
+      void documentManager.openFile().then(() => draftKeeper.syncBaseline());
       break;
     /* CR-33：打开文件夹是文件树面板的能力，经自定义事件转发给面板。 */
     case "file-open-folder":
@@ -381,7 +499,8 @@ function dispatchMenu(id: string): void {
       break;
     /* CR-53 / T-011：Pandoc 导入（无 Pandoc 时 composable 给安装指引）。 */
     case "file-import":
-      void doImport();
+      void draftKeeper.flush();
+      void doImport().then(() => draftKeeper.syncBaseline());
       break;
     /* CR-50 / T-016：打印 / 打印预览，交浏览器/WebView2 打印对话框。 */
     case "file-print":
@@ -836,6 +955,10 @@ onMounted(() => {
   void syncCustomExports(readCustomExports());
   /* CR-58：启动自检结果（有前滚/清理才提示）。 */
   void reportRecovery();
+  /* CR-62：启动即列草稿；有未处理草稿就弹恢复面板（崩溃后第一入口）。 */
+  void refreshDrafts();
+  window.addEventListener("blur", onWindowBlur);
+  window.addEventListener("beforeunload", onBeforeUnload);
   updateCursorPosition();
 });
 onBeforeUnmount(() => {
@@ -845,6 +968,8 @@ onBeforeUnmount(() => {
   window.removeEventListener(IMAGE_UPLOAD_NOTICE_EVENT, onImageUploadNotice);
   window.removeEventListener(IMPORT_EVENT, onImportEvent);
   window.removeEventListener("xinfeimd:custom-exports-change", onCustomExportsChange);
+  window.removeEventListener("blur", onWindowBlur);
+  window.removeEventListener("beforeunload", onBeforeUnload);
   /* CR-21：释放所有在组件内注册的订阅/定时器，避免卸载后回调继续持有引用。 */
   if (autoSaveTimer) {
     clearTimeout(autoSaveTimer);
@@ -1058,5 +1183,14 @@ const zoomStyle = computed(() => String(zoom.value));
         @keep-local="onConflictKeepLocal"
         @cancel="conflictOpen = false"
       />
+    <!-- CR-62 / S-06：崩溃后恢复面板（草稿 / 磁盘两路，确认前不写盘）。 -->
+    <RecoveryPanel
+      :open="recoveryOpen"
+      :drafts="recoveryDrafts"
+      @restore="onRecoveryRestore"
+      @use-disk="onRecoveryUseDisk"
+      @discard="onRecoveryDiscard"
+      @later="recoveryOpen = false"
+    />
   </main>
 </template>

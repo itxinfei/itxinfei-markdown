@@ -48,6 +48,8 @@ export interface DocumentManager {
   overwriteDisk: () => Promise<boolean>;
   /** CR-58 / E-02 三选一之二：放弃本地改动，采用磁盘版本。 */
   acceptDisk: () => Promise<boolean>;
+  /** CR-62：写盘成功计数。草稿侧据此删除已落盘的草稿（不猜 dirty 变化）。 */
+  savedTick: Ref<number>;
 }
 
 /** 从完整路径取文件名，路径分隔符兼容 Windows 与 POSIX。 */
@@ -71,6 +73,8 @@ export function useDocument(
      上限 20 条为本次实现的默认假设，可由 CR 覆盖。 */
   const recentClosed = ref<string[]>([]);
   const recentClosedCount = computed(() => recentClosed.value.length);
+  /* CR-62：写盘成功一次加一，供草稿侧判断「内容已在磁盘上」。 */
+  const savedTick = ref(0);
   let suppressCloseRecord = false;
 
   /** 读回磁盘内容；读不到也按「有变更」处理，避免覆盖未知状态。 */
@@ -190,6 +194,7 @@ export function useDocument(
       lastSavedContent.value = content;
       externalChanged.value = false;
       dirty.value = false;
+      savedTick.value += 1;
     } catch (error) {
       console.error("保存文件失败:", error);
       notify(`保存失败：${String(error)}`);
@@ -208,6 +213,7 @@ export function useDocument(
       lastSavedContent.value = content;
       externalChanged.value = false;
       dirty.value = false;
+      savedTick.value += 1;
       return true;
     } catch (error) {
       console.error("覆盖保存失败:", error);
@@ -223,6 +229,7 @@ export function useDocument(
       const disk = await invoke<string>("read_text_file", { path: filePath.value });
       setContent(disk);
       resetExternalState(disk);
+      savedTick.value += 1;
       return true;
     } catch (error) {
       console.error("读取磁盘版本失败:", error);
@@ -239,6 +246,7 @@ export function useDocument(
       filePath.value = path;
       fileName.value = baseName(path);
       resetExternalState(content);
+      savedTick.value += 1;
     } catch (error) {
       console.error("另存为失败:", error);
       notify(`另存为失败：${String(error)}`);
@@ -261,5 +269,6 @@ export function useDocument(
     reopenLast,
     overwriteDisk,
     acceptDisk,
+    savedTick,
   };
 }

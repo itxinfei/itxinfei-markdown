@@ -124,7 +124,11 @@ ck("证明脚本的 boot 判定不看 boots 计数", !/boots=\(\\d\+\)[\s\S]{0,1
 ck("证据文档记录了两个缺陷", evidence.includes("武装时机") && evidence.includes("boots"));
 
 /* ---- 5. 没顺手记 pass / 没改数值 ---- */
-ck("S-06 仍无证据文件（未把 spike 当实现）", !exists("docs/evidence/stability/S-06.json"));
+/* CR-62 已实现 S-06，但不能把 spike 本身记成实现：核验 CR-61 卡仍在、
+   且卡内标注「只做 spike / 不含实现」，S-06 证据由后续 CR 产出。 */
+ck("spike 不等于实现（CR-61 卡仍在且标注只做 spike，S-06 证据由 CR-62 产出）",
+  /\|\s*CR-61\s*\|[^\n]*spike/.test(prd) &&
+    exists("docs/evidence/stability/S-06.json") && prd.includes("CR-62"));
 ck("方案里 ST-05 目标值仍为 3 s", /ST-05[\s\S]{0,200}≤3 s `\[目标\]`/.test(plan));
 ck(
   "PRD 明确「不改判据、不改目标值」",
@@ -134,9 +138,10 @@ ck(
   "PRD 未把 S-06 记成通过",
   !/S-06[^|]{0,40}(PASS|通过)`?\s*\|/.test(prd.split("\n").filter((l) => l.startsWith("| CR-61 ")).join(""))
 );
-ck("PRD 版本行 v1.50 且 CR-61 卡已登记",
-  prd.includes("| 文档版本 | **v1.50（CR-61") && prd.includes("| CR-61 |"));
-ck("方案版本行 v1.4", plan.includes("| 文档版本 | **v1.4**（2026-11-24 CR-61"));
+ck("PRD 版本历史保留 v1.50 行且 CR-61 卡已登记（文首已升至 CR-62）",
+  prd.includes("| **v1.50** |") && prd.includes("| CR-61 |") && prd.includes("| 文档版本 | **v1.51（CR-62"));
+ck("方案版本历史保留 v1.4 行（文首已升至 CR-62 / v1.5）",
+  /\|\s*\*\*v1\.4\*\*\s*\|\s*\*\*2026-11-24\*\*\s*\|\s*\*\*CR-61/.test(plan) && plan.includes("| 文档版本 | **v1.5**（2026-11-25 CR-62"));
 ck("方案 5.4 写入实现约束四条", plan.includes("收到第一次心跳后") && plan.includes("不得调到 ≤1 s"));
 ck("原始日志随证据入库（.gitignore 放行）", read(".gitignore").includes("S-06-spike*.log"));
 

@@ -83,6 +83,12 @@ fn append_log(app_data: &Path, level: &str, message: &str) {
     }
 }
 
+/* CR-62：崩溃守卫与草稿区共用同一份 recovery.log（5.1 第 8 步的单一事件流），
+   不另开日志文件；调用方拿不到 app_data 时传空目录会静默失败，不阻断主流程。 */
+pub fn log_event(app_data: &Path, level: &str, message: &str) {
+    append_log(app_data, level, message);
+}
+
 /* 注入钩子：仅当环境变量与窗口名相同时才掉进程，正常路径零影响。 */
 fn crash_point(tag: &str) {
     if let Ok(v) = std::env::var("XINFEIMD_CRASH_AT") {
@@ -140,6 +146,25 @@ fn write_journal(app_data: &Path, entry: &JournalEntry) -> Result<(), String> {
 
 /* 4.2 原子写入状态机。返回实际执行情况，供日志与验证核对。 */
 pub fn write_atomic(app_data: &Path, target: &Path, content: &str) -> Result<SaveReport, String> {
+    write_atomic_inner(app_data, target, content, true)
+}
+
+/* CR-62：草稿每 30 s 一次，走同一套状态机但**不写 recovery.log**，
+   否则日志被草稿事务刷满，真正的恢复事件反而被淹。 */
+pub fn write_atomic_quiet(
+    app_data: &Path,
+    target: &Path,
+    content: &str,
+) -> Result<SaveReport, String> {
+    write_atomic_inner(app_data, target, content, false)
+}
+
+fn write_atomic_inner(
+    app_data: &Path,
+    target: &Path,
+    content: &str,
+    log: bool,
+) -> Result<SaveReport, String> {
     let dir = target
         .parent()
         .ok_or_else(|| "无效路径：无父目录".to_string())?;
@@ -206,11 +231,13 @@ pub fn write_atomic(app_data: &Path, target: &Path, content: &str) -> Result<Sav
     /* 9～10：清 journal + 记录本次成功（目录已在前置步登记） */
     crash_point("W6");
     let _ = fs::remove_file(journal_dir(app_data).join(format!("{}.json", txn_id)));
-    append_log(
-        app_data,
-        "INFO",
-        &format!("saved txn={} target={} bak={} dirFsync={}", txn_id, target.display(), bak_written, dir_fsync),
-    );
+    if log {
+        append_log(
+            app_data,
+            "INFO",
+            &format!("saved txn={} target={} bak={} dirFsync={}", txn_id, target.display(), bak_written, dir_fsync),
+        );
+    }
 
     Ok(SaveReport {
         txn_id,

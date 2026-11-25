@@ -1,7 +1,7 @@
 {
   "schema": "xinfeimd.gate-run/1",
   "stage": "release",
-  "produced_at": "2026-11-25T12:40:01.064Z",
+  "produced_at": "2026-11-25T12:43:14.779Z",
   "producer": "agent",
   "exit_code": 2,
   "summary": {
@@ -62,7 +62,7 @@
   },
   "wording": {
     "hits": [],
-    "exempted": 57,
+    "exempted": 60,
     "requirement_rows_checked": 68
   },
   "ui_tokens": {
@@ -107,7 +107,7 @@
       "id": "G-04",
       "name": "表述合规（禁用词 / 四态标记）",
       "status": "PASS",
-      "detail": "禁用词命中 0（已豁免词表定义行 57 行），四态标记无误用",
+      "detail": "禁用词命中 0（已豁免词表定义行 60 行），四态标记无误用",
       "evidence": "docs/benchmarks/gates/last-run.json",
       "gate": "G-04"
     },
@@ -139,7 +139,7 @@
       "id": "G-08",
       "name": "UI 61 条 + 12 硬约束 + 16 反模式",
       "status": "BLOCK",
-      "detail": "打勾 14/73；ap-exclusions.md 缺失，16 条反模式无排除记录；发布验收不得开始",
+      "detail": "打勾 14/73；发布验收不得开始",
       "evidence": "docs/benchmarks/ui-contrast/",
       "gate": "G-08"
     },

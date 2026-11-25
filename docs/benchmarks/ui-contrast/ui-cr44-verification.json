@@ -1,0 +1,86 @@
+{
+  "generated_at": "2026-11-24T12:20:32.169Z",
+  "purpose": "CR-44 Git diff 视图验证（v1.3 简约稿）",
+  "summary": {
+    "pass": 15,
+    "fail": 0,
+    "skip": 0
+  },
+  "results": [
+    {
+      "name": "侧栏两 tab [文件,大纲]（无 Git 标签）",
+      "status": "PASS",
+      "detail": "文件,大纲 宽度 109.5,109.5"
+    },
+    {
+      "name": "两 tab 等宽（差 ≤1px）",
+      "status": "PASS",
+      "detail": "109.5,109.5"
+    },
+    {
+      "name": "光学居中（文本左右留白对称）",
+      "status": "PASS",
+      "detail": "[[41.8,41.8],[41.8,41.8]]"
+    },
+    {
+      "name": "menu-command 打开 Git diff 浮层",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "diff 行存在（del/add/context）",
+      "status": "PASS",
+      "detail": "del=1 add=2 ctx=4"
+    },
+    {
+      "name": "删除行淡红底（红分量占优且半透明）",
+      "status": "PASS",
+      "detail": "color(srgb 0.811765 0.133333 0.180392 / 0.12)"
+    },
+    {
+      "name": "新增行淡绿底（绿分量占优且半透明）",
+      "status": "PASS",
+      "detail": "color(srgb 0.101961 0.498039 0.215686 / 0.16)"
+    },
+    {
+      "name": "上下文行无底色",
+      "status": "PASS",
+      "detail": "rgba(0, 0, 0, 0)"
+    },
+    {
+      "name": "轻提示文案",
+      "status": "PASS",
+      "detail": "对比上次提交 · 含未保存修改"
+    },
+    {
+      "name": "修改内容出现在对应行",
+      "status": "PASS",
+      "detail": "del 行=[\"第二段。\"] add=\"新增的段落。\""
+    },
+    {
+      "name": "未保存修改反映到 diff（防抖 1s）",
+      "status": "PASS",
+      "detail": "键入生效=true add行含x=true 行数=8"
+    },
+    {
+      "name": "撤销后 RT 无损（内容回到键入前）",
+      "status": "PASS",
+      "detail": "一致=true"
+    },
+    {
+      "name": "未跟踪文件整篇新增",
+      "status": "PASS",
+      "detail": "total=4 del=0 add=4"
+    },
+    {
+      "name": "非 Git 仓库空态（不报错）",
+      "status": "PASS",
+      "detail": "empty=\"当前文件夹不是 Git 仓库\""
+    },
+    {
+      "name": "Ctrl+Shift+G 打开 Git diff 浮层",
+      "status": "PASS",
+      "detail": ""
+    }
+  ]
+}

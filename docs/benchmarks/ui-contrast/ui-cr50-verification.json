@@ -1,0 +1,63 @@
+{
+  "schema": "xinfeimd.verify-cr50/1",
+  "produced_at": "2026-11-24T14:15:14.657Z",
+  "checks": [
+    {
+      "name": "T-027 命令层 jumpToSelection 走 scrollIntoView",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "T-027 原生菜单『跳到选区』项存在",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "T-062 偏好开关挂 data-heading-number",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "T-062 CSS counter 编号（::before + counter-increment）",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "T-016 原生文件菜单『打印』项存在",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "T-016 dispatch 调 window.print()",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "T-016 @media print 样式存在且隐藏外壳",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "T-027 准备：长文档已加载",
+      "ok": true,
+      "detail": "loaded=true"
+    },
+    {
+      "name": "T-027 Ctrl+J 视口从顶部滚回光标处（scrollTop 增大）",
+      "ok": true,
+      "detail": "before={\"scrollTop\":0,\"scrollHeight\":244041,\"clientHeight\":750} atTop=0 after=243170"
+    },
+    {
+      "name": "T-062 开启后 h2::before 显示层级编号",
+      "ok": true,
+      "detail": "{\"content\":\"counter(h1c) \\\".\\\" counter(h2c) \\\" \\\"\",\"counterIncrement\":\"h2c 1\"}"
+    },
+    {
+      "name": "T-062 关闭后属性移除（默认关闭）",
+      "ok": true,
+      "detail": "hasAttr=false"
+    }
+  ],
+  "pass": 11,
+  "fail": 0
+}

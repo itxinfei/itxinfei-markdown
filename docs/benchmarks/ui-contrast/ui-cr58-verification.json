@@ -1,0 +1,99 @@
+{
+  "cr": "CR-58",
+  "total": 18,
+  "pass": 18,
+  "fail": 0,
+  "results": [
+    {
+      "name": "静态：写盘状态机含 fsync（文件）与 .bak 备份",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：journal 先落盘再 rename（顺序不可颠倒）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：W1～W6 六个注入点齐全",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：启动自检清孤儿 tmp 且写 recovery.log",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：save_text_file 走唯一写盘出口",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：setup 里先自检再生效（recover 早于 run_drill）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：演练入口无环境变量即返回（不进入正常交互）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：serde_json 依赖已声明",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：三选一入口齐全（保留本地 / 采用磁盘 / 另存为 / 稍后决定）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：保存失败走状态栏提示（E-03 明确提示）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：三选一动作独立成方法，不混在 saveFile 里静默覆盖",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "动态：recovery_report 返回十字段结构",
+      "status": "PASS",
+      "detail": "{\"scanned\":0,\"rolledForward\":0,\"cleanedJournal\":0,\"cleanedOrphanTmp\":0,\"issues\":[]}"
+    },
+    {
+      "name": "动态：保存返回事务信息且生成 .bak",
+      "status": "PASS",
+      "detail": "{\"txnId\":\"1795533217606-24796\",\"bakWritten\":true,\"dirFsync\":false}"
+    },
+    {
+      "name": "动态：保存成功后无 tmp / journal 残留",
+      "status": "PASS",
+      "detail": "tmp=[] journal(本次新增)=[]"
+    },
+    {
+      "name": "动态：磁盘内容为本次写入",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "动态：只读文件保存失败有明确提示",
+      "status": "PASS",
+      "detail": "保存失败：替换目标文件失败: 拒绝访问。 (os error 5)"
+    },
+    {
+      "name": "动态：只读文件字节未被改写",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "动态：外部变更时弹三选一且不写盘",
+      "status": "PASS",
+      "detail": "dialog=true disk=V1-EXTERNAL"
+    }
+  ],
+  "generated_at": "2026-11-24T15:13:44.076Z"
+}

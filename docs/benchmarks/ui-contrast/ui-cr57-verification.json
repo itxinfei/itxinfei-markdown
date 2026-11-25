@@ -1,0 +1,85 @@
+{
+  "cr": "CR-57",
+  "total": 15,
+  "pass": 15,
+  "fail": 0,
+  "skip": 0,
+  "results": [
+    {
+      "name": "静态：组件侧裸色值 0 处",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：组件侧非刻度间距 0 处",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：--bg-mask 已定义（遮罩不再写裸 rgba）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：--shadow-divider-bottom/top/right 浅深各一套（共 6 处）",
+      "status": "PASS",
+      "detail": "[2,2,2]"
+    },
+    {
+      "name": "静态：规范 1.1 表 token 值与 tokens.css 一致（零漂移）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：规范不再登记已废弃的 titlebar 高度 token",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：状态栏按钮无 --item-hover-bg 兜底写法",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "动态：文件树相邻行零间隙（1px margin 已移除）",
+      "status": "PASS",
+      "detail": "{\"count\":9,\"maxGap\":0,\"minH\":27.5,\"maxH\":27.5,\"margin\":\"0px\"}"
+    },
+    {
+      "name": "动态：文件树行高不塌（≥22px 且各行等高）",
+      "status": "PASS",
+      "detail": "{\"minH\":27.5,\"maxH\":27.5}"
+    },
+    {
+      "name": "动态：大纲相邻行零间隙（1px gap + 1px margin 已移除）",
+      "status": "PASS",
+      "detail": "{\"count\":151,\"maxGap\":0,\"margin\":\"0px\",\"listGap\":\"normal\"}"
+    },
+    {
+      "name": "动态：状态栏工具栏 gap = 2px（token 生效）",
+      "status": "PASS",
+      "detail": "2px"
+    },
+    {
+      "name": "动态：状态栏 Git 按钮 padding = 2px 6px（token 生效）",
+      "status": "PASS",
+      "detail": "2px 6px 2px 6px"
+    },
+    {
+      "name": "动态：状态栏按钮 hover 底色 = --bg-sidebar-hover",
+      "status": "PASS",
+      "detail": "hover=rgba(229, 229, 229, 0.59) 期望=rgba(229, 229, 229, 0.59)"
+    },
+    {
+      "name": "动态：偏好遮罩底色 = rgba(0, 0, 0, 0.25)（--bg-mask）",
+      "status": "PASS",
+      "detail": "rgba(0, 0, 0, 0.25)"
+    },
+    {
+      "name": "动态：编辑区内容仍光学居中（CR-55 不回归）",
+      "status": "PASS",
+      "detail": "{\"left\":50,\"right\":50,\"diff\":0}"
+    }
+  ],
+  "generated_at": "2026-11-24T15:13:37.018Z"
+}

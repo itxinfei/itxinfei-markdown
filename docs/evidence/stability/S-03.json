@@ -1,0 +1,35 @@
+{
+  "gate_id": "G-13",
+  "requirement_id": "S-03",
+  "verdict": "pass",
+  "measured": {
+    "readonly_dir_holds_file": true,
+    "readonly_target_holds_file": true,
+    "deleted_recreated": true,
+    "encoding_rejected": true,
+    "no_crash": true,
+    "residue_after_recover": 0
+  },
+  "threshold": {
+    "readonly_dir_holds_file": true,
+    "readonly_target_holds_file": true,
+    "deleted_recreated": true,
+    "encoding_rejected": true,
+    "no_crash": true,
+    "residue_after_recover": 0
+  },
+  "environment": {
+    "os": "win32 10.0.19044",
+    "platform": "win32 10.0.19044",
+    "mode": "release exe + 隔离 APPDATA",
+    "isolation": "临时 APPDATA，不写用户真实应用数据"
+  },
+  "command": "node scripts/drill-s03.mjs",
+  "produced_at": "2026-11-24T13:54:52.001Z",
+  "producer": "ci",
+  "evidence_files": [
+    "docs/benchmarks/stability/S-03.raw.json",
+    "docs/evidence/stability/recovery.log"
+  ],
+  "requirement": "S-03 只读目录 / 文件被删 / 编码混杂 / 导出依赖缺失：明确提示、不崩溃、不改文件"
+}

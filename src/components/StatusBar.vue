@@ -1,71 +1,110 @@
 <script setup lang="ts">
-/*
- * UI-L04 / UI-H04 / UI-W10 / UI-F05 / T-057：状态栏为单行文档状态区；
- * 操作反馈、未保存、外部变更等非阻塞提示一律走状态栏文字，不用弹窗。
- * 统计口径可点击循环切换（字数 / 字符 / 行数 / 阅读时长），与导出内容同源。
- * 字段集合与 UI-L04 白名单尚未实测对照，相关条目保持未打勾状态。
- */
-import { computed, ref } from "vue";
+import { computed } from "vue";
 
 const props = defineProps<{
-  content: string;
+  wordCount: number;
   fileName: string;
   dirty: boolean;
   externalChanged: boolean;
   zoom: number;
   sourceMode: boolean;
   fullscreen: boolean;
+  sidebarVisible: boolean;
+  focus: boolean;
+  typewriter: boolean;
+  /* UI-L04：编码 / 语法 / 字数 / 行列 / 光标位置。
+     当前 read_text_file 仅支持 UTF-8，编码字段按实现事实展示；GBK 解码属后端改造，
+     未实现前不得显示未经验证的编码结论。 */
+  encoding: string;
+  syntax: string;
+  line: number;
+  column: number;
+  cursorOffset: number;
+  /** 一次性非阻塞提示（UI-W10 / UI-F05），不弹 toast。 */
   notice: string;
+  /* CR-45：Git 统计字段——null = 非 Git 仓库/无文档，不渲染（零占用）；
+     hasChanges=false 淡色「Git」，true 显示 +N -M。 */
+  git: { add: number; del: number; hasChanges: boolean } | null;
+  /* 浮层展开中：字段高亮 */
+  gitActive: boolean;
 }>();
 
-type StatMode = "words" | "chars" | "lines" | "reading";
-const MODES: StatMode[] = ["words", "chars", "lines", "reading"];
-const modeIndex = ref(0);
+const emit = defineEmits<{
+  (e: "command", id: string): void;
+}>();
 
-function countWords(md: string): number {
-  const cjk = (md.match(/[一-鿿㐀-䶿]/g) || []).length;
-  const words = (md.match(/[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*/g) || []).length;
-  return cjk + words;
-}
+/* UI-L04 / UI-H04 / UI-W10 / UI-F05：状态栏为单行文档状态区；
+   未保存、外部已修改等非阻塞提示一律走状态栏文字，不使用 toast 或模态。
 
-const stats = computed<Record<StatMode, string>>(() => {
-  const md = props.content;
-  const words = countWords(md);
-  const chars = md.replace(/\s/g, "").length;
-  const lines = md ? md.split(/\r\n|\r|\n/).length : 0;
-  const minutes = Math.max(1, Math.ceil(words / 300));
-  return {
-    words: `${words} 词`,
-    chars: `${chars} 字符`,
-    lines: `${lines} 行`,
-    reading: `约 ${minutes} 分钟`,
-  };
-});
-
-const statText = computed(() => stats.value[MODES[modeIndex.value]]);
-function cycleStat(): void {
-  modeIndex.value = (modeIndex.value + 1) % MODES.length;
-}
+   Typora 0.9.x 底栏（base-control.css #footer{height:50px}）左侧有一组视图开关：
+   侧栏 / 源码模式 / 专注 / 打字机，右侧为字数。左侧图标点击走 menu-command，
+   复用 App 已有命令分发（view-sidebar / view-source / view-focus / view-typewriter），
+   不新增第二套逻辑。相关条目尚未采集真实窗口证据，保持未打勾状态。 */
 
 const statusText = computed(() => {
+  if (props.notice) return props.notice;
   let text = props.fileName;
   if (props.dirty) text += "（未保存）";
   if (props.externalChanged) text += "（外部已修改，保存已跳过）";
   if (props.sourceMode) text += " · 源码模式";
   if (props.fullscreen) text += " · 全屏";
   if (props.zoom !== 1) text += ` · ${Math.round(props.zoom * 100)}%`;
-  return text;
+  return `${text} · ${props.wordCount} 词`;
 });
+
+/* UI-L04：五个字段固定顺序、右对齐；字段之间只放分隔点，不加彩色徽章。 */
+const fields = computed(() => [
+  props.encoding,
+  props.syntax,
+  `${props.wordCount} 词`,
+  `${props.line}:${props.column}`,
+  `光标 ${props.cursorOffset}`,
+]);
+
+const tools = computed(() => [
+  { id: "view-sidebar", title: "切换侧边栏 (Ctrl+Shift+L)", active: props.sidebarVisible, d: "M2 3h12v10H2z M6 3v10" },
+  { id: "view-source", title: "切换源码模式 (Ctrl+/)", active: props.sourceMode, d: "m6 4-3 4 3 4 M10 4l3 4-3 4" },
+  { id: "view-focus", title: "专注模式 (Ctrl+Shift+F)", active: props.focus, d: "M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z M8 5.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z" },
+  { id: "view-typewriter", title: "打字机模式", active: props.typewriter, d: "M2 8h3l2-3 2 6 2-3h3" },
+]);
 </script>
 
 <template>
   <footer class="status-bar" role="contentinfo">
-    <span class="status-notice">{{ notice }}</span>
-    <span class="status-spacer"></span>
-    <span class="status-field">{{ statusText }}</span>
-    <button type="button" class="status-stat" title="点击切换统计口径" @click="cycleStat">
-      {{ statText }}
-    </button>
+    <div class="status-tools">
+      <button
+        v-for="tool in tools"
+        :key="tool.id"
+        class="status-tool"
+        :class="{ active: tool.active }"
+        :title="tool.title"
+        :aria-label="tool.title"
+        :aria-pressed="tool.active"
+        type="button"
+        @click="emit('command', tool.id)"
+      >
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <path :d="tool.d" />
+        </svg>
+      </button>
+    </div>
+    <div class="status-right">
+      <span class="status-field status-note">{{ statusText }}</span>
+      <!-- CR-45：Git 统计常驻字段，点击开关 diff 浮层 -->
+      <button
+        v-if="git"
+        class="status-field status-git"
+        :class="{ 'has-changes': git.hasChanges, active: gitActive }"
+        type="button"
+        :title="gitActive ? '收起 Git 变更 (Ctrl+Shift+G)' : '查看 Git 变更 (Ctrl+Shift+G)'"
+        :aria-expanded="gitActive"
+        @click="emit('command', 'toggle-git-diff')"
+      >
+        <span v-if="git.hasChanges" class="git-changes">+{{ git.add }} <span class="git-del">-{{ git.del }}</span></span>
+        <span v-else>Git</span>
+      </button>
+      <span class="status-field status-metrics">{{ fields.join(" · ") }}</span>
+    </div>
   </footer>
 </template>
 
@@ -75,47 +114,94 @@ const statusText = computed(() => {
   height: var(--ui-statusbar-h);
   display: flex;
   align-items: center;
-  gap: var(--sp-btn-pad-x);
+  justify-content: space-between;
   padding: 0 12px;
   background: var(--bg-chrome);
-  border-top: var(--border-w) solid var(--border);
+  /* CR-39：柔和阴影晕染改回 1px 细分界线 */
+  border-top: var(--border-w) solid var(--divider-soft);
   font-family: var(--font-ui);
   font-size: var(--fs-statusbar);
   color: var(--fg-muted);
   user-select: none;
 }
 
-.status-notice {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--fg-secondary);
+.status-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-actions-gap);
 }
 
-.status-spacer {
-  flex: 1;
+.status-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.status-tool:hover {
+  background: var(--bg-sidebar-hover);
+  color: var(--fg-primary);
+}
+
+.status-tool.active {
+  background: var(--bg-sidebar-hover);
+  color: var(--accent);
+}
+
+.status-right {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--sp-actions-gap);
 }
 
 .status-field {
   white-space: nowrap;
 }
 
-.status-stat {
-  height: var(--ui-control-h);
-  padding: 0 var(--sp-btn-gap);
-  border: var(--border-w) solid transparent;
+.status-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-metrics {
+  flex: 0 0 auto;
+  color: var(--fg-secondary);
+}
+
+/* CR-45：Git 统计字段——按钮化但视觉融入状态栏，无底色；有改动才上色 */
+.status-git {
+  flex: 0 0 auto;
+  padding: var(--sp-actions-gap) var(--sp-actions-pad-x);
+  border: 0;
   border-radius: var(--radius-control);
   background: transparent;
-  color: var(--fg-secondary);
-  font-family: var(--font-ui);
-  font-size: var(--fs-statusbar);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  color: var(--fg-muted);
+  font: inherit;
   cursor: pointer;
+  white-space: nowrap;
 }
-.status-stat:hover {
+
+.status-git:hover,
+.status-git.active {
   background: var(--bg-sidebar-hover);
   color: var(--fg-primary);
+}
+
+.status-git.has-changes {
+  /* CR-56 / UI-L04 / UI-C01：状态栏属 chrome，禁止彩色徽章与强调色；
+     增删改用灰阶层级 + 符号（+/-）表达，不占用 accent 的四个允许位置。 */
+  color: var(--fg-secondary);
+}
+
+.status-git .git-del {
+  color: var(--fg-muted);
 }
 </style>

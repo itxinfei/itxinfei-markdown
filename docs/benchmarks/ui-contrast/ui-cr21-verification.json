@@ -1,0 +1,62 @@
+{
+  "meta": {
+    "cr": "CR-21",
+    "source": "app CDP headless",
+    "capturedAt": "2026-11-23T14:16:02.053Z"
+  },
+  "passed": 10,
+  "total": 10,
+  "checks": [
+    {
+      "name": "DOM 顶部工具区元素数=0（原生菜单）",
+      "ok": true,
+      "detail": "domMenuCount=0"
+    },
+    {
+      "name": "DOM 标题栏已移除（CR-46：文件名走状态栏）",
+      "ok": true,
+      "detail": "titleBarGone=true"
+    },
+    {
+      "name": "大纲项无硬底边框",
+      "ok": true,
+      "detail": "outlineBorder=0px"
+    },
+    {
+      "name": "侧栏右缘为 1px 柔和细分界线（CR-39 口径）",
+      "ok": true,
+      "detail": "border-right=1px/rgb(240, 240, 240)"
+    },
+    {
+      "name": "侧栏 tab 为圆角药丸",
+      "ok": true,
+      "detail": "tabRadius=6px"
+    },
+    {
+      "name": "旧的4px硬下划线已隐藏",
+      "ok": true,
+      "detail": "segBorderDisplay=none"
+    },
+    {
+      "name": "大纲项已渲染",
+      "ok": true,
+      "detail": "outlineItems=2"
+    },
+    {
+      "name": "点击大纲项高亮切换",
+      "ok": true,
+      "detail": "activeIdx=1, target=1"
+    },
+    {
+      "name": "大纲项键盘可达(tabindex=0)",
+      "ok": true,
+      "detail": "tabindex=0"
+    },
+    {
+      "name": "无未接线菜单告警",
+      "ok": true,
+      "detail": "warnCount=0"
+    }
+  ],
+  "warnings": []
+}

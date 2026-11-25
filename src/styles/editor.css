@@ -18,6 +18,41 @@
   word-wrap: break-word;
 }
 
+/* CR-50 / T-062：标题自动编号（偏好开启时挂 <html data-heading-number>，
+   纯 CSS counter 伪元素，不进 ProseMirror doc / 磁盘 md，导出源码不受影响）。 */
+[data-heading-number="1"] .milkdown-host .ProseMirror {
+  counter-reset: h1c;
+}
+[data-heading-number="1"] .milkdown-host .ProseMirror h1 { counter-reset: h2c; }
+[data-heading-number="1"] .milkdown-host .ProseMirror h2 { counter-reset: h3c; }
+[data-heading-number="1"] .milkdown-host .ProseMirror h3 { counter-reset: h4c; }
+[data-heading-number="1"] .milkdown-host .ProseMirror h4 { counter-reset: h5c; }
+[data-heading-number="1"] .milkdown-host .ProseMirror h5 { counter-reset: h6c; }
+[data-heading-number="1"] .milkdown-host .ProseMirror h1::before {
+  counter-increment: h1c;
+  content: counter(h1c) ". ";
+}
+[data-heading-number="1"] .milkdown-host .ProseMirror h2::before {
+  counter-increment: h2c;
+  content: counter(h1c) "." counter(h2c) " ";
+}
+[data-heading-number="1"] .milkdown-host .ProseMirror h3::before {
+  counter-increment: h3c;
+  content: counter(h1c) "." counter(h2c) "." counter(h3c) " ";
+}
+[data-heading-number="1"] .milkdown-host .ProseMirror h4::before {
+  counter-increment: h4c;
+  content: counter(h1c) "." counter(h2c) "." counter(h3c) "." counter(h4c) " ";
+}
+[data-heading-number="1"] .milkdown-host .ProseMirror h5::before {
+  counter-increment: h5c;
+  content: counter(h1c) "." counter(h2c) "." counter(h3c) "." counter(h4c) "." counter(h5c) " ";
+}
+[data-heading-number="1"] .milkdown-host .ProseMirror h6::before {
+  counter-increment: h6c;
+  content: counter(h1c) "." counter(h2c) "." counter(h3c) "." counter(h4c) "." counter(h5c) "." counter(h6c) " ";
+}
+
 /* 标题 */
 .milkdown-host .ProseMirror h1,
 .milkdown-host .ProseMirror h2,
@@ -84,6 +119,12 @@
   border-radius: var(--radius-control);
 }
 
+/* ==高亮==：低饱和底色，不用荧光黄（UI-T08） */
+.milkdown-host .ProseMirror mark {
+  background: var(--bg-highlight);
+  color: inherit;
+}
+
 /* 代码块 */
 .milkdown-host .ProseMirror pre {
   margin: var(--sp-code-block-margin-y) 0;
@@ -97,6 +138,9 @@
   overflow-x: auto;
 }
 .milkdown-host .ProseMirror pre code {
+  /* CR-56：pre 与 code 都设了 font-size，会二次缩放成 0.81em（实测 12.96px）；
+     代码块内 inherit 让 code 与 pre 同级（0.9em ≈ 14.4px）。 */
+  font-size: inherit;
   padding: 0;
   border: none;
   background: none;
@@ -109,6 +153,35 @@
   padding: 0 var(--sp-blockquote-pad-x);
   border-left: 4px solid var(--border);
   color: var(--fg-secondary);
+}
+
+/* T-037 GitHub Alert（CR-41）：blockquote 首段以 [!TYPE] 开头时由 githubAlert
+   插件打 md-alert 类；色板取 GitHub 官方 Alert 配色（token 按主题切换），
+   底色用 color-mix 从主色派生，避免另设 5 组背景 token。标记文本保留为字面内容。 */
+.milkdown-host .ProseMirror blockquote.md-alert {
+  padding: var(--sp-block) 12px;
+  border-radius: var(--radius-control);
+  color: var(--fg-primary);
+}
+.milkdown-host .ProseMirror blockquote.md-alert.alert-note {
+  border-left-color: var(--alert-note);
+  background: color-mix(in srgb, var(--alert-note) 8%, transparent);
+}
+.milkdown-host .ProseMirror blockquote.md-alert.alert-tip {
+  border-left-color: var(--alert-tip);
+  background: color-mix(in srgb, var(--alert-tip) 8%, transparent);
+}
+.milkdown-host .ProseMirror blockquote.md-alert.alert-important {
+  border-left-color: var(--alert-important);
+  background: color-mix(in srgb, var(--alert-important) 8%, transparent);
+}
+.milkdown-host .ProseMirror blockquote.md-alert.alert-warning {
+  border-left-color: var(--alert-warning);
+  background: color-mix(in srgb, var(--alert-warning) 10%, transparent);
+}
+.milkdown-host .ProseMirror blockquote.md-alert.alert-caution {
+  border-left-color: var(--alert-caution);
+  background: color-mix(in srgb, var(--alert-caution) 8%, transparent);
 }
 
 /* 列表 */
@@ -189,37 +262,14 @@
   background: var(--selection);
 }
 
-/* ---- 视觉增强（非 0.9.98 实测值，相关 UI 条目保持未打勾；C-06 / UI-K04） ----
-   目的：让图片、表格、引用、高亮在浅色与深色主题下都有清晰层次。
-   所有度量与颜色仍引用 tokens.css 的 var(--xxx)。 */
-.milkdown-host .ProseMirror img {
-  display: block;
-  max-width: 100%;
-  margin: var(--sp-block) auto;
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-image);
+/* CR-51 / T-070：白名单嵌入内容（video/iframe/embed）——源码纯文本呈现，
+   不注入可执行 DOM。信任开启后仅以边框区分「已识别」，iframe/embed 永不渲染。 */
+.milkdown-host .ProseMirror .md-embed-recognized {
+  color: var(--fg-secondary);
+  border-bottom: var(--border-w) dashed var(--border);
+  cursor: help;
 }
-
-.milkdown-host .ProseMirror th {
-  background: var(--bg-table-head);
-}
-.milkdown-host .ProseMirror tbody tr:hover td {
-  background: var(--bg-sidebar-hover);
-}
-
-.milkdown-host .ProseMirror mark {
-  padding: 0 var(--sp-arrow-margin-x);
-  background: var(--accent-soft);
-  border-radius: var(--radius-control);
-  color: inherit;
-}
-
-.milkdown-host .ProseMirror blockquote {
-  padding: var(--sp-row-pad-y) var(--sp-blockquote-pad-x);
-  background: var(--bg-code);
-  border-radius: 0 var(--radius-control) var(--radius-control) 0;
-}
-
-.milkdown-host .ProseMirror a:hover {
-  text-decoration-color: var(--fg-muted);
+html[data-trust-embeds="1"] .milkdown-host .ProseMirror .md-embed-recognized {
+  color: var(--fg-primary);
+  border-bottom-color: var(--border-table);
 }

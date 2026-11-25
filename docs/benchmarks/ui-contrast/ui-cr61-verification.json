@@ -1,0 +1,211 @@
+{
+  "cr": "CR-61",
+  "total": 39,
+  "pass": 39,
+  "fail": 0,
+  "measurements": {
+    "medDetect": 1423,
+    "medReloadBoot": 1961,
+    "medSt05": 2113,
+    "maxSt05": 2285,
+    "medOutage": 3528
+  },
+  "results": [
+    {
+      "name": "B 路径 10 轮",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "B 路径 10/10 恢复",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "B 路径 10/10 真实按键被接受",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "B 路径每轮都命中 watchdog（即 runtime 没有自己抢先恢复）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "B 路径冷启动未误触发（fire 全部晚于 t_kill）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "A 路径 0 恢复",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "A 路径崩溃后 Rust 壳仍存活",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "force 对照 3/3 可输入",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "崩溃态 reload 比重建健康页更慢（差值 > 500 ms）",
+      "status": "PASS",
+      "detail": "force 921ms vs crashed 1961ms"
+    },
+    {
+      "name": "ST-05 中位数 ≤ 3000 ms（按定义达标）",
+      "status": "PASS",
+      "detail": "2113 ms"
+    },
+    {
+      "name": "ST-05 最大值 ≤ 3000 ms（不是靠中位数掩盖长尾）",
+      "status": "PASS",
+      "detail": "2285 ms"
+    },
+    {
+      "name": "感知中断中位数如实超过 3 s（未掩盖口径差）",
+      "status": "PASS",
+      "detail": "3528 ms"
+    },
+    {
+      "name": "证据文档写入 检测中位 1423 ms 且与原始 JSON 复算一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "证据文档写入 reload→boot 中位 1961 ms 且与原始 JSON 复算一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "证据文档写入 ST-05 中位 2113 ms 且与原始 JSON 复算一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "证据文档写入 ST-05 最大 2285 ms 且与原始 JSON 复算一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "证据文档写入 感知中断中位 3528 ms 且与原始 JSON 复算一致",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "证据文档写明 ST-05 定义与感知中断的口径差",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "证据文档写明草稿未实现、恢复后正文非原文",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "证据文档写明 release 未复测（不拿 dev 数字代替发布结论）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "lib.rs 以 #[cfg(debug_assertions)] 声明 spike 模块",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "lib.rs 中 5 个 spike 命令全部 cfg 门控",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "守护线程启动也 cfg 门控",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "前端探针以 import.meta.env.DEV 门控",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "dist 存在（先跑 pnpm build）",
+      "status": "PASS",
+      "detail": "1 个 js"
+    },
+    {
+      "name": "生产包内无任何 spike 入口",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "spike.rs 不设环境变量时零执行（log 先查 env）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "watchdog 未武装时跳过（LAST_HB=0 语义）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "watchdog 不在启动时预置最后心跳（否则冷启动自 reload）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "证明脚本的 boot 判定不看 boots 计数",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "证据文档记录了两个缺陷",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "S-06 仍无证据文件（未把 spike 当实现）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "方案里 ST-05 目标值仍为 3 s",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "PRD 明确「不改判据、不改目标值」",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "PRD 未把 S-06 记成通过",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "PRD 版本行 v1.50 且 CR-61 卡已登记",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "方案版本行 v1.4",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "方案 5.4 写入实现约束四条",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "原始日志随证据入库（.gitignore 放行）",
+      "status": "PASS",
+      "detail": ""
+    }
+  ],
+  "generated_at": "2026-11-24T15:16:17.482Z"
+}

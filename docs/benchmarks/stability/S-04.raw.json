@@ -1,0 +1,57 @@
+{
+  "drill": "S-04",
+  "generated_at": "2026-11-24T14:16:02.028Z",
+  "platform": "win32 10.0.19044",
+  "results": [
+    {
+      "name": "外部变更时保存停下并弹三选一",
+      "status": "PASS",
+      "detail": "dialog=true"
+    },
+    {
+      "name": "发现冲突时不静默写盘",
+      "status": "PASS",
+      "detail": "disk=DISK-V1-EXTERNAL"
+    },
+    {
+      "name": "三选一入口齐全（含另存为）",
+      "status": "PASS",
+      "detail": "[\"use-disk\",\"save-as\",\"keep-local\",\"cancel\"]"
+    },
+    {
+      "name": "采用磁盘版本：编辑器换成磁盘内容",
+      "status": "PASS",
+      "detail": "\"DISK-V1-EXTERNAL\""
+    },
+    {
+      "name": "采用磁盘版本：磁盘未被改写",
+      "status": "PASS",
+      "detail": "DISK-V1-EXTERNAL"
+    },
+    {
+      "name": "保留本地并覆盖：磁盘变成本地内容",
+      "status": "PASS",
+      "detail": "\"DISK-V0-B\""
+    },
+    {
+      "name": "稍后决定：磁盘与编辑器都不动",
+      "status": "PASS",
+      "detail": "disk=DISK-V1-EXTERNAL editor=\"DISK-V0-C\""
+    },
+    {
+      "name": "稍后决定：对话框关闭",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "只读文件保存失败：状态栏明确提示",
+      "status": "PASS",
+      "detail": "保存失败：替换目标文件失败: 拒绝访问。 (os error 5)"
+    },
+    {
+      "name": "只读文件保存失败：文件字节不变",
+      "status": "PASS",
+      "detail": "RO-V0"
+    }
+  ]
+}

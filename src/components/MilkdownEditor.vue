@@ -4,7 +4,7 @@ import { MilkdownProvider } from "@milkdown/vue";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import MilkdownInner from "./MilkdownInner.vue";
 
-defineProps<{ modelValue: string }>();
+defineProps<{ modelValue: string; editable?: boolean; docDir?: string }>();
 
 /* UI-F05 / UI-L04：内容变更事件向上透传，驱动自动保存与状态栏脏标记。 */
 const emit = defineEmits<{ (e: "update:modelValue", value: string): void }>();
@@ -23,7 +23,11 @@ function getView(): EditorView | null {
   return inner.value?.getView() ?? null;
 }
 
-defineExpose({ readMarkdown, writeMarkdown, getView });
+function setEditable(value: boolean): void {
+  inner.value?.setEditable(value);
+}
+
+defineExpose({ readMarkdown, writeMarkdown, getView, setEditable });
 </script>
 
 <template>
@@ -31,6 +35,8 @@ defineExpose({ readMarkdown, writeMarkdown, getView });
     <MilkdownInner
       ref="inner"
       :model-value="modelValue"
+      :editable="editable"
+      :doc-dir="docDir"
       @update:model-value="emit('update:modelValue', $event)"
     />
   </MilkdownProvider>

@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-11-23T11:48:41.361Z",
+  "items": [
+    {
+      "name": "rev-parse-show-toplevel",
+      "pass": true,
+      "detail": "root=C:/Users/demo/AppData/Local/Temp/xinfeimd-gitdiff-verify-diOtQp 39ms"
+    },
+    {
+      "name": "git-show-head-text",
+      "pass": true,
+      "detail": "与基线文本逐字一致=true 46ms（UTF-8 中文无损）"
+    },
+    {
+      "name": "utf8-chinese-paths",
+      "pass": true,
+      "detail": "core.quotepath=false 下 porcelain 可解析"
+    },
+    {
+      "name": "status-porcelain-modified",
+      "pass": true,
+      "detail": "docs/diff-fixture.md -> \" M\" 52ms"
+    },
+    {
+      "name": "status-porcelain-untracked",
+      "pass": true,
+      "detail": "docs/untracked.md -> \"??\""
+    },
+    {
+      "name": "status-quotepath-false-utf8",
+      "pass": true,
+      "detail": "默认配置下原样输出=false（因环境而异）；quotepath=false 原样=\"?? docs/中文文档.md\""
+    },
+    {
+      "name": "status-porcelain-added",
+      "pass": true,
+      "detail": "\"A  docs/untracked.md\""
+    },
+    {
+      "name": "status-clean-empty",
+      "pass": true,
+      "detail": "干净仓库输出 0 字节"
+    },
+    {
+      "name": "not-a-repo-fast-fail",
+      "pass": true,
+      "detail": "失败=true status=128 35ms"
+    },
+    {
+      "name": "no-head-show-fails",
+      "pass": true,
+      "detail": "status=128 stderr含 unknown revision=false"
+    },
+    {
+      "name": "status-on-project-repo",
+      "pass": true,
+      "detail": "项目仓库 status 47ms（只读参考）"
+    }
+  ],
+  "pass": 11,
+  "fail": 0
+}

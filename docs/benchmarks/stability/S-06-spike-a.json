@@ -1,0 +1,42 @@
+{
+  "setup": {
+    "mode": "a",
+    "log": "E:/MyCode/xinfeimd/docs/benchmarks/stability/S-06-spike-a.log",
+    "rounds": 1,
+    "recover_timeout_ms": 20000,
+    "started_at": "2026-11-24T15:14:24.312Z",
+    "log_events_before": 2,
+    "initial_boots": 1,
+    "renderer_pids": [
+      21664
+    ],
+    "watchdog": false
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "chars_before": 250682,
+      "renderer_pid": 21664,
+      "killed": true,
+      "t_kill": 1795533268736,
+      "watchdog_fire_at": null,
+      "reload_call_at": null,
+      "boot_at": null,
+      "editor_ready_at": null,
+      "input_ok": false,
+      "input_detail": {
+        "ok": false,
+        "why": "no-boot"
+      },
+      "recovered": false,
+      "detect_ms": null,
+      "detect_to_input_ms": null,
+      "outage_ms": null,
+      "reload_to_boot_ms": null,
+      "boot_perf_ms": null,
+      "renderer_spawn_ms": null,
+      "boot_to_editor_ms": null,
+      "rust_shell_alive": true
+    }
+  ]
+}

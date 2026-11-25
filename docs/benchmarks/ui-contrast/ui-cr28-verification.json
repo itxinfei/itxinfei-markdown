@@ -1,0 +1,69 @@
+{
+  "cr": "CR-28",
+  "meta": {
+    "source": "tauri-desktop-webview2-cdp",
+    "port": 9222,
+    "title": "xinfeimd",
+    "url": "http://localhost:1420/",
+    "capturedAt": "2026-11-24T12:19:20.055Z"
+  },
+  "total": 11,
+  "passed": 11,
+  "checks": [
+    {
+      "name": "DOM 标题栏已移除（CR-46）",
+      "ok": true
+    },
+    {
+      "name": "底栏上边界为 1px 细线",
+      "ok": true,
+      "detail": "border-top-width=1px"
+    },
+    {
+      "name": "底栏上边界无阴影晕染",
+      "ok": true,
+      "detail": "box-shadow=none"
+    },
+    {
+      "name": "侧栏底栏上边界为 1px 细线",
+      "ok": true,
+      "detail": "border-top-width=1px"
+    },
+    {
+      "name": "侧栏右缘为 1px 细线且无阴影",
+      "ok": true,
+      "detail": "border=1px shadow=none"
+    },
+    {
+      "name": "标签容器无药丸底色且两枚各占一半",
+      "ok": true,
+      "detail": "bg=rgba(0, 0, 0, 0) widths=[109.5,109.5]"
+    },
+    {
+      "name": "选中行未使用 accent 硬竖条",
+      "ok": true,
+      "detail": "shadow=rgba(0, 0, 0, 0.08) 0px 1px 3px 0px (sel=tree-row selected)"
+    },
+    {
+      "name": "正文块圆角仍为 0（Typora 直角不变）",
+      "ok": true,
+      "detail": "--radius-content=0px"
+    },
+    {
+      "name": "侧栏宽度未被本轮改动（与持久化值一致）",
+      "ok": true,
+      "detail": "width=240px persisted=240 expected=240"
+    },
+    {
+      "name": "DOM 顶部工具区元素数=0（原生菜单不变）",
+      "ok": true,
+      "detail": "domMenuCount=0"
+    },
+    {
+      "name": "运行于真实 Tauri 桌面窗口",
+      "ok": true,
+      "detail": "hasTauri=true"
+    }
+  ],
+  "screenshot": "E:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr28.png"
+}

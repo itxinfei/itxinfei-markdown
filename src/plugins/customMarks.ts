@@ -137,11 +137,15 @@ export function registerStringifyHandlers(ctx: Ctx): void {
 }
 
 /**
- * 组合插件：$MarkSchema 的 mark 字段与 $Remark 的 plugin 字段均为 MilkdownPlugin，
- * 提取后组成数组，可直接传给 Editor.use()。
+ * 组合插件：$MarkSchema 本身是 [schemaCtx, markSchema] 二元组，
+ * 必须整体展开注册，不能只取 .mark —— 漏掉 schemaCtx 会让
+ * markSchema 内部的 ctx.get(schemaCtx.key) 抛 "Context not found"，
+ * 导致 editor.create() reject、editorRef 永不赋值、get() 恒 null（所有编辑命令失效）。
+ * $Remark 同样返回 [optionsCtx, plugin] 二元组，plugin 内部 ctx.get(options.key)，
+ * 也必须整体展开，否则抛 "Context customMarksRemark not found"。
  */
 export const customMarksPlugin: MilkdownPlugin[] = [
-  underlineSchema.mark,
-  highlightSchema.mark,
-  customMarksRemark.plugin,
+  ...underlineSchema,
+  ...highlightSchema,
+  ...customMarksRemark,
 ];

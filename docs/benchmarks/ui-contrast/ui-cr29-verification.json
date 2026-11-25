@@ -1,0 +1,64 @@
+{
+  "cr": "CR-29",
+  "meta": {
+    "source": "tauri-desktop-webview2-cdp",
+    "port": 9222,
+    "title": "xinfeimd",
+    "url": "http://localhost:1420/",
+    "capturedAt": "2026-11-23T14:36:43.421Z"
+  },
+  "total": 10,
+  "passed": 10,
+  "checks": [
+    {
+      "name": "自绘按钮容器已移除",
+      "ok": true,
+      "detail": "titleControls=0"
+    },
+    {
+      "name": "DOM 中无自绘窗口按钮",
+      "ok": true,
+      "detail": "winButtons=0"
+    },
+    {
+      "name": "DOM 标题栏已整体移除（CR-46）",
+      "ok": true,
+      "detail": "hasName=false hasDrag=false"
+    },
+    {
+      "name": "文件名在状态栏呈现",
+      "ok": true
+    },
+    {
+      "name": "系统窗口装饰开启",
+      "ok": true,
+      "detail": "{\"ok\":true,\"v\":true}"
+    },
+    {
+      "name": "系统原生最小化按钮可用",
+      "ok": true,
+      "detail": "{\"ok\":true,\"v\":true}"
+    },
+    {
+      "name": "系统原生最大化按钮可用",
+      "ok": true,
+      "detail": "{\"ok\":true,\"v\":true}"
+    },
+    {
+      "name": "系统原生关闭按钮可用",
+      "ok": true,
+      "detail": "{\"ok\":true,\"v\":true}"
+    },
+    {
+      "name": "DOM 顶部工具区元素数=0（原生菜单不变）",
+      "ok": true,
+      "detail": "domMenuCount=0"
+    },
+    {
+      "name": "运行于真实 Tauri 桌面窗口",
+      "ok": true,
+      "detail": "hasTauri=true"
+    }
+  ],
+  "screenshot": "e:\\MyCode\\xinfeimd\\docs\\benchmarks\\ui-contrast\\ui-cr29.png"
+}

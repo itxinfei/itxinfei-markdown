@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "cr": "CR-24",
+    "source": "headed Edge + CDP Input (real ProseMirror)",
+    "capturedAt": "2026-11-23T14:36:30.747Z"
+  },
+  "fixes": [
+    "CR-24: customMarks 组合插件整体展开 [schemaCtx, plugin]，修复 editor.create() 因 Context not found 而 reject、get() 恒 null 的既有缺陷。",
+    "CR-24: moveSiblingBlock 修正顶层 depth=1 时 before(0) 抛错，改用 parentStart=0 + tr.mapping 跟踪位置。"
+  ],
+  "limitations": [
+    "headed Edge 加载 Vite dev server，非 Tauri WebView2；编辑器/快捷键链路等价，但原生菜单加速器与真实文件 I/O 未覆盖。"
+  ],
+  "passed": 5,
+  "total": 12,
+  "checks": [
+    {
+      "name": "渲染模式编辑器挂载",
+      "ok": true,
+      "detail": "ProseMirror DOM 存在"
+    },
+    {
+      "name": "编辑器 view 实例可用(get() 非 null)",
+      "ok": true,
+      "detail": "doc=doc(heading(\"xinfeimd 骨架验证\"), paragraph(\"这是一个 \", strong(\"Tauri 2 + Vue 3 + Milkd"
+    },
+    {
+      "name": "编辑器创建无 console.error",
+      "ok": true,
+      "detail": "errors=[]"
+    },
+    {
+      "name": "编辑器清空成功",
+      "ok": false,
+      "detail": "cleared=\"xinfeimd 骨架验证|这是一个 Tauri 2 + Vue 3 + Milkdown 的最小可运行原型。|验证点|即时渲染（输入 Markdown 语法后自动渲染）|编辑区居中限宽、留白与状态栏对齐 Typora|GFM 支持：表格、删除线、任务列表|左侧导航：大纲与文件树（Ctrl+Shift+L）|列 A|\\t|列 B|1|\\t|2|已完成|待办|引用块测试|const hello = \\\"world\\\";\""
+    },
+    {
+      "name": "三行文本输入成功",
+      "ok": false,
+      "detail": "before=\"AAABBBCCCxinfeimd 骨架验证|这是一个 Tauri 2 + Vue 3 + Milkdown 的最小可运行原型。|验证点|即时渲染（输入 Markdown 语法后自动渲染）|编辑区居中限宽、留白与状态栏对齐 Typora|GFM 支持：表格、删除线、任务列表|左侧导航：大纲与文件树（Ctrl+Shift+L）|列 A|\\t|列 B|1|\\t|2|已完成|待办|引用块测试|const hello = \\\"world\\\";\""
+    },
+    {
+      "name": "渲染模式 Alt+↑ 上移行",
+      "ok": false,
+      "detail": "afterUp=\"AAABBBCCCxinfeimd 骨架验证|这是一个 Tauri 2 + Vue 3 + Milkdown 的最小可运行原型。|验证点|即时渲染（输入 Markdown 语法后自动渲染）|编辑区居中限宽、留白与状态栏对齐 Typora|GFM 支持：表格、删除线、任务列表|左侧导航：大纲与文件树（Ctrl+Shift+L）|列 A|\\t|列 B|1|\\t|2|已完成|待办|引用块测试|const hello = \\\"world\\\";\""
+    },
+    {
+      "name": "撤销恢复原顺序",
+      "ok": false,
+      "detail": "afterUndo=\"AAABBBCCCxinfeimd 骨架验证|这是一个 Tauri 2 + Vue 3 + Milkdown 的最小可运行原型。|验证点|即时渲染（输入 Markdown 语法后自动渲染）|编辑区居中限宽、留白与状态栏对齐 Typora|GFM 支持：表格、删除线、任务列表|左侧导航：大纲与文件树（Ctrl+Shift+L）|列 A|\\t|列 B|1|\\t|2|已完成|待办|引用块测试|const hello = \\\"world\\\";\""
+    },
+    {
+      "name": "末行 Alt+↓ 边界无副作用",
+      "ok": false,
+      "detail": "afterDown=\"AAABBBCCCxinfeimd 骨架验证|这是一个 Tauri 2 + Vue 3 + Milkdown 的最小可运行原型。|验证点|即时渲染（输入 Markdown 语法后自动渲染）|编辑区居中限宽、留白与状态栏对齐 Typora|GFM 支持：表格、删除线、任务列表|左侧导航：大纲与文件树（Ctrl+Shift+L）|列 A|\\t|列 B|1|\\t|2|已完成|待办|引用块测试|const hello = \\\"world\\\";\""
+    },
+    {
+      "name": "首行 Alt+↑ 边界无副作用",
+      "ok": false,
+      "detail": "afterTop=\"AAABBBCCCxinfeimd 骨架验证|这是一个 Tauri 2 + Vue 3 + Milkdown 的最小可运行原型。|验证点|即时渲染（输入 Markdown 语法后自动渲染）|编辑区居中限宽、留白与状态栏对齐 Typora|GFM 支持：表格、删除线、任务列表|左侧导航：大纲与文件树（Ctrl+Shift+L）|列 A|\\t|列 B|1|\\t|2|已完成|待办|引用块测试|const hello = \\\"world\\\";\""
+    },
+    {
+      "name": "渲染模式 Alt+↓ 下移行",
+      "ok": false,
+      "detail": "afterDown=\"AAABBBCCCxinfeimd 骨架验证|这是一个 Tauri 2 + Vue 3 + Milkdown 的最小可运行原型。|验证点|即时渲染（输入 Markdown 语法后自动渲染）|编辑区居中限宽、留白与状态栏对齐 Typora|GFM 支持：表格、删除线、任务列表|左侧导航：大纲与文件树（Ctrl+Shift+L）|列 A|\\t|列 B|1|\\t|2|已完成|待办|引用块测试|const hello = \\\"world\\\";\""
+    },
+    {
+      "name": "状态栏行列字段存在",
+      "ok": true,
+      "detail": "metrics=UTF-8 · LF · Markdown · 105 词 · 2:1 · 光标 25"
+    },
+    {
+      "name": "无未接线命令告警",
+      "ok": true,
+      "detail": "warnCount=0"
+    }
+  ],
+  "consoleErrors": [],
+  "warnings": [
+    "ProseMirror expects the CSS white-space property to be set, preferably to 'pre-wrap'. It is recommended to load style/prosemirror.css from the prosemirror-view package."
+  ]
+}

@@ -1,32 +1,99 @@
-use serde::Serialize;
+mod stability;
+/* CR-61：S-06 恢复时延 spike，仅 debug 构建编译，release 零字节。 */
+#[cfg(debug_assertions)]
+mod spike;
+
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::Mutex;
 use tauri::Emitter;
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::Manager;
+use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
+
+/* CR-58：启动自检结果（5.1）。前端启动后取一次用于提示，不新增面板。 */
+struct RecoveryState(Mutex<stability::RecoveryReport>);
+
+fn disable_menu_item(item: &MenuItemKind<tauri::Wry>) {
+    if let MenuItemKind::MenuItem(i) = item {
+        let _ = i.set_enabled(false);
+    }
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             open_folder_tree,
-            open_folder_list,
             quick_open_scan,
+            rescan_folder_tree,
+            create_file_entry,
+            rename_file_entry,
+            trash_file_entry,
             read_text_file,
+            open_external,
+            save_image_file,
+            upload_image,
+            git_head_text,
             pick_file_path,
             pick_save_path,
-            save_text_file,
-            save_image_asset,
             pick_export_path,
-            open_new_window
+            save_text_file,
+            pick_directory,
+            reveal_path,
+            pandoc_available,
+            pandoc_import,
+            pick_import_path,
+            sync_custom_exports,
+            run_custom_export,
+            recovery_report,
+            #[cfg(debug_assertions)]
+            spike::spike_boot,
+            #[cfg(debug_assertions)]
+            spike::spike_log,
+            #[cfg(debug_assertions)]
+            spike::spike_heartbeat,
+            #[cfg(debug_assertions)]
+            spike::spike_pause_heartbeat,
+            #[cfg(debug_assertions)]
+            spike::spike_force_reload
         ])
-        /* UI-K03 / UI-W01：原生菜单不再挂载，页面内 MenuBar 是唯一菜单。
-           桌面窗口与浏览器预览共用同一套入口与快捷键，避免两套菜单重复、
-           也避免功能只在原生菜单事件链上才能触发。 */
+        .menu(build_menu)
+        .setup(|app| {
+            /* CR-58 / D-16：启动自检（5.1 的 1/2/3/8 步）在菜单构建前跑完，
+               残留事务在该窗口任何写盘动作之前前滚或清账。
+               演练需完全隔离真实应用数据：XINFEIMD_DRILL_APP_DATA 仅演练时设置，
+               正常启动走系统 app_data_dir。 */
+            let app_data = std::env::var_os("XINFEIMD_DRILL_APP_DATA")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| {
+                    app.path()
+                        .app_data_dir()
+                        .unwrap_or_else(|_| std::env::temp_dir())
+                });
+            let report = stability::recover(&app_data);
+            app.manage(RecoveryState(Mutex::new(report)));
+            /* 注入演练入口：不设环境变量时立即返回，正常运行零影响。 */
+            stability::run_drill(&app_data);
+            /* CR-61：S-06 时延 spike（仅 debug；不设 XINFEIMD_SPIKE_WATCHDOG 时零执行）。 */
+            #[cfg(debug_assertions)]
+            spike::start_watchdog(app.handle().clone());
+            /* CR-53 / T-011：无 Pandoc 时禁用导入菜单项（PRD 4.6：未安装时禁用并给安装指引）。 */
+            let available = pandoc_available(None);
+            if !available {
+                if let Some(menu) = app.menu() {
+                    if let Some(item) = menu.get("file-import") {
+                        disable_menu_item(&item);
+                    }
+                }
+            }
+            Ok(())
+        })
         .on_menu_event(|app, event| {
-            // 保留事件转发以兼容既有运行留痕；菜单未挂载时不会触发。
-            // 主题由 useTheme 处理，侧边栏由 useSidebar 处理。
+            // UI-K03 / UI-W01：菜单保持 Tauri 原生实现，Rust 侧只转发事件，
+            // 不在网页内重建菜单或工具条。主题由 useTheme 处理，侧边栏由
+            // useSidebar 处理，文件操作由 useDocument 处理。
             match event.id().as_ref() {
                 "theme-light" => {
                     let _ = app.emit("theme-changed", "light");
@@ -39,6 +106,13 @@ pub fn run() {
                 }
                 "view-outline" => {
                     let _ = app.emit("sidebar-command", "view-outline");
+                }
+                "view-files" => {
+                    let _ = app.emit("sidebar-command", "view-files");
+                }
+                // CR-44：Git diff 视图（无原生加速器，Ctrl+Shift+G 由前端接管，D-27）
+                "view-git-diff" => {
+                    let _ = app.emit("sidebar-command", "view-git-diff");
                 }
                 "file-new" => {
                     let _ = app.emit("file-command", "new");
@@ -160,7 +234,549 @@ fn read_text_file(path: String) -> Result<String, String> {
     fs::read_to_string(&path).map_err(|error| error.to_string())
 }
 
+/* T-056（CR-42）：只读模式下单击链接，经系统默认程序打开。
+   仅允许 http/https， explorer.exe 以独立参数打开（无 shell 解释，防注入）。 */
+#[tauri::command]
+fn open_external(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("http://") || trimmed.starts_with("https://")) {
+        return Err("仅支持 http/https 链接".into());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer.exe")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|error| error.to_string())?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("当前平台暂不支持外部打开".into())
+    }
+}
+
+/* CR-43（T 竞争力批次·MarkText/VNote 双源印证）：粘贴图片落盘。
+   保存到「文档同目录 / assets / file_name」，返回相对链接 assets/<file_name>。
+   file_name 白名单校验（字母数字-_ 与扩展名），目录不存在则创建。 */
+#[tauri::command]
+fn save_image_file(bytes: Vec<u8>, doc_dir: String, file_name: String, image_root: Option<String>) -> Result<String, String> {
+    let name = file_name.trim();
+    if name.is_empty() || name.len() > 80 {
+        return Err("文件名非法".into());
+    }
+    if !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.') {
+        return Err("文件名仅允许字母数字-_ 与扩展名".into());
+    }
+    if name.contains("..") || name.starts_with('.') {
+        return Err("文件名非法".into());
+    }
+    if doc_dir.trim().is_empty() {
+        return Err("请先保存文档后再粘贴图片".into());
+    }
+    /* CR-51 / T-069：图片根目录可配置（默认 assets）。防穿越：拒绝绝对/盘符/
+       UNC/含 `..` 的路径，白名单字符，长度上限；最终目录仍在文档目录下。 */
+    let root = image_root
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or("assets");
+    if root.len() > 120
+        || root.starts_with('/')
+        || root.starts_with('\\')
+        || (root.len() >= 3 && root.as_bytes()[1] == b':' && (root.as_bytes()[2] == b'\\' || root.as_bytes()[2] == b'/'))
+        || root.contains("..")
+        || !root.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '/' || c == '\\')
+    {
+        return Err("图片根目录仅允许文档目录下的相对路径".into());
+    }
+    let dir = PathBuf::from(doc_dir.trim()).join(root);
+    fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+    let path = dir.join(name);
+    fs::write(&path, bytes).map_err(|error| error.to_string())?;
+    Ok(format!("{}/{}", root.replace('\\', "/"), name))
+}
+
+/* ============ 图床上传（CR-52 / T-071） ============
+   前置条件：图片已经由 save_image_file 落到本地，上传失败时前端保留该本地引用。
+   安全硬规则：① 只接受 picgo / custom 两个 provider；② 自定义命令只作可执行文件路径，
+   参数以独立 argv 传递，不经过 shell；③ 命令与参数禁控制字符/shell 元字符；
+   ④ 文件路径必须仍在文档目录内（canonicalize 防符号链接越界）；⑤ 20 秒超时 kill；
+   ⑥ 只从 stdout 提取 http(s) URL，非 URL 一律按失败处理。 */
+fn is_safe_uploader_command(value: &str) -> bool {
+    let value = value.trim();
+    if value.is_empty() || value.len() > 260 || value.contains("..") {
+        return false;
+    }
+    if value.chars().any(|c| {
+        c.is_control() || matches!(c, '&' | '|' | ';' | '<' | '>' | '$' | '`' | '"' | '\'')
+    }) {
+        return false;
+    }
+    let bytes = value.as_bytes();
+    let absolute = value.starts_with('/')
+        || value.starts_with('\\')
+        || (bytes.len() >= 3 && bytes[1] == b':' && (bytes[2] == b'\\' || bytes[2] == b'/'));
+    absolute
+        || value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.')
+}
+
+fn is_safe_relative_file(value: &str) -> bool {
+    let value = value.trim();
+    if value.is_empty() || value.len() > 240 || value.contains("..") {
+        return false;
+    }
+    let bytes = value.as_bytes();
+    if value.starts_with('/')
+        || value.starts_with('\\')
+        || (bytes.len() >= 3 && bytes[1] == b':' && (bytes[2] == b'\\' || bytes[2] == b'/'))
+    {
+        return false;
+    }
+    value
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.' || c == '/' || c == '\\')
+}
+
+fn extract_upload_url(text: &str) -> Option<String> {
+    for line in text.lines().rev() {
+        for marker in ["https://", "http://"] {
+            let Some(index) = line.find(marker) else { continue };
+            let rest = &line[index..];
+            let end = rest
+                .find(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | ')' | ']' | ',' | '}'))
+                .unwrap_or(rest.len());
+            let url = rest[..end]
+                .trim_end_matches(|c: char| matches!(c, '.' | ';' | ')' | ']' | ','));
+            if url.len() <= 2048 && !url.chars().any(char::is_control) {
+                return Some(url.to_string());
+            }
+        }
+    }
+    None
+}
+
+#[tauri::command]
+fn upload_image(
+    doc_dir: String,
+    relative_path: String,
+    provider: String,
+    command: Option<String>,
+    args: Vec<String>,
+) -> Result<String, String> {
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    if doc_dir.trim().is_empty() {
+        return Err("请先保存文档后再上传图片".into());
+    }
+    if !is_safe_relative_file(&relative_path) {
+        return Err("图片相对路径非法".into());
+    }
+    let base = fs::canonicalize(Path::new(doc_dir.trim()))
+        .map_err(|_| "文档目录不存在".to_string())?;
+    let file = base.join(relative_path.trim());
+    let target = fs::canonicalize(&file).map_err(|_| "本地图片不存在".to_string())?;
+    if !target.starts_with(&base) {
+        return Err("图片路径越界".into());
+    }
+    /* Windows canonicalize 返回 \\?\ 前缀，PicGo/PicList 等 CLI 不认；
+       前缀校验仍用 canonical 结果，传给上传器时还原为普通绝对路径。 */
+    let target_text = target.to_string_lossy();
+    let file_arg = target_text
+        .strip_prefix("\\\\?\\")
+        .unwrap_or(&target_text)
+        .to_string();
+
+    let (program, final_args): (String, Vec<String>) = match provider.as_str() {
+        /* PicList Core 安装的 CLI 名仍是 picgo（官方文档口径）。 */
+        "picgo" => ("picgo".into(), vec!["upload".into(), file_arg]),
+        "custom" => {
+            let custom = command.unwrap_or_default();
+            if !is_safe_uploader_command(&custom) {
+                return Err("自定义上传命令非法".into());
+            }
+            if args.len() > 12 || args.iter().any(|a| a.len() > 300 || a.chars().any(char::is_control)) {
+                return Err("自定义上传参数非法".into());
+            }
+            let mut resolved: Vec<String> = args
+                .into_iter()
+                .map(|a| a.replace("{file}", &file_arg))
+                .collect();
+            if !resolved.iter().any(|a| a == &file_arg) {
+                resolved.push(file_arg);
+            }
+            (custom.trim().to_string(), resolved)
+        }
+        _ => return Err("未知图床上传器".into()),
+    };
+
+    let mut child = Command::new(&program)
+        .args(&final_args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("无法启动上传器：{}", e))?;
+
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    return Err("上传器超时".into());
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(e) => return Err(format!("上传器状态读取失败：{}", e)),
+        }
+    };
+
+    let mut stdout = String::new();
+    if let Some(mut pipe) = child.stdout.take() {
+        pipe.read_to_string(&mut stdout)
+            .map_err(|_| "上传器输出非 UTF-8".to_string())?;
+    }
+    if !status.success() {
+        return Err(format!("上传器退出码 {}", status.code().unwrap_or(-1)));
+    }
+    extract_upload_url(&stdout).ok_or_else(|| "上传器未返回 http(s) 链接".into())
+}
+
+/* ============ CR-53 / T-011：Pandoc 导入 ============
+   安全口径：仅在检测到本机 Pandoc 时前端启用菜单；Rust 侧格式白名单、
+   独立 argv（不经 shell）、路径 canonicalize 防越界、20 秒超时 kill、
+   输出限长 16MB 且仅 UTF-8。导入结果作为新文档文本返回，不直接覆盖源文件。 */
+const PANDOC_FORMATS: &[&str] = &[
+    "docx", "latex", "tex", "ltx", "rst", "org", "wiki", "dokuwiki", "textile", "opml", "epub",
+];
+
+fn run_external_capture(program: &str, args: &[&str], timeout_secs: u64) -> Result<String, String> {
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    let mut child = Command::new(program)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("无法启动外部程序：{}", e))?;
+    let deadline = Instant::now() + Duration::from_secs(timeout_secs);
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    return Err("外部程序超时".into());
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(e) => return Err(format!("外部程序状态读取失败：{}", e)),
+        }
+    };
+    const MAX: usize = 16 * 1024 * 1024;
+    let mut buf = Vec::with_capacity(4096);
+    if let Some(mut pipe) = child.stdout.take() {
+        let mut chunk = [0u8; 8192];
+        loop {
+            let n = pipe.read(&mut chunk).map_err(|_| "外部程序输出读取失败".to_string())?;
+            if n == 0 { break; }
+            if buf.len() + n > MAX { return Err("外部程序输出超过 16MB 上限".into()); }
+            buf.extend_from_slice(&chunk[..n]);
+        }
+    }
+    if !status.success() {
+        return Err(format!("外部程序退出码 {}", status.code().unwrap_or(-1)));
+    }
+    String::from_utf8(buf).map_err(|_| "外部程序输出非 UTF-8".to_string())
+}
+
+/* pandoc_bin 仅供自动化夹具注入（走与上传命令同款白名单），生产前端不传，默认 PATH 中的 pandoc。 */
+fn resolve_pandoc_bin(pandoc_bin: Option<String>) -> Result<String, String> {
+    match pandoc_bin {
+        None => Ok("pandoc".to_string()),
+        Some(bin) if is_safe_uploader_command(&bin) => Ok(bin.trim().to_string()),
+        Some(_) => Err("Pandoc 可执行路径非法".into()),
+    }
+}
+
+#[tauri::command]
+fn pandoc_available(pandoc_bin: Option<String>) -> bool {
+    use std::process::{Command, Stdio};
+    let Ok(program) = resolve_pandoc_bin(pandoc_bin) else { return false };
+    Command::new(&program)
+        .arg("--version")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+}
+
+#[tauri::command]
+fn pandoc_import(path: String, format: String, pandoc_bin: Option<String>) -> Result<String, String> {
+    if !PANDOC_FORMATS.contains(&format.as_str()) {
+        return Err("不支持的导入格式".into());
+    }
+    let program = resolve_pandoc_bin(pandoc_bin)?;
+    let source = Path::new(path.trim());
+    let target = fs::canonicalize(source).map_err(|_| "导入文件不存在".to_string())?;
+    if !target.is_file() { return Err("导入路径不是文件".into()); }
+    let input = target.to_string_lossy();
+    let input = input.strip_prefix("\\\\?\\").unwrap_or(&input).to_string();
+    let markdown = run_external_capture(
+        &program,
+        &["-f", &format, "-t", "markdown", "--wrap=none", &input],
+        20,
+    )?;
+    if markdown.trim().is_empty() { return Err("Pandoc 转换结果为空".into()); }
+    Ok(markdown)
+}
+
+/* CDP 无法点原生文件对话框，验证/生产共用原生选择器：
+   导入按扩展名过滤；仅返回绝对路径，前端再走 pandoc_import。 */
+#[tauri::command]
+fn pick_import_path() -> Result<Option<String>, String> {
+    let picked = rfd::FileDialog::new()
+        .set_title("导入文档（Pandoc）")
+        .add_filter(
+            "支持的文档",
+            &["docx", "latex", "tex", "ltx", "rst", "org", "wiki", "dokuwiki", "textile", "opml", "epub"],
+        )
+        .add_filter("所有文件", &["*"])
+        .pick_file();
+    Ok(picked.map(|p| p.to_string_lossy().to_string()))
+}
+
+/* ============ CR-53 / T-015：自定义导出条目 ============
+   条目存前端 localStorage，执行时以 argv 传入；命令白名单 + 独立参数无 shell，
+   占位符 {file}=当前 md 绝对路径、{out}=目标输出绝对路径，20 秒超时。 */
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CustomExportEntry {
+    id: String,
+    name: String,
+    command: String,
+    args: Vec<String>,
+    out_name: String,
+    enabled: bool,
+}
+
+/* 运行时重建「文件 → 导出 → 自定义导出」子菜单：由前端在偏好变更时调用，
+   muda 菜单不可跨进程热更文本，故按条目 id 重建并用 app.set_menu 整体替换。 */
+static CUSTOM_EXPORTS: Mutex<Vec<CustomExportEntry>> = Mutex::new(Vec::new());
+
+fn custom_export_snapshot() -> Vec<CustomExportEntry> {
+    CUSTOM_EXPORTS.lock().map(|v| v.clone()).unwrap_or_default()
+}
+
+#[tauri::command]
+fn sync_custom_exports(app: tauri::AppHandle, entries: Vec<CustomExportEntry>) -> Result<String, String> {
+    if entries.len() > 20 {
+        return Err("自定义导出条目最多 20 条".into());
+    }
+    for item in &entries {
+        if item.id.is_empty() || item.id.len() > 64 || item.name.is_empty() || item.name.len() > 60 {
+            return Err("自定义导出条目 id/名称非法".into());
+        }
+        if !item.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+            return Err("自定义导出条目 id 仅允许字母数字/-/_".into());
+        }
+        if !is_safe_uploader_command(&item.command) {
+            return Err("自定义导出命令非法".into());
+        }
+        if item.args.len() > 12 || item.args.iter().any(|a| a.len() > 300 || a.chars().any(char::is_control)) {
+            return Err("自定义导出参数非法".into());
+        }
+        if item.out_name.is_empty() || item.out_name.len() > 120 || !is_safe_relative_file(&item.out_name) {
+            return Err("自定义导出文件名非法".into());
+        }
+    }
+    let count = entries.len();
+    {
+        let mut guard = CUSTOM_EXPORTS.lock().map_err(|_| "导出条目状态锁失败".to_string())?;
+        *guard = entries;
+    }
+    let menu = build_menu(&app).map_err(|e| format!("构建菜单失败：{}", e))?;
+    /* 刷新后重建的导入项同样遵循 Pandoc 可用性。 */
+    if !pandoc_available(None) {
+        if let Some(item) = menu.get("file-import") {
+            disable_menu_item(&item);
+        }
+    }
+    let _ = app.set_menu(menu).map_err(|e| format!("刷新菜单失败：{}", e))?;
+    Ok(format!("OK:{}", count))
+}
+
+#[tauri::command]
+fn run_custom_export(
+    entry: CustomExportEntry,
+    file_path: String,
+) -> Result<String, String> {
+    if !entry.enabled { return Err("导出条目已禁用".into()); }
+    if !is_safe_uploader_command(&entry.command) { return Err("自定义导出命令非法".into()); }
+    if entry.args.len() > 12 || entry.args.iter().any(|a| a.len() > 300 || a.chars().any(char::is_control)) {
+        return Err("自定义导出参数非法".into());
+    }
+    if entry.out_name.is_empty() || !is_safe_relative_file(&entry.out_name) {
+        return Err("自定义导出文件名非法".into());
+    }
+    let source = fs::canonicalize(Path::new(file_path.trim()))
+        .map_err(|_| "当前文档尚未保存到磁盘".to_string())?;
+    let src = source.to_string_lossy();
+    let src = src.strip_prefix("\\\\?\\").unwrap_or(&src).to_string();
+    /* 输出固定在当前文档同目录，文件名白名单防越界；不经前端拼接绝对路径。
+       父目录取自剥离 \\?\ 前缀后的路径，避免把 canonicalize 前缀回传给 UI。 */
+    let out = Path::new(&src)
+        .parent()
+        .ok_or("当前文档缺少父目录")?
+        .join(&entry.out_name);
+    let out_text = out.to_string_lossy().to_string();
+    let resolved: Vec<String> = entry.args
+        .iter()
+        .map(|a| a.replace("{file}", &src).replace("{out}", &out_text))
+        .collect();
+    let mut refs: Vec<&str> = resolved.iter().map(|s| s.as_str()).collect();
+    if !refs.iter().any(|a| a.contains(&src)) { refs.push(&src); }
+    let _ = run_external_capture(&entry.command, &refs, 20)?;
+    if !out.is_file() { return Err("导出命令未生成目标文件".into()); }
+    Ok(out_text)
+}
+
 /* ============ 文件打开 / 保存命令 ============ */
+
+/* CR-44 Git diff 视图：只读执行一条 git 子命令（设计硬规则：仅允许 rev-parse /
+   show 两条只读子命令，零写操作；不触碰 .git 目录，一切经 git 子命令）。
+   - 显式 -c core.quotepath=false（预验证实测：默认行为因环境而异，中文路径会被八进制转义）；
+   - 3 秒超时（预验证口径），超时 kill 进程；
+   - stdout 只按 UTF-8 文本返回，非 UTF-8（二进制）按 binary 错误分类。 */
+fn run_git(dir: &Path, args: &[&str]) -> Result<String, String> {
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    let mut child = Command::new("git")
+        .arg("-c")
+        .arg("core.quotepath=false")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|_| "no-git".to_string())?;
+
+    let deadline = Instant::now() + Duration::from_millis(3000);
+    let status;
+    loop {
+        match child.try_wait() {
+            Ok(Some(s)) => {
+                status = Some(s);
+                break;
+            }
+            Ok(None) => {
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    return Err("timeout".into());
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(_) => return Err("spawn-failed".into()),
+        }
+    }
+    let status = status.expect("loop exits only with status");
+    let mut stdout = String::new();
+    if let Some(mut pipe) = child.stdout.take() {
+        pipe.read_to_string(&mut stdout).map_err(|_| "binary".to_string())?;
+    }
+    if !status.success() {
+        return Err(format!("exit-{}", status.code().unwrap_or(-1)));
+    }
+    Ok(stdout)
+}
+
+/* CR-44：当前文档 vs 最近一次提交（HEAD）的旧文本。
+   分类错误（no-git / not-repo / not-in-repo / binary / timeout / invoke-failed）
+   均以结构化结果返回，前端据此呈现空态，不报错、不 panic。 */
+#[derive(Serialize)]
+struct GitHeadResult {
+    repo_root: Option<String>,
+    tracked: bool,
+    text: Option<String>,
+    error: Option<String>,
+}
+
+#[tauri::command]
+fn git_head_text(doc_path: String) -> Result<GitHeadResult, String> {
+    let failed = |error: &str| GitHeadResult {
+        repo_root: None,
+        tracked: false,
+        text: None,
+        error: Some(error.to_string()),
+    };
+    let path = PathBuf::from(doc_path.trim());
+    if doc_path.trim().is_empty() || !path.is_file() {
+        return Ok(failed("not-file"));
+    }
+    let doc_dir = match path.parent() {
+        Some(dir) => dir.to_path_buf(),
+        None => return Ok(failed("not-file")),
+    };
+
+    /* 1. 是否在 Git 仓库内 */
+    let root_output = match run_git(&doc_dir, &["rev-parse", "--show-toplevel"]) {
+        Ok(output) => output,
+        Err(e) if e == "no-git" || e == "timeout" || e == "binary" => return Ok(failed(&e)),
+        Err(_) => return Ok(failed("not-repo")), /* exit-128 = not a git repository */
+    };
+    let root = PathBuf::from(root_output.trim());
+    let canonical_doc = match path.canonicalize() {
+        Ok(p) => p,
+        Err(_) => return Ok(failed("not-file")),
+    };
+    let canonical_root = match root.canonicalize() {
+        Ok(p) => p,
+        Err(_) => return Ok(failed("not-repo")),
+    };
+
+    /* 2. relpath 计算并做前缀校验（防路径穿越：必须仍在 repo_root 内） */
+    let rel = match canonical_doc.strip_prefix(&canonical_root) {
+        Ok(rel) => rel,
+        Err(_) => return Ok(failed("not-in-repo")),
+    };
+    let relpath = rel
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().to_string())
+        .collect::<Vec<_>>()
+        .join("/");
+    if relpath.is_empty() || relpath.contains("..") {
+        return Ok(failed("not-in-repo"));
+    }
+
+    /* 3. 取 HEAD 版本文本；未跟踪或仓库无 HEAD → tracked=false（旧文本视为空） */
+    match run_git(&canonical_root, &["show", &format!("HEAD:{relpath}")]) {
+        Ok(text) => Ok(GitHeadResult {
+            repo_root: Some(canonical_root.to_string_lossy().to_string()),
+            tracked: true,
+            text: Some(text),
+            error: None,
+        }),
+        Err(e) if e.starts_with("exit-") => Ok(GitHeadResult {
+            repo_root: Some(canonical_root.to_string_lossy().to_string()),
+            tracked: false,
+            text: None,
+            error: None,
+        }),
+        Err(e) => Ok(failed(&e)),
+    }
+}
+
 
 /* 弹出原生文件选择器（仅 .md），用户取消时返回 None。 */
 #[tauri::command]
@@ -173,8 +789,7 @@ fn pick_file_path() -> Result<Option<String>, String> {
     Ok(picked.map(|path| path.to_string_lossy().to_string()))
 }
 
-/* 弹出原生保存对话框（默认文件名 untitled.md），用户取消时返回 None。 */
-#[tauri::command]
+/* 弹出原生保存对话框（默认文件名 untitled.md），用户取消时返回 None。 */#[tauri::command]
 fn pick_save_path() -> Result<Option<String>, String> {
     let picked: Option<PathBuf> = rfd::FileDialog::new()
         .set_title("保存文件")
@@ -185,148 +800,88 @@ fn pick_save_path() -> Result<Option<String>, String> {
     Ok(picked.map(|path| path.to_string_lossy().to_string()))
 }
 
+/* CR-37 导出对话框：起始目录由默认导出目录偏好决定（同文档目录/上次目录），
+   过滤器固定 HTML，默认文件名与文档同名；目录不存在则忽略。取消返回 None。 */
+#[tauri::command]
+fn pick_export_path(default_dir: Option<String>, file_name: String) -> Result<Option<String>, String> {
+    let mut dialog = rfd::FileDialog::new()
+        .set_title("导出 HTML")
+        .add_filter("HTML", &["html"]);
+    if let Some(dir) = default_dir {
+        let dir_path = PathBuf::from(&dir);
+        if dir_path.is_dir() {
+            dialog = dialog.set_directory(dir_path);
+        }
+    }
+    let picked = dialog.set_file_name(&file_name).pick_file();
+    Ok(picked.map(|path| path.to_string_lossy().to_string()))
+}
+
+/* CR-51 / T-017：自定义导出目录——原生目录选择器，取消返回 None。 */
+#[tauri::command]
+fn pick_directory() -> Result<Option<String>, String> {
+    let picked: Option<PathBuf> = rfd::FileDialog::new()
+        .set_title("选择默认导出目录")
+        .pick_folder();
+    Ok(picked.map(|path| path.to_string_lossy().to_string()))
+}
+
+/* CR-51 / T-017：导出后打开——reveal=true 在文件管理器中选中，false 用默认程序打开。
+   安全：仅接受存在的绝对路径，explorer.exe 以独立参数调用（无 shell 解释）；
+   不允许 http/https 或其他协议，防止借本命令绕过 open_external 的白名单。 */
+#[tauri::command]
+fn reveal_path(path: String, reveal: bool) -> Result<(), String> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return Err("路径为空".into());
+    }
+    let target = PathBuf::from(trimmed);
+    if !target.is_absolute() || !target.exists() {
+        return Err("仅支持存在的绝对路径".into());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let mut command = std::process::Command::new("explorer.exe");
+        if reveal {
+            command.arg("/select,").arg(trimmed);
+        } else {
+            command.arg(trimmed);
+        }
+        command.spawn().map_err(|error| error.to_string())?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("当前平台暂不支持打开所在目录".into())
+    }
+}
+
 /*
- * 原子写入：先写同目录临时文件，再 rename 替换目标文件。
- * 对齐 C-10 唯一写盘出口——事务 → 原子写入，保证原文件不会因写入中断而处于半写状态。
+ * 唯一写盘出口（C-10 / D-16）：状机在 stability::write_atomic——
+ * 写 tmp → fsync 文件 → journal 落盘 → .bak 备份旧版 → rename → 目录 fsync → 清 journal。
+ * 任一步中断，启动自检按 W1～W6 前滚或清账，磁盘上始终是「旧完整版」或「新完整版」。
  */
 #[tauri::command]
-fn save_text_file(path: String, content: String) -> Result<(), String> {
-    let target = Path::new(&path);
-    let dir = target
-        .parent()
-        .ok_or_else(|| "无效路径：无父目录".to_string())?;
-    let file_name = target
-        .file_name()
-        .ok_or_else(|| "无效路径：无文件名".to_string())?
-        .to_string_lossy()
-        .to_string();
-    let tmp_path = dir.join(format!(".{}.tmp", file_name));
-
-    fs::write(&tmp_path, &content).map_err(|error| format!("写入临时文件失败: {}", error))?;
-    fs::rename(&tmp_path, target).map_err(|error| format!("替换目标文件失败: {}", error))?;
-
-    Ok(())
+fn save_text_file(
+    app: tauri::AppHandle,
+    path: String,
+    content: String,
+) -> Result<stability::SaveReport, String> {
+    let app_data = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| format!("取应用数据目录失败: {}", error))?;
+    stability::write_atomic(&app_data, Path::new(&path), &content)
 }
 
-/* ============ 图片资源 / 导出 / 多窗口（T-068 / T-012 / T-016 / T-001） ============ */
-
-/* 手写 base64 解码：仅为图片落盘服务，不为此引入额外 crate。
-   每次凑够 8 位输出一字节，其余位保留在累加器的低位。 */
-fn decode_base64(input: &str) -> Result<Vec<u8>, String> {
-    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = Vec::with_capacity(input.len() / 4 * 3);
-    let mut acc: u32 = 0;
-    let mut bits: u32 = 0;
-    for ch in input.chars() {
-        if ch == '=' || ch.is_whitespace() {
-            continue;
-        }
-        let value = TABLE
-            .iter()
-            .position(|&c| c == ch as u8)
-            .ok_or_else(|| format!("非法 base64 字符: {}", ch))? as u32;
-        acc = (acc << 6) | value;
-        bits += 6;
-        if bits >= 8 {
-            bits -= 8;
-            out.push(((acc >> bits) & 0xff) as u8);
-            acc &= (1u32 << bits) - 1;
-        }
-    }
-    Ok(out)
-}
-
-fn extension_for_mime(mime: &str) -> &'static str {
-    match mime {
-        "image/jpeg" => "jpg",
-        "image/gif" => "gif",
-        "image/webp" => "webp",
-        "image/svg+xml" => "svg",
-        "image/bmp" => "bmp",
-        _ => "png",
-    }
-}
-
-/* 图片落盘：写到文档同目录 assets/，返回可供 Markdown 引用的相对路径。
-   写入同样走「临时文件 + rename」，与 save_text_file 保持同一套原子语义。
-   浏览器预览无法访问本地相对路径，由 platform.ts 直接改用内嵌 data URL。 */
+/* CR-58：前端启动后取一次自检结果（前滚 / 清账 / 孤儿 tmp 条数与告警）。 */
 #[tauri::command]
-fn save_image_asset(
-    doc_path: String,
-    name: String,
-    data_url: String,
-) -> Result<String, String> {
-    let (mime, encoded) = data_url
-        .strip_prefix("data:")
-        .and_then(|rest| rest.split_once(";base64,"))
-        .ok_or_else(|| "图片数据不是 base64 data URL".to_string())?;
-    let bytes = decode_base64(encoded)?;
-    if bytes.is_empty() {
-        return Err("图片数据为空".to_string());
-    }
-
-    let doc = Path::new(&doc_path);
-    let dir = doc.parent().ok_or_else(|| "文档路径无效".to_string())?;
-    let assets = dir.join("assets");
-    fs::create_dir_all(&assets).map_err(|e| format!("创建 assets 失败: {}", e))?;
-
-    let stem: String = Path::new(&name)
-        .file_stem()
-        .map(|s| s.to_string_lossy().to_string())
-        .unwrap_or_else(|| "image".to_string())
-        .chars()
-        .filter(|c| c.is_alphanumeric() || *c == '-' || *c == '_')
-        .take(32)
-        .collect();
-    let stem = if stem.is_empty() { "image".to_string() } else { stem };
-    let stamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|e| e.to_string())?
-        .as_millis();
-    let file_name = format!("{}-{}.{}", stem, stamp, extension_for_mime(mime));
-    let target = assets.join(&file_name);
-    let tmp = assets.join(format!(".{}.tmp", file_name));
-    fs::write(&tmp, &bytes).map_err(|e| format!("写入图片临时文件失败: {}", e))?;
-    fs::rename(&tmp, &target).map_err(|e| format!("替换图片文件失败: {}", e))?;
-
-    Ok(format!("assets/{}", file_name))
-}
-
-/* 导出路径：按目标格式弹保存对话框，写入仍复用 save_text_file。 */
-#[tauri::command]
-fn pick_export_path(
-    default_name: String,
-    filter_name: String,
-    extensions: Vec<String>,
-) -> Result<Option<String>, String> {
-    let refs: Vec<&str> = extensions.iter().map(|s| s.as_str()).collect();
-    let picked: Option<PathBuf> = rfd::FileDialog::new()
-        .set_title("导出文件")
-        .add_filter(&filter_name, &refs)
-        .set_file_name(&default_name)
-        .save_file();
-    Ok(picked.map(|p| p.to_string_lossy().to_string()))
-}
-
-/* 新建独立窗口：由 Rust 侧创建，避免前端权限表需额外开放 webview 创建能力。 */
-#[tauri::command]
-fn open_new_window(app: tauri::AppHandle) -> Result<(), String> {
-    let label = format!(
-        "editor-{}",
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_err(|e| e.to_string())?
-            .as_millis()
-    );
-    tauri::WebviewWindowBuilder::new(
-        &app,
-        label.as_str(),
-        tauri::WebviewUrl::App("index.html".into()),
-    )
-    .title("xinfeimd")
-    .build()
-    .map_err(|e| format!("新建窗口失败: {}", e))?;
-    Ok(())
+fn recovery_report(state: tauri::State<RecoveryState>) -> stability::RecoveryReport {
+    state
+        .0
+        .lock()
+        .map(|guard| guard.clone())
+        .unwrap_or_default()
 }
 
 /* ============ 文件列表（平铺）命令 ============ */
@@ -406,24 +961,6 @@ fn collect_md_files(path: &Path, depth: usize, out: &mut Vec<FileListItem>) {
     }
 }
 
-/* 弹出原生目录选择器，平铺返回 md 文件列表（含摘要）；取消返回 None。 */
-#[tauri::command]
-fn open_folder_list() -> Result<Option<Vec<FileListItem>>, String> {
-    let picked: Option<PathBuf> = rfd::FileDialog::new()
-        .set_title("选择文件夹")
-        .pick_folder();
-
-    let Some(root) = picked else {
-        return Ok(None);
-    };
-
-    let mut items = Vec::new();
-    collect_md_files(&root, 1, &mut items);
-    // 平铺列表按路径（不区分大小写）排序，保证稳定顺序。
-    items.sort_by(|a, b| a.path.to_lowercase().cmp(&b.path.to_lowercase()));
-    Ok(Some(items))
-}
-
 /* ============ 快速打开（Ctrl+P）命令 ============ */
 
 #[derive(Serialize)]
@@ -462,8 +999,98 @@ fn quick_open_scan(root: Option<String>) -> Result<Option<QuickOpenResult>, Stri
     }))
 }
 
-/* 原生菜单定义保留为可选实现（当前未挂载，快捷键由前端统一处理）。 */
-#[allow(dead_code)]
+/* ============ CR-30 文件树操作命令 ============
+ * 所有命令均带路径白名单校验：目标必须落在已打开根目录内（F-05 安全约束），
+ * 删除统一走系统回收站（F-05：可找回，禁止永久删除）。
+ */
+
+/* 校验 child 是否位于 root 之内（含 root 本身）；路径一律规范化后比较。 */
+fn is_within(root: &str, child: &Path) -> Result<(), String> {
+    let root_path = Path::new(root);
+    let root_canon = root_path
+        .canonicalize()
+        .map_err(|error| format!("根目录不可访问: {}", error))?;
+    let child_canon = child
+        .canonicalize()
+        .unwrap_or_else(|_| child.to_path_buf());
+    if child_canon.starts_with(&root_canon) {
+        Ok(())
+    } else {
+        Err("目标路径不在当前文件夹内".to_string())
+    }
+}
+
+/* 重扫根目录，返回整棵树；文件树右键操作成功后统一调用，保证磁盘与视图一致。 */
+#[tauri::command]
+fn rescan_folder_tree(root: String) -> Result<FileNode, String> {
+    let root_path = Path::new(&root);
+    if !root_path.is_dir() {
+        return Err(format!("目录不存在或不可访问: {}", root));
+    }
+    let name = root_path
+        .file_name()
+        .map(|value| value.to_string_lossy().to_string())
+        .unwrap_or_else(|| root.clone());
+    let children = scan_dir(root_path, 1);
+    Ok(FileNode {
+        name,
+        path: root,
+        is_dir: true,
+        children,
+    })
+}
+
+/* 新建文件或文件夹；parent 必须落在根目录内，name 不含路径分隔符。 */
+#[tauri::command]
+fn create_file_entry(root: String, parent: String, name: String, is_dir: bool) -> Result<String, String> {
+    let trimmed = name.trim();
+    if trimmed.is_empty() || trimmed.contains('/') || trimmed.contains('\\') {
+        return Err("名称不能为空且不能包含路径分隔符".to_string());
+    }
+    let parent_path = Path::new(&parent);
+    is_within(&root, parent_path)?;
+    if !parent_path.is_dir() {
+        return Err("目标文件夹不存在".to_string());
+    }
+    let target = parent_path.join(trimmed);
+    if target.exists() {
+        return Err("同名文件或文件夹已存在".to_string());
+    }
+    if is_dir {
+        fs::create_dir(&target).map_err(|error| format!("新建文件夹失败: {}", error))?;
+    } else {
+        let content = format!("# {}\n", trimmed.trim_end_matches(".md"));
+        fs::write(&target, content).map_err(|error| format!("新建文件失败: {}", error))?;
+    }
+    Ok(target.to_string_lossy().to_string())
+}
+
+/* 重命名；old_path 与目标的父目录都必须落在根目录内。 */
+#[tauri::command]
+fn rename_file_entry(root: String, old_path: String, new_name: String) -> Result<String, String> {
+    let trimmed = new_name.trim();
+    if trimmed.is_empty() || trimmed.contains('/') || trimmed.contains('\\') {
+        return Err("名称不能为空且不能包含路径分隔符".to_string());
+    }
+    let old = Path::new(&old_path);
+    is_within(&root, old)?;
+    let parent = old.parent().ok_or_else(|| "无效路径：无父目录".to_string())?;
+    let target = parent.join(trimmed);
+    if target.exists() {
+        return Err("同名文件或文件夹已存在".to_string());
+    }
+    fs::rename(old, &target).map_err(|error| format!("重命名失败: {}", error))?;
+    Ok(target.to_string_lossy().to_string())
+}
+
+/* 删除到系统回收站（F-05：禁止永久删除）。 */
+#[tauri::command]
+fn trash_file_entry(root: String, path: String) -> Result<(), String> {
+    let target = Path::new(&path);
+    is_within(&root, target)?;
+    trash::delete(target).map_err(|error| format!("删除到回收站失败: {}", error))
+}
+
 fn build_menu<R: tauri::Runtime>(
     app: &tauri::AppHandle<R>,
 ) -> tauri::Result<Menu<R>> {
@@ -477,6 +1104,15 @@ fn build_menu<R: tauri::Runtime>(
         Some("CmdOrCtrl+Shift+N"),
     )?;
     let f_open = MenuItem::with_id(app, "file-open", "打开(&O)...", true, Some("CmdOrCtrl+O"))?;
+    /* CR-33：「打开文件夹」唯一入口放在文件菜单（Typora 同款），
+       侧栏头部不再放图标，面板空状态的文字按钮保留。 */
+    let f_open_folder = MenuItem::with_id(
+        app,
+        "file-open-folder",
+        "打开文件夹(&F)...",
+        true,
+        Some("CmdOrCtrl+Shift+O"),
+    )?;
     let f_quick = MenuItem::with_id(
         app,
         "file-quick-open",
@@ -484,6 +1120,8 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+P"),
     )?;
+    /* CR-53 / T-011：Pandoc 导入（初始 enabled，前端检测到无 Pandoc 时经事件禁用并给指引）。 */
+    let f_import = MenuItem::with_id(app, "file-import", "导入(&I)...", true, None::<&str>)?;
     let f_save = MenuItem::with_id(app, "file-save", "保存(&S)", true, Some("CmdOrCtrl+S"))?;
     let f_save_as = MenuItem::with_id(
         app,
@@ -499,6 +1137,25 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+,"),
     )?;
+    /* CR-50 / T-016：打印 / 打印预览（Ctrl+P 已被快速打开占用，故无加速器）。 */
+    let f_print = MenuItem::with_id(app, "file-print", "打印(&R)...", true, None::<&str>)?;
+    /* CR-37 导出子菜单：T-014 覆盖上次导出 / 基础 HTML 导出。
+       CR-53 / T-015：末尾追加运行时同步的「自定义导出」子菜单。 */
+    let x_html = MenuItem::with_id(app, "file-export-html", "导出为 HTML(&H)...", true, None::<&str>)?;
+    let x_overwrite = MenuItem::with_id(app, "file-export-overwrite", "用上次设置覆盖导出(&P)", true, None::<&str>)?;
+    let custom_items = custom_export_snapshot();
+    let mut custom_menus: Vec<MenuItem<R>> = Vec::new();
+    for item in custom_items.iter().filter(|i| i.enabled) {
+        let id = format!("file-export-custom-{}", item.id);
+        custom_menus.push(MenuItem::with_id(app, &id, &item.name, true, None::<&str>)?);
+    }
+    let custom_refs: Vec<&dyn tauri::menu::IsMenuItem<R>> = custom_menus
+        .iter()
+        .map(|m| m as &dyn tauri::menu::IsMenuItem<R>)
+        .collect();
+    let x_custom = Submenu::with_items(app, "自定义导出(&C)", !custom_refs.is_empty(), &custom_refs)?;
+    let export_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![&x_html, &x_overwrite, &x_custom];
+    let export_menu = Submenu::with_items(app, "导出(&X)", true, &export_items)?;
     let f_close = PredefinedMenuItem::close_window(app, None)?;
     let f_quit = PredefinedMenuItem::quit(app, None)?;
     let file = Submenu::with_items(
@@ -509,10 +1166,15 @@ fn build_menu<R: tauri::Runtime>(
             &f_new,
             &f_new_win,
             &f_open,
+            &f_open_folder,
             &f_quick,
+            &f_import,
             &PredefinedMenuItem::separator(app)?,
             &f_save,
             &f_save_as,
+            &PredefinedMenuItem::separator(app)?,
+            &export_menu,
+            &f_print,
             &PredefinedMenuItem::separator(app)?,
             &f_pref,
             &PredefinedMenuItem::separator(app)?,
@@ -545,6 +1207,21 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+H"),
     )?;
+    /* CR-27 / T-022/T-023/T-026/T-027：剪贴板变体与选区命令。
+       不设原生加速器：对应快捷键由前端全局键盘监听处理（Ctrl+Shift+V / Ctrl+L/D/E / Ctrl+Home/End），
+       避免一次按键触发「原生加速器 + 前端监听」两次。菜单项保留为鼠标可达入口。 */
+    let e_paste_plain = MenuItem::with_id(app, "edit-paste-plain", "粘贴为纯文本", true, None::<&str>)?;
+    let e_copy_md = MenuItem::with_id(app, "edit-copy-markdown", "复制为 Markdown", true, None::<&str>)?;
+    let e_copy_html = MenuItem::with_id(app, "edit-copy-html", "复制为 HTML", true, None::<&str>)?;
+    let e_sel_line = MenuItem::with_id(app, "edit-select-line", "选择当前行", true, None::<&str>)?;
+    let e_sel_word = MenuItem::with_id(app, "edit-select-word", "选择当前词", true, None::<&str>)?;
+    let e_sel_mark = MenuItem::with_id(app, "edit-select-mark-range", "选择样式范围", true, None::<&str>)?;
+    let e_del_word = MenuItem::with_id(app, "edit-delete-word", "删除当前词", true, None::<&str>)?;
+    let e_sel_para = MenuItem::with_id(app, "edit-select-paragraph", "选择当前段落", true, None::<&str>)?;
+    let e_goto_start = MenuItem::with_id(app, "edit-goto-start", "跳到文档开头", true, None::<&str>)?;
+    let e_goto_end = MenuItem::with_id(app, "edit-goto-end", "跳到文档末尾", true, None::<&str>)?;
+    /* T-027：跳到选区（Ctrl+J 由前端监听处理，无原生加速器）。 */
+    let e_jump_sel = MenuItem::with_id(app, "edit-jump-selection", "跳到选区", true, None::<&str>)?;
     let edit = Submenu::with_items(
         app,
         "编辑(&E)",
@@ -556,12 +1233,24 @@ fn build_menu<R: tauri::Runtime>(
             &e_cut,
             &e_copy,
             &e_paste,
+            &e_paste_plain,
+            &e_copy_md,
+            &e_copy_html,
             &e_del,
             &PredefinedMenuItem::separator(app)?,
             &e_all,
+            &e_sel_line,
+            &e_sel_word,
+            &e_sel_mark,
+            &e_del_word,
+            &e_sel_para,
             &PredefinedMenuItem::separator(app)?,
             &e_find,
             &e_replace,
+            &PredefinedMenuItem::separator(app)?,
+            &e_goto_start,
+            &e_goto_end,
+            &e_jump_sel,
         ],
     )?;
 
@@ -574,6 +1263,12 @@ fn build_menu<R: tauri::Runtime>(
     let p_h5 = MenuItem::with_id(app, "para-h5", "标题 5(&5)", true, Some("CmdOrCtrl+5"))?;
     let p_h6 = MenuItem::with_id(app, "para-h6", "标题 6(&6)", true, Some("CmdOrCtrl+6"))?;
     let p_quote = MenuItem::with_id(app, "para-blockquote", "引用(&Q)", true, None::<&str>)?;
+    /* T-037 GitHub Alert：五型转换（无加速器，D-27）。 */
+    let p_alert_note = MenuItem::with_id(app, "para-alert-note", "Alert：Note", true, None::<&str>)?;
+    let p_alert_tip = MenuItem::with_id(app, "para-alert-tip", "Alert：Tip", true, None::<&str>)?;
+    let p_alert_important = MenuItem::with_id(app, "para-alert-important", "Alert：Important", true, None::<&str>)?;
+    let p_alert_warning = MenuItem::with_id(app, "para-alert-warning", "Alert：Warning", true, None::<&str>)?;
+    let p_alert_caution = MenuItem::with_id(app, "para-alert-caution", "Alert：Caution", true, None::<&str>)?;
     let p_code = MenuItem::with_id(app, "para-code", "代码块(&C)", true, None::<&str>)?;
     let p_math = MenuItem::with_id(app, "para-math", "公式块(&M)", true, None::<&str>)?;
     let p_ul = MenuItem::with_id(app, "para-ul", "无序列表(&U)", true, None::<&str>)?;
@@ -595,6 +1290,11 @@ fn build_menu<R: tauri::Runtime>(
             &p_h6,
             &PredefinedMenuItem::separator(app)?,
             &p_quote,
+            &p_alert_note,
+            &p_alert_tip,
+            &p_alert_important,
+            &p_alert_warning,
+            &p_alert_caution,
             &p_code,
             &p_math,
             &PredefinedMenuItem::separator(app)?,
@@ -645,7 +1345,12 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+Shift+L"),
     )?;
-    let v_outline = MenuItem::with_id(app, "view-outline", "大纲(&O)", true, None::<&str>)?;
+    /* T-046（CR-42）：大纲 Ctrl+Shift+1 / 文件树 Ctrl+Shift+3（Typora 同位；
+       Ctrl+Shift+2 Articles 面板不存在——CR-31 减法后文件视图即树，标注不适用）。 */
+    let v_outline = MenuItem::with_id(app, "view-outline", "大纲(&O)", true, Some("CmdOrCtrl+Shift+1"))?;
+    let v_files = MenuItem::with_id(app, "view-files", "文件树(&T)", true, Some("CmdOrCtrl+Shift+3"))?;
+    /* CR-44：Git Diff（无加速器，快捷键 Ctrl+Shift+G 由前端接管——D-27 单一归属）。 */
+    let v_git = MenuItem::with_id(app, "view-git-diff", "Git Diff(&D)", true, None::<&str>)?;
     let v_focus = MenuItem::with_id(app, "view-focus", "专注模式(&F)", true, Some("F8"))?;
     let v_type = MenuItem::with_id(app, "view-typewriter", "打字机模式(&T)", true, Some("F9"))?;
     let v_full = MenuItem::with_id(app, "view-fullscreen", "全屏(&G)", true, Some("F11"))?;
@@ -656,8 +1361,11 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+/"),
     )?;
-    let v_in = MenuItem::with_id(app, "view-zoom-in", "放大(&I)", true, Some("CmdOrCtrl+="))?;
-    let v_out = MenuItem::with_id(app, "view-zoom-out", "缩小(&O)", true, Some("CmdOrCtrl+-"))?;
+    /* T-054：缩放键位由前端全局监听处理（D-27 单一归属，避免双触发）；
+       原生菜单只放无加速器入口供鼠标可达。 */
+    let v_in = MenuItem::with_id(app, "view-zoom-in", "放大", true, None::<&str>)?;
+    let v_out = MenuItem::with_id(app, "view-zoom-out", "缩小", true, None::<&str>)?;
+    let v_reset = MenuItem::with_id(app, "view-zoom-reset", "实际大小", true, None::<&str>)?;
     let view = Submenu::with_items(
         app,
         "视图(&V)",
@@ -665,6 +1373,8 @@ fn build_menu<R: tauri::Runtime>(
         &[
             &v_sidebar,
             &v_outline,
+            &v_files,
+            &v_git,
             &PredefinedMenuItem::separator(app)?,
             &v_focus,
             &v_type,
@@ -674,6 +1384,7 @@ fn build_menu<R: tauri::Runtime>(
             &PredefinedMenuItem::separator(app)?,
             &v_in,
             &v_out,
+            &v_reset,
         ],
     )?;
 

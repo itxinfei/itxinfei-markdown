@@ -1,0 +1,90 @@
+8	1795532561970	watchdog_start	timeout_ms=2000
+1688	1795532563650	boot	boots=1 perf_ms=1654
+1707	1795532563669	editor_ready	perf_ms=1673
+2042	1795532564004	watchdog_fire	stale_ms=2041 fire=1
+2047	1795532564009	reload_call_ok	src=watchdog fire=1
+2370	1795532564332	boot	boots=2 perf_ms=295
+2373	1795532564335	editor_ready	perf_ms=311
+0	1795532645856	watchdog_start	timeout_ms=2000
+738	1795532646594	boot	boots=1 perf_ms=713
+747	1795532646603	editor_ready	perf_ms=730
+18383	1795532664239	watchdog_fire	stale_ms=2004 fire=1
+18385	1795532664241	reload_call_ok	src=watchdog fire=1
+20319	1795532666175	boot	boots=2 perf_ms=695
+20329	1795532666185	editor_ready	perf_ms=714
+39324	1795532685180	watchdog_fire	stale_ms=2032 fire=2
+39326	1795532685182	reload_call_ok	src=watchdog fire=2
+41201	1795532687057	boot	boots=3 perf_ms=806
+41207	1795532687063	editor_ready	perf_ms=825
+60213	1795532706069	watchdog_fire	stale_ms=2035 fire=3
+60215	1795532706071	reload_call_ok	src=watchdog fire=3
+62164	1795532708020	boot	boots=4 perf_ms=807
+62167	1795532708023	editor_ready	perf_ms=826
+81179	1795532727035	watchdog_fire	stale_ms=2042 fire=4
+81181	1795532727037	reload_call_ok	src=watchdog fire=4
+83160	1795532729016	boot	boots=5 perf_ms=839
+83166	1795532729022	editor_ready	perf_ms=856
+102061	1795532747917	watchdog_fire	stale_ms=2046 fire=5
+102063	1795532747919	reload_call_ok	src=watchdog fire=5
+103913	1795532749769	boot	boots=6 perf_ms=715
+103919	1795532749775	editor_ready	perf_ms=732
+122989	1795532768845	watchdog_fire	stale_ms=2034 fire=6
+122991	1795532768847	reload_call_ok	src=watchdog fire=6
+124957	1795532770813	boot	boots=7 perf_ms=808
+124963	1795532770819	editor_ready	perf_ms=826
+143967	1795532789823	watchdog_fire	stale_ms=2033 fire=7
+143969	1795532789825	reload_call_ok	src=watchdog fire=7
+145852	1795532791708	boot	boots=8 perf_ms=816
+145859	1795532791715	editor_ready	perf_ms=834
+164857	1795532810713	watchdog_fire	stale_ms=2030 fire=8
+164859	1795532810715	reload_call_ok	src=watchdog fire=8
+166718	1795532812574	boot	boots=9 perf_ms=734
+166725	1795532812581	editor_ready	perf_ms=751
+185720	1795532831576	watchdog_fire	stale_ms=2023 fire=9
+185722	1795532831578	reload_call_ok	src=watchdog fire=9
+187502	1795532833358	boot	boots=10 perf_ms=688
+187508	1795532833364	editor_ready	perf_ms=705
+206606	1795532852462	watchdog_fire	stale_ms=2036 fire=10
+206608	1795532852464	reload_call_ok	src=watchdog fire=10
+208630	1795532854486	boot	boots=11 perf_ms=870
+208640	1795532854496	editor_ready	perf_ms=888
+253146	1795532899002	watchdog_fire	stale_ms=2046 fire=11
+253147	1795532899003	reload_call_ok	src=watchdog fire=11
+255188	1795532901044	boot	boots=12 perf_ms=935
+255194	1795532901050	editor_ready	perf_ms=953
+261407	1795532907263	watchdog_fire	stale_ms=2005 fire=12
+261408	1795532907264	reload_call_ok	src=watchdog fire=12
+263381	1795532909237	boot	boots=13 perf_ms=845
+263389	1795532909245	editor_ready	perf_ms=864
+269478	1795532915334	watchdog_fire	stale_ms=2020 fire=13
+269481	1795532915337	reload_call_ok	src=watchdog fire=13
+271438	1795532917294	boot	boots=14 perf_ms=823
+271442	1795532917298	editor_ready	perf_ms=840
+277464	1795532923320	watchdog_fire	stale_ms=2009 fire=14
+277465	1795532923321	reload_call_ok	src=watchdog fire=14
+279429	1795532925285	boot	boots=15 perf_ms=793
+279436	1795532925292	editor_ready	perf_ms=811
+285452	1795532931308	watchdog_fire	stale_ms=2046 fire=15
+285453	1795532931309	reload_call_ok	src=watchdog fire=15
+287496	1795532933352	boot	boots=16 perf_ms=900
+287508	1795532933364	editor_ready	perf_ms=917
+293547	1795532939403	watchdog_fire	stale_ms=2031 fire=16
+293548	1795532939404	reload_call_ok	src=watchdog fire=16
+295500	1795532941356	boot	boots=17 perf_ms=785
+295507	1795532941363	editor_ready	perf_ms=802
+301486	1795532947342	watchdog_fire	stale_ms=2012 fire=17
+301488	1795532947344	reload_call_ok	src=watchdog fire=17
+303442	1795532949298	boot	boots=18 perf_ms=797
+303450	1795532949306	editor_ready	perf_ms=814
+309463	1795532955319	watchdog_fire	stale_ms=2047 fire=18
+309465	1795532955321	reload_call_ok	src=watchdog fire=18
+311417	1795532957273	boot	boots=19 perf_ms=818
+311427	1795532957283	editor_ready	perf_ms=835
+317507	1795532963363	watchdog_fire	stale_ms=2046 fire=19
+317509	1795532963365	reload_call_ok	src=watchdog fire=19
+319646	1795532965502	boot	boots=20 perf_ms=1019
+319656	1795532965512	editor_ready	perf_ms=1037
+325669	1795532971525	watchdog_fire	stale_ms=2009 fire=20
+325670	1795532971526	reload_call_ok	src=watchdog fire=20
+327613	1795532973469	boot	boots=21 perf_ms=795
+327618	1795532973475	editor_ready	perf_ms=812

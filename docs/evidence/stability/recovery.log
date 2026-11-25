@@ -1,0 +1,9 @@
+1795528480078 [INFO] wal cleaned txn=1795528478521-19792 (W6)
+1795528480082 [INFO] self-check scanned=1 forward=0 walCleaned=1 orphanCleaned=0 issues=0
+1795528481904 [ERROR] drill save err target=C:\Users\demo\AppData\Local\Temp\xinfeimd-s03\readonly\ro.md err=写入临时文件失败: 拒绝访问。 (os error 5)
+1795528483440 [ERROR] drill save err target=C:\Users\demo\AppData\Local\Temp\xinfeimd-s03\rotarget\rotarget.md err=替换目标文件失败: 拒绝访问。 (os error 5)
+1795528488875 [ERROR] roll-forward failed txn=1795528483391-5060 tmp removed
+1795528488880 [INFO] self-check scanned=1 forward=0 walCleaned=0 orphanCleaned=1 issues=0
+1795528490417 [INFO] saved txn=1795528490379-16728 target=C:\Users\demo\AppData\Local\Temp\xinfeimd-s03\deleted\gone.md bak=false dirFsync=false
+1795528490420 [INFO] drill save ok txn=1795528490379-16728 bak=false dirFsync=false
+1795528491703 [ERROR] drill read err target=C:\Users\demo\AppData\Local\Temp\xinfeimd-s03\encoding\gbk.md err=stream did not contain valid UTF-8

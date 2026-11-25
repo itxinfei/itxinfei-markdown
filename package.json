@@ -24,6 +24,7 @@
     "@milkdown/theme-nord": "^7.23.0",
     "@milkdown/vue": "^7.23.0",
     "@tauri-apps/api": "^2.12.4",
+    "diff": "^9.0.0",
     "vue": "^3.5.45"
   },
   "devDependencies": {

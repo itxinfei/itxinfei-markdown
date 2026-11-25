@@ -1,0 +1,86 @@
+{
+  "meta": {
+    "cr": "CR-23",
+    "source": "app CDP headless",
+    "capturedAt": "2026-11-23T14:36:24.232Z"
+  },
+  "limitations": [
+    "headless 下 getEditorView() 为 null，渲染模式 Alt+↑/↓ 与真实文件重开流程未覆盖；需真实 Tauri 窗口证据。",
+    "编码字段按 read_text_file 的 UTF-8 实现事实展示；GBK 解码需后端改造，本批未实现。"
+  ],
+  "passed": 14,
+  "total": 14,
+  "checks": [
+    {
+      "name": "状态栏含编码与换行",
+      "ok": true,
+      "detail": "metrics=UTF-8 · LF · Markdown · 105 词 · 1:1 · 光标 0"
+    },
+    {
+      "name": "状态栏含语法字段",
+      "ok": true,
+      "detail": "metrics=UTF-8 · LF · Markdown · 105 词 · 1:1 · 光标 0"
+    },
+    {
+      "name": "状态栏含字数与行列",
+      "ok": true,
+      "detail": "metrics=UTF-8 · LF · Markdown · 105 词 · 1:1 · 光标 0"
+    },
+    {
+      "name": "状态栏含光标位置",
+      "ok": true,
+      "detail": "metrics=UTF-8 · LF · Markdown · 105 词 · 1:1 · 光标 0"
+    },
+    {
+      "name": "状态栏高度=30px",
+      "ok": true,
+      "detail": "height=30px"
+    },
+    {
+      "name": "侧栏底栏三入口=主页,设置,AI",
+      "ok": true,
+      "detail": "labels=主页,设置,AI"
+    },
+    {
+      "name": "底栏入口键盘可达(button)",
+      "ok": true,
+      "detail": "focusable=true"
+    },
+    {
+      "name": "设置入口打开偏好模态",
+      "ok": true,
+      "detail": "open=true"
+    },
+    {
+      "name": "AI入口默认离线提示",
+      "ok": true,
+      "detail": "notice=AI 默认离线，未发起网络请求"
+    },
+    {
+      "name": "主页入口打开快速打开浮层",
+      "ok": true,
+      "detail": "quickOpen=true"
+    },
+    {
+      "name": "空栈重开只给状态提示",
+      "ok": true,
+      "detail": "notice=无最近关闭文件"
+    },
+    {
+      "name": "源码模式 textarea 存在",
+      "ok": true,
+      "detail": "hasTextarea=true"
+    },
+    {
+      "name": "Alt+↓ 交换源码相邻行",
+      "ok": true,
+      "detail": "value=\"# B\\n# A\\n# C\""
+    },
+    {
+      "name": "无未接线命令告警",
+      "ok": true,
+      "detail": "warnCount=0"
+    }
+  ],
+  "warnings": []
+}

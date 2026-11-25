@@ -8,12 +8,10 @@ import { ref } from "vue";
 import { listen } from "@tauri-apps/api/event";
 
 export type SidebarView = "outline" | "files";
-export type FileStyle = "list" | "tree";
 
 const VISIBLE_KEY = "xinfeimd-sidebar-visible";
 const VIEW_KEY = "xinfeimd-sidebar-view";
 const WIDTH_KEY = "xinfeimd-sidebar-width";
-const FILE_STYLE_KEY = "xinfeimd-file-style";
 const SIDEBAR_EVENT = "sidebar-command";
 
 /* 宽度拖拽约束，避免过窄不可用或过宽侵占编辑区。
@@ -22,12 +20,15 @@ const MIN_WIDTH = 180;
 const MAX_WIDTH = 400;
 const DEFAULT_WIDTH = 270;
 
-/* 默认显示侧栏：首次打开就能看到大纲 / 文件列表，不必先猜快捷键。 */
 function loadVisible(): boolean {
+  /* CR-18：产品决策为「侧栏常驻」（对齐用户既有定制，不采用 Typora 的默认隐藏）。
+     仅在用户显式关闭过（存 "0"）时才折叠；无记录或 "1" 均默认展开。 */
   return localStorage.getItem(VISIBLE_KEY) !== "0";
 }
 function loadView(): SidebarView {
-  return localStorage.getItem(VIEW_KEY) === "files" ? "files" : "outline";
+  const v = localStorage.getItem(VIEW_KEY);
+  /* CR-45：历史遗留的 "git" 视图值回退到 outline */
+  return v === "files" ? "files" : "outline";
 }
 function loadWidth(): number {
   const raw = Number(localStorage.getItem(WIDTH_KEY));
@@ -35,26 +36,15 @@ function loadWidth(): number {
     ? raw
     : DEFAULT_WIDTH;
 }
-function loadFileStyle(): FileStyle {
-  return localStorage.getItem(FILE_STYLE_KEY) === "tree" ? "tree" : "list";
-}
-
 /* 模块级单例：整个应用共享同一份侧边栏状态。 */
 const visible = ref<boolean>(loadVisible());
 const activeView = ref<SidebarView>(loadView());
 const width = ref<number>(loadWidth());
-const fileStyle = ref<FileStyle>(loadFileStyle());
 
 function persist(): void {
   localStorage.setItem(VISIBLE_KEY, visible.value ? "1" : "0");
   localStorage.setItem(VIEW_KEY, activeView.value);
   localStorage.setItem(WIDTH_KEY, String(width.value));
-  localStorage.setItem(FILE_STYLE_KEY, fileStyle.value);
-}
-
-export function setFileStyle(style: FileStyle): void {
-  fileStyle.value = style;
-  persist();
 }
 
 export function toggleSidebar(): void {
@@ -74,6 +64,11 @@ export function setSidebarView(view: SidebarView): void {
   persist();
 }
 
+/* CR-36 偏好面板：只写「默认视图」偏好，不改变当前会话的可见状态。 */
+export function setSidebarDefaultView(view: SidebarView): void {
+  localStorage.setItem(VIEW_KEY, view);
+}
+
 export function setSidebarWidth(value: number): void {
   width.value = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, value));
   persist();
@@ -84,14 +79,12 @@ export function useSidebar() {
     visible,
     activeView,
     width,
-    fileStyle,
     minWidth: MIN_WIDTH,
     maxWidth: MAX_WIDTH,
     toggleSidebar,
     setSidebarVisible,
     setSidebarView,
     setSidebarWidth,
-    setFileStyle,
   };
 }
 
@@ -113,6 +106,7 @@ export async function bindSidebarMenu(): Promise<void> {
       case "view-files":
         setSidebarView("files");
         break;
+      /* CR-45：view-git-diff 改由 App 层处理（状态栏浮层开关），不再属于侧栏视图 */
       default:
         break;
     }

@@ -1,0 +1,119 @@
+{
+  "cr": "CR-60",
+  "total": 22,
+  "pass": 22,
+  "fail": 0,
+  "results": [
+    {
+      "name": "D-34 决策卡存在",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "D-34 明确「UQ-07 只管正常关闭的撤销栈」且与 S-06 不互斥",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "D-34 六条口径齐备（默认开启/写入时机/全文/原子写/7 天/撤销栈重置）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "D-34 写明 ST-05 不预设达标与 ProcessFailed 事实",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "19.5 UQ-07 已加作用域澄清",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "F-02 补录已加作用域澄清",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "19.5 现行结论不再把「S-06 与 UQ-07 冲突」列为未决",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "历史卡保留原记录 + D-34 标注误记来源",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "方案 5.1 有「草稿区写入口径」段",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "4.4 草稿行已标「默认开启 + 7 天」",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "5.1 第 5 步已补元数据校验与 7 天清理",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "5.4 S-06 行标注开关关闭判 N/A",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "5.4 有 S-06 前置技术验证（两条路径 + 不承诺 3 s）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "E-15 证据列笔误已修（不再引 S-06.json）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "SQ-03 已关闭并沿用原口径",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "SQ-02 补了 spike 前置",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "草稿口径未新增触发数值（不出现 800 ms 等自造值）",
+      "status": "PASS",
+      "detail": "草稿段内仅沿用 30 s / 500 字"
+    },
+    {
+      "name": "ST-05 目标值未被改动（仍 ≤3 s [目标]）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "S-06 仍未产出证据（裁决不等于实现）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "裁决记录已入库",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "PRD 版本行为 v1.49 且 CR-60 卡已登记",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "方案版本行为 v1.3",
+      "status": "PASS",
+      "detail": ""
+    }
+  ],
+  "generated_at": "2026-11-24T14:42:49.839Z"
+}

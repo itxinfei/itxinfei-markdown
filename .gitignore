@@ -1,6 +1,8 @@
 # Logs
 logs
 *.log
+# CR-58：G-13 要求 docs/evidence/stability/recovery.log 随仓库提供，否则他人检出后门禁必红
+!docs/evidence/stability/recovery.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -24,6 +26,16 @@ dist-ssr
 
 # Tauri / Rust
 src-tauri/target
+
+# CR-53 验证夹具：mock-pandoc 由 rustc 现场编译，不纳入版本库
+scripts/fixtures/mock-pandoc.exe
+scripts/fixtures/mock-pandoc.pdb
+
+# CR-59：verify-cr51 运行时落盘的图片根目录探针，属测试产物不入库
+docs/benchmarks/tree-fixture/cr51-images/
+
+# CR-61：S-06 时延 spike 的逐事件日志是复现依据，随证据一起入库
+!docs/benchmarks/stability/S-06-spike*.log
 
 # Local AI tool work logs
 .workbuddy

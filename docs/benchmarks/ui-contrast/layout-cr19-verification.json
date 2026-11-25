@@ -1,0 +1,236 @@
+{
+  "meta": {
+    "cr": "CR-20（基于 CR-19 脚本，纠正下留白断言为 100px）",
+    "source": "app CDP headless",
+    "capturedAt": "2026-11-23T14:16:04.020Z"
+  },
+  "before": {
+    "viewport": {
+      "w": 1256,
+      "h": 708
+    },
+    "app": {
+      "x": 0,
+      "y": 0,
+      "w": 1256,
+      "h": 708,
+      "left": 0,
+      "right": 1256,
+      "top": 0,
+      "bottom": 708,
+      "opacity": "1",
+      "display": "grid",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "titlebar": null,
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 270,
+      "h": 708,
+      "left": 0,
+      "right": 270,
+      "top": 0,
+      "bottom": 708,
+      "opacity": "1",
+      "display": "block",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "editor": {
+      "x": 270,
+      "y": 0,
+      "w": 986,
+      "h": 678,
+      "left": 270,
+      "right": 1256,
+      "top": 0,
+      "bottom": 678,
+      "opacity": "1",
+      "display": "block",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "milkdown": {
+      "x": 328,
+      "y": 0,
+      "w": 860,
+      "h": 766,
+      "left": 328,
+      "right": 1188,
+      "top": 0,
+      "bottom": 766,
+      "opacity": "1",
+      "display": "block",
+      "padTop": "20px",
+      "padBottom": "100px",
+      "maxWidth": "860px"
+    },
+    "statusbar": {
+      "x": 270,
+      "y": 678,
+      "w": 986,
+      "h": 30,
+      "left": 270,
+      "right": 1256,
+      "top": 678,
+      "bottom": 708,
+      "opacity": "0",
+      "display": "flex",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "appClass": "app",
+    "statusTools": 4
+  },
+  "afterHover": {
+    "viewport": {
+      "w": 1256,
+      "h": 708
+    },
+    "app": {
+      "x": 0,
+      "y": 0,
+      "w": 1256,
+      "h": 708,
+      "left": 0,
+      "right": 1256,
+      "top": 0,
+      "bottom": 708,
+      "opacity": "1",
+      "display": "grid",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "titlebar": null,
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 270,
+      "h": 708,
+      "left": 0,
+      "right": 270,
+      "top": 0,
+      "bottom": 708,
+      "opacity": "1",
+      "display": "block",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "editor": {
+      "x": 270,
+      "y": 0,
+      "w": 986,
+      "h": 678,
+      "left": 270,
+      "right": 1256,
+      "top": 0,
+      "bottom": 678,
+      "opacity": "1",
+      "display": "block",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "milkdown": {
+      "x": 328,
+      "y": 0,
+      "w": 860,
+      "h": 766,
+      "left": 328,
+      "right": 1188,
+      "top": 0,
+      "bottom": 766,
+      "opacity": "1",
+      "display": "block",
+      "padTop": "20px",
+      "padBottom": "100px",
+      "maxWidth": "860px"
+    },
+    "statusbar": {
+      "x": 270,
+      "y": 678,
+      "w": 986,
+      "h": 30,
+      "left": 270,
+      "right": 1256,
+      "top": 678,
+      "bottom": 708,
+      "opacity": "1",
+      "display": "flex",
+      "padTop": "0px",
+      "padBottom": "0px",
+      "maxWidth": "none"
+    },
+    "appClass": "app status-hover",
+    "statusTools": 4
+  },
+  "checks": [
+    {
+      "name": "DOM 标题栏已移除（CR-46）",
+      "ok": true,
+      "detail": "titlebar=null"
+    },
+    {
+      "name": "编辑区顶缘贴窗口内容区顶（无标题栏行）",
+      "ok": true,
+      "detail": "editor.y=0 app.y=0"
+    },
+    {
+      "name": "底栏高30px",
+      "ok": true,
+      "detail": "h=30"
+    },
+    {
+      "name": "底栏默认隐藏(opacity 0)",
+      "ok": true,
+      "detail": "opacity=0"
+    },
+    {
+      "name": "底栏仅右侧(左边界=侧栏右缘)",
+      "ok": true,
+      "detail": "statusbar.left=270 sidebar.right=270"
+    },
+    {
+      "name": "hover后底栏浮现(opacity 1)",
+      "ok": true,
+      "detail": "opacity=1"
+    },
+    {
+      "name": "内容区下留白100px(CR-20)",
+      "ok": true,
+      "detail": "padBottom=100px"
+    },
+    {
+      "name": "内容区上留白20px",
+      "ok": true,
+      "detail": "padTop=20px"
+    },
+    {
+      "name": "内容最大宽860px",
+      "ok": true,
+      "detail": "maxWidth=860px"
+    },
+    {
+      "name": "侧栏贯穿全高",
+      "ok": true,
+      "detail": "sidebar.h=708 app.h=708"
+    },
+    {
+      "name": "底栏4个工具图标",
+      "ok": true,
+      "detail": "count=4"
+    }
+  ],
+  "summary": {
+    "pass": 11,
+    "total": 11
+  }
+}

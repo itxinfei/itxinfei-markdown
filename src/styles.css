@@ -24,31 +24,66 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ============ 应用骨架：纵向 flex，内容为中心 ============ */
+/* ============ 应用骨架：CSS Grid 双列两行（CR-46 起，对齐 Typora 骨架的编辑器侧精简） ============ */
+/* 列：auto（侧栏实际宽度，折叠时 0） + 1fr（编辑区）。
+   行：1fr 编辑区 + 底栏 30px（CR-46：标题栏行移除，DOM 顶部零占用——
+       窗口拖拽/控制由 Windows 原生标题栏承担，文件名走状态栏）。
+   侧栏贯穿全部两行（从顶到底）；底栏仅属右侧编辑区，不跨到侧栏之下。
+   证据：footer{height:30px}、CR-19 typora-0.9.48-css-truth.md。
+   浮层（查找/快开）以 .app 为定位基准。 */
 .app {
   height: 100%;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1fr var(--ui-statusbar-h);
+  position: relative;
   background: var(--bg-app);
 }
 
-/* 工作区：横向 flex，左侧 Sidebar + 右侧编辑区 */
-.workspace {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: row;
-  /* 浮层（查找替换条）以工作区为定位基准，不遮挡原生菜单与状态栏 */
-  position: relative;
+/* 侧栏贯穿编辑区 + 底栏两行，不被任一条截断（CR-16/CR-19）。 */
+.sidebar {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  min-width: 0;
 }
 
-/* 编辑区占据剩余空间，自身滚动 */
+/* 编辑区占据右侧主列（CR-46：顶行即编辑区），自身滚动 */
 .editor-wrap {
-  flex: 1;
+  grid-column: 2;
+  grid-row: 1;
   min-width: 0;
   overflow: auto;
+  /* CR-55：细滚动条占宽 10px，会让居中内容整体左偏 10px（实测 45/55）。
+     both-edges 在两侧各预留等宽 gutter，使内容保持光学居中（实测差值 ≤1px）。 */
+  scrollbar-gutter: stable both-edges;
   background: var(--bg-app);
 }
+
+/* 底栏仅属右侧编辑区底部，不跨到侧栏之下（CR-16 / UI-L01）。
+   CR-19：默认隐藏、鼠标移到底部边缘时浮现（对齐 Typora footer{display:none}+show-footer）。 */
+.status-bar {
+  grid-column: 2;
+  grid-row: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+  z-index: 6;
+}
+.app.status-hover .status-bar,
+.status-bar:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 底部 6px 悬浮热区：仅覆盖编辑区列（从侧栏右缘起），鼠标进入即显示底栏。 */
+.status-hotzone {
+  grid-column: 2;
+  grid-row: 2;
+  height: 6px;
+  align-self: end;
+  z-index: 7;
+}
+
 
 /* 拖拽侧边栏宽度时：全局统一光标并禁止选中文字 */
 body.sidebar-resizing,
@@ -105,6 +140,79 @@ body.sidebar-resizing * {
   font-family: var(--font-mono);
   font-size: var(--fs-content);
   line-height: var(--lh-content);
+}
+
+/* ============ CR-34 / T-023：编辑器右键菜单 ============ */
+/* 局部浮层（fixed），与文件树右键菜单同一视觉体系；全 token，无裸值。 */
+.editor-context-menu {
+  position: fixed;
+  z-index: 100;
+  min-width: 160px;
+  padding: var(--sp-row-pad-y) 0;
+  background: var(--bg-menu);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-float);
+  box-shadow: var(--shadow-float);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sidebar);
+  color: var(--fg-primary);
+}
+.editor-context-menu .ctx-item {
+  display: block;
+  width: 100%;
+  padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.editor-context-menu .ctx-item:hover {
+  background: var(--bg-menu-hover);
+}
+.editor-context-menu .ctx-sep {
+  height: var(--border-w);
+  margin: var(--sp-row-pad-y) 0;
+  background: var(--border);
+}
+
+/* CR-48：「段落」二级子菜单——hover 展开的 flyout，与主菜单同一视觉体系；
+   子菜单整体包在 .ctx-group 内，点子项经 runEditorMenu 统一关闭。 */
+.editor-context-menu .ctx-group {
+  position: relative;
+}
+.editor-context-menu .ctx-parent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-btn-gap);
+}
+.editor-context-menu .ctx-arrow {
+  color: var(--fg-secondary);
+  font-size: var(--fs-statusbar);
+  line-height: 1;
+}
+.editor-context-menu .ctx-submenu {
+  display: none;
+  position: absolute;
+  left: 100%;
+  top: calc(-1 * var(--sp-row-pad-y));
+  min-width: 124px;
+  padding: var(--sp-row-pad-y) 0;
+  background: var(--bg-menu);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-float);
+  box-shadow: var(--shadow-float);
+}
+.editor-context-menu .ctx-group:hover > .ctx-submenu,
+.editor-context-menu .ctx-group:focus-within > .ctx-submenu {
+  display: block;
+}
+
+/* CR-49：插入图片的隐藏文件选择器（原生对话框由 WebView2 承担）。 */
+.hidden-image-input {
+  display: none;
 }
 
 /* UI-L07：专注模式只减少 chrome 元素，不新增面板、不改排版 token。 */
@@ -298,261 +406,46 @@ body.sidebar-resizing * {
   min-width: 0;
 }
 
-/* ============ 页面内对话框（UI-W01 / UI-K04） ============
-   统一外壳 ModalFrame.vue，尺寸、颜色、间距全部引用 design token；
-   不使用浏览器原生 alert / prompt，也不引入第二套样式表。 */
-.dialog-mask {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-modal);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sp-dialog-pad);
-  background: var(--bg-overlay);
-  backdrop-filter: blur(2px);
-}
+/* CR-50 / T-016：打印样式。隐藏 UI 外壳，仅打印编辑区正文；
+   @page 页边距用绝对单位（打印语义，非 UI 布局间距，不受 G-06 刻度约束）。 */
+@media print {
+  @page { margin: 20mm; }
 
-.dialog-card {
-  display: flex;
-  flex-direction: column;
-  width: var(--ui-dialog-w);
-  max-width: 100%;
-  max-height: calc(100% - var(--sp-dialog-pad) * 2);
-  background: var(--bg-chrome);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-float);
-  box-shadow: var(--shadow-dialog);
-  font-family: var(--font-ui);
-  font-size: var(--fs-sidebar);
-  color: var(--fg-primary);
-  overflow: hidden;
-}
+  html,
+  body {
+    background: var(--bg-app) !important;
+    color: var(--fg-primary) !important;
+    print-color-adjust: exact;
+  }
 
-.dialog-head {
-  flex: 0 0 var(--ui-toolbar-h);
-  height: var(--ui-toolbar-h);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--sp-dialog-gap);
-  border-bottom: var(--border-w) solid var(--border);
-}
+  .sidebar,
+  .status-bar,
+  .status-hotzone,
+  .editor-context-menu,
+  .find-replace-bar,
+  .quick-open-mask,
+  .prefs-mask,
+  .git-popup {
+    display: none !important;
+  }
 
-.dialog-title {
-  font-weight: var(--fw-semibold);
-}
+  .app {
+    display: block !important;
+    zoom: 1 !important;
+  }
 
-.dialog-close {
-  width: var(--ui-control-h);
-  height: var(--ui-control-h);
-  border: none;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--fg-secondary);
-  font-size: var(--fs-content);
-  line-height: 1;
-  cursor: pointer;
-}
-.dialog-close:hover {
-  background: var(--bg-sidebar-hover);
-  color: var(--fg-primary);
-}
+  .editor-wrap {
+    overflow: visible !important;
+    height: auto !important;
+  }
 
-.dialog-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--sp-dialog-gap) var(--sp-dialog-pad);
-}
+  .milkdown-host,
+  .ProseMirror {
+    max-width: none !important;
+    padding: 0 !important;
+  }
 
-.dialog-foot {
-  flex: 0 0 auto;
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--sp-btn-gap);
-  padding: var(--sp-dialog-gap) var(--sp-dialog-pad);
-  border-top: var(--border-w) solid var(--border);
-}
-
-.dialog-btn {
-  height: var(--ui-control-h);
-  padding: 0 var(--sp-btn-pad-x);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--bg-input);
-  color: var(--fg-primary);
-  font-family: var(--font-ui);
-  font-size: var(--fs-sidebar);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.dialog-btn:hover {
-  background: var(--bg-sidebar-hover);
-}
-.dialog-btn.primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--fg-inverse);
-}
-.dialog-btn.primary:hover {
-  background: var(--bg-sidebar-hover);
-  color: var(--accent);
-}
-.dialog-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.dialog-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-btn-gap);
-}
-.dialog-label {
-  color: var(--fg-secondary);
-}
-.dialog-input {
-  height: var(--ui-control-h);
-  padding: 0 var(--sp-btn-gap);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-control);
-  outline: none;
-  background: var(--bg-input);
-  color: var(--fg-primary);
-  font-family: var(--font-ui);
-  font-size: var(--fs-sidebar);
-}
-.dialog-input:focus {
-  border-color: var(--accent);
-}
-.dialog-hint {
-  margin: var(--sp-btn-gap) 0 0;
-  color: var(--fg-muted);
-  line-height: var(--lh-sidebar);
-}
-
-.prefs-form .prefs-group-title {
-  margin-top: var(--sp-btn-gap);
-  padding-bottom: var(--sp-arrow-margin-x);
-  border-bottom: var(--border-w) solid var(--border);
-  color: var(--accent);
-  font-weight: var(--fw-semibold);
-}
-.prefs-inline {
-  display: flex;
-  gap: var(--sp-btn-gap);
-}
-.prefs-check {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-btn-gap);
-  color: var(--fg-primary);
-  line-height: var(--lh-sidebar);
-}
-.prefs-check input {
-  accent-color: var(--accent);
-}
-
-/* ============ 表格行列选择器（T-033） ============ */
-.table-picker-grid {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-arrow-margin-x);
-  padding: var(--sp-btn-gap);
-  background: var(--bg-input);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-control);
-}
-.table-picker-row {
-  display: flex;
-  gap: var(--sp-arrow-margin-x);
-}
-.table-picker-cell {
-  width: var(--ui-grid-cell);
-  height: var(--ui-grid-cell);
-  padding: 0;
-  border: var(--border-w) solid var(--border-table);
-  border-radius: var(--radius-control);
-  background: transparent;
-  cursor: pointer;
-}
-.table-picker-cell.on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-/* ============ 选中文字浮动格式工具栏（T-043） ============ */
-.format-toolbar {
-  position: fixed;
-  z-index: var(--z-toast);
-  display: flex;
-  align-items: center;
-  gap: var(--sp-actions-gap);
-  height: var(--ui-toolbar-h);
-  padding: var(--sp-arrow-margin-x);
-  background: var(--bg-chrome);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-float);
-  box-shadow: var(--shadow-float);
-  user-select: none;
-}
-.format-tool {
-  height: var(--ui-toolbar-h);
-  min-width: var(--ui-control-h);
-  padding: 0 var(--sp-btn-gap);
-  border: none;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--fg-primary);
-  font-family: var(--font-ui);
-  font-size: var(--fs-statusbar);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.format-tool:hover {
-  background: var(--bg-sidebar-hover);
-  color: var(--accent);
-}
-.format-tool.is-bold { font-weight: var(--fw-heading); }
-.format-tool.is-italic { font-style: italic; }
-.format-tool.is-underline { text-decoration: underline; }
-.format-tool.is-strike { text-decoration: line-through; }
-.format-tool.is-mono { font-family: var(--font-mono); }
-
-/* ============ 使用文档（帮助） ============ */
-.help-doc {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-btn-pad-x);
-}
-.help-intro {
-  margin: 0;
-  color: var(--fg-secondary);
-  line-height: var(--lh-sidebar);
-}
-.help-title {
-  margin: 0 0 var(--sp-btn-gap);
-  padding-bottom: var(--sp-arrow-margin-x);
-  border-bottom: var(--border-w) solid var(--border);
-  font-size: var(--fs-content);
-  font-weight: var(--fw-semibold);
-}
-.help-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-btn-gap);
-  padding: var(--sp-row-pad-y) 0;
-  color: var(--fg-primary);
-}
-.help-row kbd {
-  padding: 0 var(--sp-btn-gap);
-  border: var(--border-w) solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--bg-input);
-  color: var(--fg-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-statusbar);
-  white-space: nowrap;
+  .ProseMirror {
+    outline: none !important;
+  }
 }

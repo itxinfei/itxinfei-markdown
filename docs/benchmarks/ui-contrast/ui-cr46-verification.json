@@ -1,0 +1,43 @@
+{
+  "cr": "CR-46",
+  "date": "2026-11-23T14:15:50.824Z",
+  "total": 7,
+  "pass": 7,
+  "results": [
+    {
+      "name": ".title-bar 不存在",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "编辑区顶缘贴内容区顶（无标题栏空隙）",
+      "status": "PASS",
+      "detail": "edTop=0 appTop=0"
+    },
+    {
+      "name": "grid 行为两行（1fr + 状态栏）",
+      "status": "PASS",
+      "detail": "rows=750px 30px"
+    },
+    {
+      "name": "侧栏贯穿全高",
+      "status": "PASS",
+      "detail": "sbBottom=780 appBottom=780"
+    },
+    {
+      "name": "状态栏呈现文件名（无「无标题」DOM 标题）",
+      "status": "PASS",
+      "detail": "note=无标题 · 105 词"
+    },
+    {
+      "name": "编辑/撤销 RT 无损",
+      "status": "PASS",
+      "detail": "before===after=true"
+    },
+    {
+      "name": "状态栏行位正常（底栏链路无回归）",
+      "status": "PASS",
+      "detail": ""
+    }
+  ]
+}

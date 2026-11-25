@@ -1,82 +1,145 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 import MilkdownEditor from "./components/MilkdownEditor.vue";
-import MenuBar from "./components/MenuBar.vue";
 import StatusBar from "./components/StatusBar.vue";
 import Sidebar from "./components/Sidebar.vue";
 import FindReplaceBar from "./components/FindReplaceBar.vue";
 import QuickOpen from "./components/QuickOpen.vue";
-import InsertTable from "./components/InsertTable.vue";
-import LinkDialog from "./components/LinkDialog.vue";
-import PreferencesDialog from "./components/PreferencesDialog.vue";
-import HelpDialog from "./components/HelpDialog.vue";
-import FormatToolbar from "./components/FormatToolbar.vue";
-import { getStoredTheme, initTheme, setTheme, type Theme } from "./composables/useTheme";
-import { setSidebarView, toggleSidebar, useSidebar } from "./composables/useSidebar";
+import PreferencesModal from "./components/PreferencesModal.vue";
+import GitDiffPopup from "./components/GitDiffPopup.vue";
+import ConflictDialog from "./components/ConflictDialog.vue";
+import { useGitDiff } from "./composables/useGitDiff";
+import { initTheme, bindThemeMenu } from "./composables/useTheme";
+import {
+  bindSidebarMenu,
+  toggleSidebar,
+  setSidebarView,
+  useSidebar,
+} from "./composables/useSidebar";
 import { useDocument } from "./composables/useDocument";
 import { useEditorCommands } from "./composables/useEditorCommands";
 import { useViewMode } from "./composables/useViewMode";
 import { useFindReplace } from "./composables/useFindReplace";
 import { useQuickOpen } from "./composables/useQuickOpen";
-import { usePreferences } from "./composables/usePreferences";
-import { isImageFile, pickImageFile, resolveImageSource } from "./composables/useAssets";
-import { exportHtml, printDocument } from "./composables/exporter";
-import { isTauri, openNewWindow } from "./composables/platform";
+import { useExport, EXPORT_EVENT } from "./composables/useExport";
+import { useImport, IMPORT_EVENT } from "./composables/useImport";
+import { useCustomExports, readCustomExports } from "./composables/useCustomExports";
+import {
+  insertImageBlob,
+  IMAGE_UPLOAD_NOTICE_EVENT,
+} from "./composables/useImageUpload";
 
-/* UI-L03 / UI-W01 / UI-K04：页面内菜单是唯一功能入口，桌面窗口与浏览器
-   预览共用；原生菜单未挂载，快捷键全部由前端统一分发。 */
+/* 恢复主题、绑定原生菜单事件（主题 + 侧边栏 + 全量命令）。 */
 initTheme();
-const theme = ref<Theme>(getStoredTheme());
-const { visible: sidebarVisible, fileStyle } = useSidebar();
-const { preferences } = usePreferences();
+void bindThemeMenu();
+/* CR-50 / T-062：恢复标题自动编号开关（CSS counter 由 editor.css 按此属性挂载）。 */
+if (localStorage.getItem("xinfeimd-heading-number") === "1") {
+  document.documentElement.setAttribute("data-heading-number", "1");
+}
+/* CR-51 / T-070：嵌入内容信任态在启动时恢复（默认未信任，脚本不执行）。 */
+if (localStorage.getItem("xinfeimd-trust-embeds") === "1") {
+  document.documentElement.setAttribute("data-trust-embeds", "1");
+}
+void bindSidebarMenu();
 
-const initial = `# 欢迎使用 xinfeimd
+const initial = `# xinfeimd 骨架验证
 
-一个本地优先的 Markdown 编辑器：磁盘上永远是标准 \`.md\` 文件，没有私有格式，也不需要账号。
+这是一个 **Tauri 2 + Vue 3 + Milkdown** 的最小可运行原型。
 
-## 从这里开始
+## 验证点
 
-- 顶部菜单栏可直接新建、打开、保存、导出 HTML 与打印 PDF
-- 「插入」菜单里有图片与表格，选中文字会浮出格式工具栏
-- \`Ctrl+F\` 查找替换，\`Ctrl+P\` 快速打开，\`Ctrl+,\` 打开偏好设置
+1. 即时渲染（输入 Markdown 语法后自动渲染）
+2. 编辑区居中限宽、留白与状态栏对齐 Typora
+3. GFM 支持：表格、删除线、任务列表
+4. 左侧导航：大纲与文件树（Ctrl+Shift+L）
 
-> 所有视图切换只改变呈现方式，不会改动磁盘上的文件内容。
+| 列 A | 列 B |
+| --- | --- |
+| 1 | 2 |
 
-## 排版一览
+- [x] 已完成
+- [ ] 待办
 
-**粗体**、*斜体*、~~删除线~~、\`行内代码\`、==高亮==，以及带 [链接](https://example.com) 的文字。
-
-| 能力 | 入口 | 说明 |
-| --- | --- | --- |
-| 插入图片 | Ctrl+Shift+I | 桌面写入 assets/，预览内嵌 |
-| 插入表格 | Ctrl+T | 可视化选择行列 |
-| 导出 | 文件 → 导出 | HTML / 无样式 HTML / 打印 PDF |
-
-- [x] 打开一篇文档
-- [ ] 写下第一句话
+> 引用块测试
 
 \`\`\`ts
-const editor = "所见即所得，磁盘仍是纯文本";
+const hello = "world";
 \`\`\`
-
-\`\`\`math
-E = mc^2
-\`\`\`
-
----
-
-选中一段文字试试浮动工具栏，或从「帮助 → 使用文档」查看全部快捷键。
 `;
 
 const editorRef = ref<InstanceType<typeof MilkdownEditor> | null>(null);
 const editorWrapRef = ref<HTMLElement | null>(null);
 const currentDoc = ref<string>(initial);
 
+/* UI-L07 / UI-L08 / UI-L03 / UI-K11 / UI-F05 / UI-H04：
+   视图模式（专注 / 打字机 / 全屏 / 缩放 / 源码）只改内容呈现，不新增面板、
+   不改排版 token、不写磁盘 .md；保存类反馈统一落在状态栏文字。
+   上述条目尚未采集真实窗口证据，保持未打勾状态。 */
 const view = useViewMode();
 const { source, focus, typewriter, fullscreen, zoom } = view;
+const { visible: sidebarVisible } = useSidebar();
+
+/* CR-19：底栏默认隐藏，鼠标进入窗口底部 30px 区域时浮现（对齐 Typora footer）。
+   用 mousemove 监听 clientY，避免与 grid 定位的 hotzone 争抢事件。 */
+const statusHover = ref(false);
+function onPointerMove(e: MouseEvent): void {
+  /* CR-21：用缓存的视窗高度判断，避免每次 mousemove 读 getBoundingClientRect 触发布局。 */
+  statusHover.value = window.innerHeight - e.clientY <= 30;
+}
+function onPointerLeave(): void {
+  statusHover.value = false;
+}
 const sourceText = ref(initial);
 
+/* CR-36 偏好设置中心：模态开关，入口为文件菜单与侧栏底栏「设置」。 */
+const prefsOpen = ref(false);
+
+/* CR-37 导出：HTML 落盘 + 覆盖上次导出（T-014 / T-017）。 */
+const { exportHtml, exportOverwrite } = useExport({
+  getView: getEditorView,
+  getFilePath: () => documentManager.filePath.value,
+  /* CR-51 / T-018：frontmatter 覆盖读取当前文档 Markdown（源码模式取 textarea）。 */
+  getMarkdown: () => (source.value ? sourceText.value : currentDoc.value),
+  notify: showNotice,
+});
+/* 自动化入口：CDP 无法点击原生菜单与保存对话框，detail 为 "html" | "overwrite"。 */
+function onExportEvent(event: Event): void {
+  const mode = (event as CustomEvent<string>).detail;
+  if (mode === "html") void exportHtml();
+  else if (mode === "overwrite") void exportOverwrite();
+}
+window.addEventListener(EXPORT_EVENT, onExportEvent);
+
+/* CR-53 / T-011：Pandoc 导入（结果作为新文档，不覆盖源文件）。 */
+const { importDocument } = useImport(showNotice);
+/* CR-53 / T-015：自定义导出条目（偏好变更时 sync 到原生菜单）。 */
+const { sync: syncCustomExports, run: runCustomExport } = useCustomExports(
+  () => documentManager.filePath.value,
+  showNotice
+);
+/* 导入结果作为未保存新文档，建议名取源文件基名。 */
+async function doImport(): Promise<void> {
+  const result = await importDocument();
+  if (!result) return;
+  const base = result.sourcePath.split(/[/\\]/).pop() ?? "导入文档";
+  documentManager.loadImported(result.markdown, base.replace(/\.[^.]+$/, ".md"));
+}
+/* 自动化入口：detail 为纯字符串 "import"（CDP 无法点原生对话框）。 */
+function onImportEvent(event: Event): void {
+  if ((event as CustomEvent<string>).detail === "import") void doImport();
+}
+window.addEventListener(IMPORT_EVENT, onImportEvent);
+/* CR-53 / T-015：偏好面板变更条目后重建原生子菜单。 */
+function onCustomExportsChange(): void {
+  void syncCustomExports(readCustomExports());
+}
+window.addEventListener("xinfeimd:custom-exports-change", onCustomExportsChange);
+
+/* 文档管理统一出口：源码模式下取 textarea 内容，否则取编辑器 Markdown。
+   写盘内容的反向同步同时覆盖两种视图，保证磁盘永远是标准 .md。 */
 const documentManager = useDocument(
   () =>
     source.value
@@ -90,45 +153,123 @@ const documentManager = useDocument(
 );
 const { fileName, dirty, externalChanged } = documentManager;
 
-/* 单次操作反馈：文档动作与菜单动作共用一个状态栏提示，6 秒后自动清空。 */
+/* CR-47（用户反馈「顶部名字应该是文件名字」）：原生标题栏跟随文档显示文件名，
+   未保存时加 * 前缀（Typora 0.9.x 惯例）；无文档时显示「无标题」。
+   守卫：无 Tauri internals 的纯浏览器环境（headless 验证实例）跳过，防崩溃。 */
+watch([fileName, dirty], ([name, isDirty]) => {
+  if (!("__TAURI_INTERNALS__" in window)) return;
+  void getCurrentWindow().setTitle(`${isDirty ? "* " : ""}${name}`);
+}, { immediate: true });
+
+/* CR-45：Git diff 状态栏常驻统计 + 浮层。计算收归 useGitDiff 共享 store，
+   App 层只在文本/文档路径变化时 notify（内部防抖 1s）；
+   非 Git 仓库时 stats 为 null，状态栏字段不渲染（零占用）。 */
+const gitPopupOpen = ref(false);
+const { stats: gitStats, notify: gitNotify } = useGitDiff();
+function toggleGitDiff(): void {
+  gitPopupOpen.value = !gitPopupOpen.value;
+}
+watch(
+  [currentDoc, () => documentManager.filePath.value],
+  ([text, path]) => gitNotify(text, path),
+);
+
+/* 供侧边栏大纲、编辑器命令与查找替换共用同一个 ProseMirror 视图。 */
+function getEditorView() {
+  return editorRef.value?.getView() ?? null;
+}
+const commands = useEditorCommands(getEditorView);
+
+/* UI-L03 / UI-K04 / UI-W01 / UI-K11：查找替换条与快速打开均为编辑区浮层，
+   不新增常驻面板；样式全部引用 design token。相关 UI 条目尚未采集真实窗口
+   截图与度量证据，保持未打勾状态。 */
+const findReplace = useFindReplace(getEditorView, () => source.value);
+
+function onOpenFile(path: string, content: string): void {
+  documentManager.openPath(path, content);
+  /* 快速打开的候选目录跟随当前文件所在文件夹。 */
+  quickOpen.setRootFromPath(path);
+}
+const quickOpen = useQuickOpen((path, content) => onOpenFile(path, content));
+
+/* UI-W10 / UI-F05：非阻塞提示只落在状态栏，4 秒后自动清除；定时器随卸载释放。 */
 const statusNotice = ref("");
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;
-function setNotice(text: string): void {
+function showNotice(text: string): void {
   statusNotice.value = text;
   if (noticeTimer) clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => {
     statusNotice.value = "";
     noticeTimer = null;
-  }, 6000);
+  }, 4000);
 }
-watch(documentManager.notice, (text) => {
-  if (text) setNotice(text);
+/* CR-52：编辑器侧的图床失败提示统一回流到状态栏（唯一提示出口）。 */
+function onImageUploadNotice(event: Event): void {
+  showNotice(String((event as CustomEvent<unknown>).detail ?? ""));
+}
+async function reopenLastFile(): Promise<void> {
+  const done = await documentManager.reopenLast();
+  if (!done) showNotice("无最近关闭文件");
+}
+
+/* CR-58 / D-16：启动自检已在 Rust 侧执行完毕（残留事务前滚 / 孤儿 tmp 清理），
+   这里只取回结果做一次性提示；平时（无事发生）保持静默，不加面板不加图标。 */
+interface RecoveryReport {
+  scanned: number;
+  rolledForward: number;
+  cleanedJournal: number;
+  cleanedOrphanTmp: number;
+  issues: string[];
+}
+async function reportRecovery(): Promise<void> {
+  try {
+    const report = await invoke<RecoveryReport>("recovery_report");
+    if (report.rolledForward > 0) {
+      showNotice(`上次保存未完成，已恢复 ${report.rolledForward} 个事务`);
+    } else if (report.cleanedOrphanTmp > 0) {
+      showNotice(`已清理 ${report.cleanedOrphanTmp} 个残留临时文件`);
+    } else if (report.issues.length > 0) {
+      showNotice(`启动自检：${report.issues[0]}`);
+    }
+  } catch {
+    /* 非 Tauri 环境（浏览器预览）无该命令：静默降级。 */
+  }
+}
+
+/* CR-58 / E-02：外部变更三选一。saveFile 只负责「发现冲突并停下」，
+   三条分支各自显式写盘或换源，绝不静默覆盖任何一方。 */
+const conflictOpen = ref(false);
+watch(externalChanged, (changed) => {
+  if (changed) conflictOpen.value = true;
 });
-
-function getEditorView() {
-  return editorRef.value?.getView() ?? null;
+async function onConflictUseDisk(): Promise<void> {
+  conflictOpen.value = false;
+  showNotice((await documentManager.acceptDisk()) ? "已采用磁盘版本" : "读取磁盘版本失败");
 }
-const commands = useEditorCommands(getEditorView);
-const findReplace = useFindReplace(getEditorView, () => source.value);
-
-function onOpenFile(path: string, content: string): void {
-  documentManager.openPath(path, content);
-  quickOpen.setRootFromPath(path);
+async function onConflictKeepLocal(): Promise<void> {
+  conflictOpen.value = false;
+  showNotice((await documentManager.overwriteDisk()) ? "已用本地内容覆盖磁盘" : "覆盖失败：文件可能不可写");
 }
-const quickOpen = useQuickOpen((path, content) => onOpenFile(path, content));
+async function onConflictSaveAs(): Promise<void> {
+  conflictOpen.value = false;
+  await documentManager.saveFileAs();
+}
 
 function onContentChange(markdown: string): void {
   currentDoc.value = markdown;
   documentManager.markDirty();
 }
 
-/* ===== 源码模式与滚动位置（T-052）===== */
+/* ===== 源码模式与滚动位置（T-052）=====
+   .editor-wrap 是唯一的滚动容器，进入/退出源码模式前后按可滚动高度
+   的比例换算 scrollTop，长文档切换后视口位置保持一致。 */
 function scrollRatio(): number {
   const element = editorWrapRef.value;
   if (!element) return 0;
   const max = element.scrollHeight - element.clientHeight;
   return max > 0 ? element.scrollTop / max : 0;
 }
+
 function restoreScroll(ratio: number): void {
   void nextTick(() => {
     const element = editorWrapRef.value;
@@ -136,12 +277,20 @@ function restoreScroll(ratio: number): void {
     element.scrollTop = ratio * (element.scrollHeight - element.clientHeight);
   });
 }
+
+/* 源码模式切换：Milkdown 实例常驻（仅用 CSS 隐藏渲染层），不销毁重建。
+   进入时把编辑器 Markdown 灌入 textarea；退出时内容有变化才写回并标脏。 */
 function toggleSourceMode(): void {
   const ratio = scrollRatio();
   if (!source.value) {
     sourceText.value = editorRef.value?.readMarkdown() ?? currentDoc.value;
     source.value = true;
-    restoreScroll(ratio);
+    /* T-052 修复：textarea 先按内容撑高（autosize），.editor-wrap 才有
+       可滚动高度，滚动比例恢复才有效；否则比例恒 0、视口位置丢失。 */
+    void nextTick(() => {
+      autosizeSourceEditor();
+      restoreScroll(ratio);
+    });
     return;
   }
   const next = sourceText.value;
@@ -154,189 +303,65 @@ function toggleSourceMode(): void {
   source.value = false;
   restoreScroll(ratio);
 }
+
+/* T-052：源码 textarea 高度跟随内容，保证 .editor-wrap 是唯一滚动容器。 */
+function autosizeSourceEditor(): void {
+  const area = document.querySelector<HTMLTextAreaElement>(".source-editor");
+  if (!area) return;
+  area.style.height = "auto";
+  area.style.height = `${area.scrollHeight}px`;
+}
+
 function onSourceInputEvent(event: Event): void {
   const value = (event.target as HTMLTextAreaElement).value;
   sourceText.value = value;
   currentDoc.value = value;
   documentManager.markDirty();
+  autosizeSourceEditor();
 }
 
-/* ===== 源码模式下的等价编辑（避免命令作用在隐藏实例上、点了没反应）=====
-   Milkdown 实例在源码模式下只是被隐藏，ProseMirror 命令改的是看不到的内容。
-   这里把格式命令转成对 textarea 选区的等价 Markdown 包裹，插入命令转成
-   标准 Markdown 文本；其余必须依赖所见即所得的命令给出明确反馈。 */
-const SOURCE_MARK_PREFIX: Record<string, [string, string]> = {
-  "fmt-bold": ["**", "**"],
-  "fmt-italic": ["*", "*"],
-  "fmt-underline": ["<u>", "</u>"],
-  "fmt-code": ["`", "`"],
-  "fmt-strike": ["~~", "~~"],
-  "fmt-mark": ["==", "=="],
-};
+/* 打开新文件等外部写入同样要重算高度（T-052）。 */
+watch(sourceText, () => {
+  if (source.value) void nextTick(autosizeSourceEditor);
+});
 
-/* 不依赖 ProseMirror 的命令：源码模式下照常执行。 */
-const SOURCE_ALLOWED = new Set([
-  "file-new", "file-new-window", "file-open", "file-open-folder", "file-quick-open",
-  "file-save", "file-save-as", "file-export-html", "file-export-html-plain",
-  "file-export-pdf", "file-preferences", "insert-image", "insert-table",
-  "insert-hr", "fmt-link", "view-sidebar", "view-outline", "view-files",
-  "view-focus", "view-typewriter", "view-fullscreen", "view-source",
-  "view-zoom-in", "view-zoom-out", "view-zoom-reset", "theme-light",
-  "theme-dark", "theme-toggle", "help-docs", "help-about",
-]);
+/* T-030 源码模式：交换 textarea 当前行与相邻行；边界不动，撤销交浏览器原生栈。 */
+function moveSourceLine(delta: -1 | 1): void {
+  const area = document.querySelector<HTMLTextAreaElement>(".source-editor");
+  const pos = area?.selectionStart ?? 0;
+  const lines = sourceText.value.split("\n");
+  const lineStart = sourceText.value.lastIndexOf("\n", pos - 1) + 1;
+  const index = sourceText.value.slice(0, pos).split("\n").length - 1;
+  const target = index + delta;
+  if (target < 0 || target >= lines.length) return;
 
-function sourceArea(): HTMLTextAreaElement | null {
-  return editorWrapRef.value?.querySelector<HTMLTextAreaElement>("textarea.source-editor") ?? null;
-}
-function replaceSourceRange(text: string, caretOffset?: number): boolean {
-  const area = sourceArea();
-  if (!area) return false;
-  const start = area.selectionStart;
-  const end = area.selectionEnd;
-  const next = sourceText.value.slice(0, start) + text + sourceText.value.slice(end);
+  const offset = Math.min(pos - lineStart, lines[index].length);
+  [lines[index], lines[target]] = [lines[target], lines[index]];
+  const next = lines.join("\n");
   sourceText.value = next;
   currentDoc.value = next;
   documentManager.markDirty();
-  void nextTick(() => {
-    area.focus();
-    const caret = start + (caretOffset ?? text.length);
-    area.setSelectionRange(caret, caret);
-  });
-  return true;
-}
-function wrapSource(prefix: string, suffix: string): boolean {
-  const area = sourceArea();
-  if (!area) return false;
-  const selected = sourceText.value.slice(area.selectionStart, area.selectionEnd);
-  return replaceSourceRange(prefix + selected + suffix, prefix.length + selected.length);
-}
-function sourceTable(rows: number, cols: number): string {
-  const header = Array.from({ length: cols }, (_, i) => `列 ${i + 1}`).join(" | ");
-  const divider = Array.from({ length: cols }, () => "---").join(" | ");
-  const body = Array.from(
-    { length: rows },
-    () => `| ${Array.from({ length: cols }, () => "   ").join(" | ")} |`
-  ).join("\n");
-  return `| ${header} |\n| ${divider} |\n${body}\n`;
+  let newLineStart = 0;
+  for (let i = 0; i < target; i += 1) newLineStart += lines[i].length + 1;
+  const newPos = newLineStart + Math.min(offset, lines[target].length);
+  void nextTick(() => area?.setSelectionRange(newPos, newPos));
 }
 
-/* ===== 页面内对话框（UI-W01：不用原生 alert / prompt）===== */
-const tableDialog = ref(false);
-const linkDialog = ref(false);
-const linkInitialText = ref("");
-const prefsDialog = ref(false);
-const helpDialog = ref(false);
-
-function anyDialogOpen(): boolean {
-  return tableDialog.value || linkDialog.value || prefsDialog.value || helpDialog.value;
-}
-function closeDialogs(): boolean {
-  const opened = anyDialogOpen();
-  tableDialog.value = false;
-  linkDialog.value = false;
-  prefsDialog.value = false;
-  helpDialog.value = false;
-  return opened;
-}
-
-function selectedText(): string {
-  const editorView = getEditorView();
-  if (!editorView) return "";
-  const { from, to, empty } = editorView.state.selection;
-  return empty ? "" : editorView.state.doc.textBetween(from, to, " ");
-}
-function openLinkDialog(): void {
-  linkInitialText.value = selectedText();
-  linkDialog.value = true;
-}
-function onLinkSubmit(href: string, text: string): void {
-  linkDialog.value = false;
-  if (source.value) {
-    const ok = replaceSourceRange(`[${text || href}](${href})`);
-    setNotice(ok ? "已插入超链接（源码）" : "源码编辑区不可用");
-    return;
-  }
-  if (text) commands.insertLinkWithText(href, text);
-  else commands.insertLink(href);
-  setNotice("已插入超链接");
-}
-function onTablePick(rows: number, cols: number): void {
-  tableDialog.value = false;
-  if (source.value) {
-    const ok = replaceSourceRange(sourceTable(rows, cols));
-    setNotice(ok ? `已插入 ${cols} 列 × ${rows} 行表格（源码）` : "源码编辑区不可用");
-    return;
-  }
-  void nextTick(() => commands.insertTable(rows, cols));
-  setNotice(`已插入 ${cols} 列 × ${rows} 行表格`);
-}
-
-/* ===== 图片：菜单选择 / 粘贴 / 拖拽共用一条路径（T-068）===== */
-async function insertImageFile(file: File): Promise<void> {
-  if (!isImageFile(file)) {
-    setNotice("所选文件不是图片");
-    return;
-  }
-  try {
-    const asset = await resolveImageSource(
-      file,
-      documentManager.filePath.value,
-      preferences.value.imageAssets
-    );
-    if (source.value) {
-      const ok = replaceSourceRange(`![${asset.alt}](${asset.src})`);
-      setNotice(ok ? (asset.saved ? `图片已写入 ${asset.src}（源码引用）` : "图片已内嵌（源码）") : "源码编辑区不可用");
-      return;
-    }
-    commands.insertImage(asset.src, asset.alt);
-    setNotice(asset.saved ? `图片已写入 ${asset.src}` : "图片已内嵌到文档");
-  } catch (error) {
-    setNotice(`插入图片失败：${String(error)}`);
-  }
-}
-async function insertImageFromPicker(): Promise<void> {
-  const file = await pickImageFile();
-  if (file) await insertImageFile(file);
-}
-function onEditorPaste(event: ClipboardEvent): void {
-  const files = Array.from(event.clipboardData?.files ?? []).filter(isImageFile);
-  if (!files.length) return;
-  event.preventDefault();
-  event.stopPropagation();
-  void insertImageFile(files[0]);
-}
-function onEditorDrop(event: DragEvent): void {
-  const files = Array.from(event.dataTransfer?.files ?? []).filter(isImageFile);
-  if (!files.length) return;
-  event.preventDefault();
-  void insertImageFile(files[0]);
-}
-
-/* ===== 命令分发：菜单、工具按钮、浮动工具栏共用 ===== */
+/* ===== 原生菜单分发 =====
+   Rust 把除主题/侧边栏/文件外的所有菜单 id 以 menu-command 原始 id 转发；
+   file-command 是上一版为文件菜单建立的短命令，映射到同一分发器。 */
 function dispatchMenu(id: string): void {
-  if (source.value && !SOURCE_ALLOWED.has(id)) {
-    const pair = SOURCE_MARK_PREFIX[id];
-    if (pair) {
-      setNotice(wrapSource(pair[0], pair[1]) ? "已写入 Markdown 标记" : "源码编辑区不可用");
-      return;
-    }
-    setNotice("该命令需切回所见即所得模式（Ctrl+/）");
-    return;
-  }
   switch (id) {
+    /* 文件 */
     case "file-new":
       documentManager.newFile();
-      break;
-    case "file-new-window":
-      void openNewWindow().then(() => setNotice("已新建窗口"));
       break;
     case "file-open":
       void documentManager.openFile();
       break;
+    /* CR-33：打开文件夹是文件树面板的能力，经自定义事件转发给面板。 */
     case "file-open-folder":
-      setSidebarView("files");
-      window.dispatchEvent(new CustomEvent("xf-open-folder", { detail: fileStyle.value }));
-      setNotice("请在侧边栏选择文件夹");
+      window.dispatchEvent(new CustomEvent("xinfeimd:folder-open"));
       break;
     case "file-quick-open":
       void quickOpen.open();
@@ -347,19 +372,25 @@ function dispatchMenu(id: string): void {
     case "file-save-as":
       void documentManager.saveFileAs();
       break;
+    /* CR-37：导出 HTML 与覆盖上次导出（T-014）。 */
     case "file-export-html":
-      void exportHtml(currentDoc.value, fileName.value, true).then(setNotice);
+      void exportHtml();
       break;
-    case "file-export-html-plain":
-      void exportHtml(currentDoc.value, fileName.value, false).then(setNotice);
+    case "file-export-overwrite":
+      void exportOverwrite();
       break;
-    case "file-export-pdf":
-      printDocument(currentDoc.value, fileName.value);
-      setNotice("已打开打印对话框，可选择另存为 PDF");
+    /* CR-53 / T-011：Pandoc 导入（无 Pandoc 时 composable 给安装指引）。 */
+    case "file-import":
+      void doImport();
       break;
-    case "file-preferences":
-      prefsDialog.value = true;
+    /* CR-50 / T-016：打印 / 打印预览，交浏览器/WebView2 打印对话框。 */
+    case "file-print":
+      window.print();
       break;
+    case "file-reopen":
+      void reopenLastFile();
+      break;
+    /* 编辑 */
     case "edit-undo":
       commands.undo();
       break;
@@ -375,6 +406,42 @@ function dispatchMenu(id: string): void {
     case "edit-paste":
       void commands.paste();
       break;
+    case "edit-paste-plain":
+      void commands.pasteAsPlainText();
+      break;
+    case "edit-copy-markdown":
+      void commands.copyAsMarkdown();
+      break;
+    case "edit-copy-plain":
+      void commands.copyAsPlainText();
+      break;
+    case "edit-copy-html":
+      void commands.copyAsHtml();
+      break;
+    case "edit-select-line":
+      commands.selectLine();
+      break;
+    case "edit-select-word":
+      commands.selectWord();
+      break;
+    case "edit-select-mark-range":
+      commands.selectMarkRange();
+      break;
+    case "edit-delete-word":
+      commands.deleteWordAtCursor();
+      break;
+    case "edit-select-paragraph":
+      commands.selectParagraph();
+      break;
+    case "edit-goto-start":
+      commands.moveToDocStart();
+      break;
+    case "edit-goto-end":
+      commands.moveToDocEnd();
+      break;
+    case "edit-jump-selection":
+      commands.jumpToSelection();
+      break;
     case "edit-delete":
       commands.remove();
       break;
@@ -387,6 +454,7 @@ function dispatchMenu(id: string): void {
     case "edit-replace":
       findReplace.open(true);
       break;
+    /* 段落 */
     case "para-text":
       commands.text();
       break;
@@ -411,6 +479,13 @@ function dispatchMenu(id: string): void {
     case "para-blockquote":
       commands.blockquote();
       break;
+    case "para-alert-note":
+    case "para-alert-tip":
+    case "para-alert-important":
+    case "para-alert-warning":
+    case "para-alert-caution":
+      commands.alert(id.replace("para-alert-", "") as "note" | "tip" | "important" | "warning" | "caution");
+      break;
     case "para-code":
       commands.codeBlock();
       break;
@@ -432,6 +507,18 @@ function dispatchMenu(id: string): void {
     case "para-outdent":
       commands.outdent();
       break;
+    /* 插入（CR-49）：表格复用 gfm 节点装配，图片经文件选择器 + save_image_file
+       （CR-43 后端）落盘后插入 image 节点，链接复用 fmt-link（选区套 link 标记）。 */
+    case "insert-image":
+      imageInputRef.value?.click();
+      break;
+    case "insert-table":
+      commands.insertTable();
+      break;
+    case "insert-link":
+      commands.link();
+      break;
+    /* 格式 */
     case "fmt-bold":
       commands.bold();
       break;
@@ -451,39 +538,9 @@ function dispatchMenu(id: string): void {
       commands.highlight();
       break;
     case "fmt-link":
-      openLinkDialog();
+      commands.link();
       break;
-    case "fmt-clear":
-      commands.clearFormat();
-      break;
-    case "insert-image":
-      void insertImageFromPicker();
-      break;
-    case "insert-table":
-      tableDialog.value = true;
-      break;
-    case "insert-hr":
-      if (source.value) {
-        setNotice(replaceSourceRange("\n---\n") ? "已插入分割线（源码）" : "源码编辑区不可用");
-      } else {
-        commands.insertHr();
-      }
-      break;
-    case "table-add-row":
-      commands.tableAddRow();
-      break;
-    case "table-add-column":
-      commands.tableAddColumn();
-      break;
-    case "table-delete-row":
-      commands.tableDeleteRow();
-      break;
-    case "table-delete-column":
-      commands.tableDeleteColumn();
-      break;
-    case "table-delete":
-      commands.tableDelete();
-      break;
+    /* 视图 */
     case "view-sidebar":
       toggleSidebar();
       break;
@@ -492,6 +549,12 @@ function dispatchMenu(id: string): void {
       break;
     case "view-files":
       setSidebarView("files");
+      break;
+    /* CR-45：Git diff 改为状态栏浮层开关（CR-44 的侧栏第三标签已移除）；
+       view-git-diff 来自视图菜单/Ctrl+Shift+G，toggle-git-diff 来自状态栏字段 */
+    case "view-git-diff":
+    case "toggle-git-diff":
+      toggleGitDiff();
       break;
     case "view-focus":
       view.toggleFocus();
@@ -512,97 +575,129 @@ function dispatchMenu(id: string): void {
       view.zoomOut();
       break;
     case "view-zoom-reset":
-      view.resetZoom();
+      view.zoomReset();
       break;
-    case "theme-light":
-    case "theme-dark": {
-      const next: Theme = id === "theme-dark" ? "dark" : "light";
-      setTheme(next);
-      theme.value = next;
+    /* UI-F10：侧栏底栏三入口。主页接真实的快速打开；设置/AI 只给状态栏提示，
+       不创建空面板、不发起网络请求。 */
+    case "home":
+      void quickOpen.open();
       break;
-    }
-    case "theme-toggle": {
-      const next: Theme = theme.value === "dark" ? "light" : "dark";
-      setTheme(next);
-      theme.value = next;
+    case "file-preferences":
+      prefsOpen.value = true;
       break;
-    }
-    case "help-docs":
-    case "help-about":
-      helpDialog.value = true;
+    case "ai-status":
+      showNotice("AI 默认离线，未发起网络请求");
       break;
     default:
-      setNotice(`未识别的命令：${id}`);
-      console.warn("未接线的命令:", id);
+      /* CR-53 / T-015：自定义导出条目（id 前缀匹配，避免为每个条目写 case）。 */
+      if (id.startsWith("file-export-custom-")) {
+        void runCustomExport(id.slice("file-export-custom-".length));
+        break;
+      }
+      /* 原生菜单中暂为占位的项（新窗口/偏好/帮助）静默忽略，避免误报；
+         其余未知 id 显式留痕，不静默吞掉（C-02）。 */
+      if (
+        id !== "file-menu" &&
+        id !== "file-new-window" &&
+        id !== "file-preferences" &&
+        id !== "help-docs"
+      ) {
+        console.warn("未接线的菜单项:", id);
+      }
   }
 }
 
-/* 兼容旧的原生菜单事件链；原生菜单当前未挂载，这些监听不会触发。 */
+const FILE_EVENT = "file-command";
+const MENU_EVENT = "menu-command";
+function isTauri(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
+/* ===== CR-34 / T-023：编辑器右键菜单 =====
+   只聚合既有剪贴板命令（剪切/复制/粘贴/粘贴为纯文本/复制为纯文本/复制为
+   Markdown/复制为 HTML），不新增能力；属局部浮层非顶部工具区（同 CR-30
+   文件树菜单口径，不违反 UI-W01）。源码模式 textarea 保留原生菜单。 */
+const editorMenu = ref({ visible: false, x: 0, y: 0 });
+function onEditorContextmenu(event: MouseEvent): void {
+  if (source.value) return;
+  event.preventDefault();
+  editorMenu.value = { visible: true, x: event.clientX, y: event.clientY };
+}
+function runEditorMenu(id: string): void {
+  editorMenu.value.visible = false;
+  dispatchMenu(id);
+}
+function onGlobalClickForMenu(event: MouseEvent): void {
+  if (!editorMenu.value.visible) return;
+  const target = event.target as HTMLElement;
+  if (target.closest(".editor-context-menu")) return;
+  editorMenu.value.visible = false;
+}
+window.addEventListener("click", onGlobalClickForMenu);
+onBeforeUnmount(() => window.removeEventListener("click", onGlobalClickForMenu));
+
+/* CR-21：保存 listen 返回的 unlisten，组件卸载时逐一释放，避免监听器泄漏。 */
+const unlisteners: (() => void)[] = [];
+/* CR-40 自动化入口：CDP 无法触发 muda 原生加速器（同 CR-30 口径），
+   验证脚本经 window CustomEvent「menu-command」直发命令 id。 */
+function onWindowMenuCommand(event: Event): void {
+  const detail = (event as CustomEvent<string>).detail;
+  if (detail) dispatchMenu(detail);
+}
+window.addEventListener(MENU_EVENT, onWindowMenuCommand);
+onBeforeUnmount(() => window.removeEventListener(MENU_EVENT, onWindowMenuCommand));
 async function bindMenus(): Promise<void> {
   if (!isTauri()) return;
-  await listen<string>("menu-command", (event) => dispatchMenu(event.payload));
+  unlisteners.push(await listen<string>(MENU_EVENT, (event) => dispatchMenu(event.payload)));
   const fileIds: Record<string, string> = {
     new: "file-new",
     open: "file-open",
     save: "file-save",
     "save-as": "file-save-as",
   };
-  await listen<string>("file-command", (event) => {
+  unlisteners.push(await listen<string>(FILE_EVENT, (event) => {
     const id = fileIds[event.payload];
     if (id) dispatchMenu(id);
-  });
+  }));
 }
 void bindMenus();
 
-/* ===== 全局快捷键：与菜单项一一对应 =====
-   Ctrl+Z/Y/X/C/V/A 交给编辑器与浏览器自身处理，避免破坏原生撤销栈与剪贴板。 */
-const KEY_COMMANDS: Record<string, string> = {
-  n: "file-new",
-  o: "file-open",
-  s: "file-save",
-  p: "file-quick-open",
-  f: "edit-find",
-  h: "edit-replace",
-  b: "fmt-bold",
-  i: "fmt-italic",
-  u: "fmt-underline",
-  k: "fmt-link",
-  t: "insert-table",
-  ",": "file-preferences",
-  "\\": "fmt-clear",
-  "0": "para-text",
-  "1": "para-h1",
-  "2": "para-h2",
-  "3": "para-h3",
-  "4": "para-h4",
-  "5": "para-h5",
-  "6": "para-h6",
-  "=": "view-zoom-in",
-  "+": "view-zoom-in",
-  "-": "view-zoom-out",
-  "/": "view-source",
-};
-const SHIFT_COMMANDS: Record<string, string> = {
-  s: "file-save-as",
-  l: "view-sidebar",
-  n: "file-new-window",
-  i: "insert-image",
-  m: "para-math",
-  k: "para-code",
-  q: "para-blockquote",
-};
-const FUNCTION_COMMANDS: Record<string, string> = {
-  F8: "view-focus",
-  F9: "view-typewriter",
-  F11: "view-fullscreen",
-};
-
+/* ===== 全局键盘与滚轮 =====
+   原生菜单已带加速器，前端同时监听以便 headless 浏览器也能驱动；
+   open() 幂等（已打开只刷新结果），两条路径同时触发不产生重复动作。
+   F3 / Shift+F3 / Escape 没有对应菜单项，只在这里处理。 */
 function onGlobalKeydown(event: KeyboardEvent): void {
   const mod = event.ctrlKey || event.metaKey;
   const key = event.key.toLowerCase();
 
+  /* T-005：原生菜单尚未加入该项，前端全局兜底 Ctrl+Shift+T。 */
+  if (mod && event.shiftKey && key === "t") {
+    event.preventDefault();
+    void reopenLastFile();
+    return;
+  }
+
+  /* CR-45：Git diff 浮层 Ctrl+Shift+G（无原生加速器，D-27 单一归属）。 */
+  if (mod && event.shiftKey && key === "g") {
+    event.preventDefault();
+    toggleGitDiff();
+    return;
+  }
+
+  /* T-030：IME 组词期不拦截；浮层打开时交给浮层自己处理方向键。 */
+  if (!event.isComposing && event.altKey && !mod &&
+      (key === "arrowup" || key === "arrowdown") &&
+      !findReplace.visible.value && !quickOpen.visible.value) {
+    event.preventDefault();
+    const delta: -1 | 1 = key === "arrowup" ? -1 : 1;
+    if (source.value) moveSourceLine(delta);
+    else if (delta < 0) commands.moveLineUp();
+    else commands.moveLineDown();
+    updateCursorPosition();
+    return;
+  }
+
   if (event.key === "Escape") {
-    if (closeDialogs()) return;
     if (quickOpen.visible.value) quickOpen.close();
     else if (findReplace.visible.value) findReplace.close();
     return;
@@ -613,124 +708,355 @@ function onGlobalKeydown(event: KeyboardEvent): void {
     else findReplace.findNext();
     return;
   }
-  if (!mod && FUNCTION_COMMANDS[event.key]) {
+  if (mod && key === "f") {
     event.preventDefault();
-    dispatchMenu(FUNCTION_COMMANDS[event.key]);
+    findReplace.open(false);
     return;
   }
-  if (!mod || anyDialogOpen()) return;
-
-  const id = event.shiftKey ? SHIFT_COMMANDS[key] : KEY_COMMANDS[key];
-  if (!id) return;
-  event.preventDefault();
-  dispatchMenu(id);
+  if (mod && key === "h") {
+    event.preventDefault();
+    findReplace.open(true);
+    return;
+  }
+  /* T-023：粘贴为纯文本，剥离 HTML 样式。 */
+  if (mod && event.shiftKey && key === "v") {
+    event.preventDefault();
+    void commands.pasteAsPlainText();
+    return;
+  }
+  /* T-026：选区命令。Ctrl+L 选行 / Ctrl+D 选词 / Ctrl+E 选样式范围 /
+     Ctrl+Shift+D 删词，覆盖浏览器默认（地址栏 / 书签 / 搜索）。 */
+  if (mod && !event.shiftKey && key === "l") {
+    event.preventDefault();
+    commands.selectLine();
+    return;
+  }
+  if (mod && !event.shiftKey && key === "d") {
+    event.preventDefault();
+    commands.selectWord();
+    return;
+  }
+  if (mod && !event.shiftKey && key === "e") {
+    event.preventDefault();
+    commands.selectMarkRange();
+    return;
+  }
+  if (mod && event.shiftKey && key === "d") {
+    event.preventDefault();
+    commands.deleteWordAtCursor();
+    return;
+  }
+  /* T-027：跳到文档首 / 尾。 */
+  if (mod && event.key === "Home") {
+    event.preventDefault();
+    commands.moveToDocStart();
+    return;
+  }
+  if (mod && event.key === "End") {
+    event.preventDefault();
+    commands.moveToDocEnd();
+    return;
+  }
+  /* T-027：跳到选区 Ctrl+J（视口滚动回光标位置，不改选区/文档）。 */
+  if (mod && !event.shiftKey && key === "j") {
+    event.preventDefault();
+    commands.jumpToSelection();
+    return;
+  }
+  /* Ctrl+P 已由原生菜单加速器转发；非 Tauri 环境由前端兜底。 */
+  if (mod && key === "p" && !isTauri()) {
+    event.preventDefault();
+    void quickOpen.open();
+  }
+  /* T-054：缩放快捷键兜底（D-27：键位只由前端处理，原生菜单项无加速器）。
+     覆盖 Ctrl+Shift+0 / Ctrl+Shift+= / Ctrl+Shift+- 及无 Shift 变体
+     （后者同时阻止 WebView2 自身的页面缩放默认键）。Shift 变形：
+     Shift+= 产生 "+"、Shift+- 产生 "_"，两者按同义处理。 */
+  if (mod && (key === "0" || key === "+" || key === "=" || key === "_" || key === "-")) {
+    event.preventDefault();
+    if (key === "0") view.zoomReset();
+    else if (key === "_" || key === "-") view.zoomOut();
+    else view.zoomIn();
+  }
 }
 
+/* T-054：Ctrl + 滚轮缩放编辑区，阻止 WebView2 自身的页面缩放。
+   偏好开关 localStorage['xinfeimd-ctrl-wheel-zoom']='0' 时关闭（CR-36 接入偏好面板）。 */
 function onGlobalWheel(event: WheelEvent): void {
   if (!event.ctrlKey) return;
+  if (localStorage.getItem("xinfeimd-ctrl-wheel-zoom") === "0") return;
   event.preventDefault();
   if (event.deltaY < 0) view.zoomIn();
   else if (event.deltaY > 0) view.zoomOut();
 }
 
+/* 自动保存：PRD 口径 30 秒防抖。仅已保存过的文档参与，避免自动弹另存对话框；
+   写盘前的外部变更检测由 useDocument.saveFile 承担（C-12）。 */
+const AUTOSAVE_DELAY = 30_000;
+let autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
+
+/* CR-42 T-056：只读模式（偏好开关，切窗口/重启保持）；editable prop 直连，
+   编辑器就绪与变化由 MilkdownInner watch 应用。 */
+const readOnly = ref(localStorage.getItem("xinfeimd-readonly") === "1");
+const editable = computed(() => !readOnly.value);
+/* CR-43：文档所在目录（未保存为空——粘贴图片需先保存）。 */
+const docDir = computed(() => {
+  const path = documentManager.filePath.value;
+  if (!path) return "";
+  const index = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"));
+  return index > 0 ? path.slice(0, index) : "";
+});
+
+/* ===== CR-49 / CR-52：右键菜单「插入」组 =====
+   图片：隐藏 file input（WebView2 原生文件选择器，不弹网页对话框——UI 铁律），
+   选定后交给 useImageUpload 统一链路：先本地落盘，显式配置图床才上传；
+   上传失败保留本地引用并提示。表格走 insertTable，链接复用 fmt-link。 */
+const imageInputRef = ref<HTMLInputElement | null>(null);
+async function onImageFileChosen(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0] ?? null;
+  input.value = "";
+  if (!file) return;
+  const view = getEditorView();
+  if (!view) return;
+  const mime = file.type || (file.name.toLowerCase().endsWith(".jpg") ? "image/jpeg" : "image/png");
+  try {
+    await insertImageBlob(view, file, mime, file.name, docDir.value);
+  } catch (error) {
+    showNotice(`插入图片失败：${String(error)}`);
+  }
+}
+
 onMounted(() => {
   window.addEventListener("keydown", onGlobalKeydown);
   window.addEventListener("wheel", onGlobalWheel, { passive: false });
+  document.addEventListener("selectionchange", updateCursorPosition);
+  window.addEventListener(IMAGE_UPLOAD_NOTICE_EVENT, onImageUploadNotice);
+  /* CR-53 / T-015：启动时把已存条目同步到原生「自定义导出」子菜单。 */
+  void syncCustomExports(readCustomExports());
+  /* CR-58：启动自检结果（有前滚/清理才提示）。 */
+  void reportRecovery();
+  updateCursorPosition();
 });
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onGlobalKeydown);
   window.removeEventListener("wheel", onGlobalWheel);
-  if (noticeTimer) clearTimeout(noticeTimer);
+  document.removeEventListener("selectionchange", updateCursorPosition);
+  window.removeEventListener(IMAGE_UPLOAD_NOTICE_EVENT, onImageUploadNotice);
+  window.removeEventListener(IMPORT_EVENT, onImportEvent);
+  window.removeEventListener("xinfeimd:custom-exports-change", onCustomExportsChange);
+  /* CR-21：释放所有在组件内注册的订阅/定时器，避免卸载后回调继续持有引用。 */
+  if (autoSaveTimer) {
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = null;
+  }
+  if (noticeTimer) {
+    clearTimeout(noticeTimer);
+    noticeTimer = null;
+  }
+  for (const unlisten of unlisteners) unlisten();
+  unlisteners.length = 0;
 });
-
-/* 自动保存：30 秒防抖；监听内容而非 dirty 布尔值，持续输入也能重置定时器。
-   开关由偏好设置控制（T-010）。 */
-const AUTOSAVE_DELAY = 30_000;
-let autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
+/* 监听内容而非 dirty 布尔值：持续输入时 dirty 恒为 true，
+   只 watch(dirty) 会导致定时器无法重置、防抖失效。 */
 watch(currentDoc, () => {
   if (autoSaveTimer) {
     clearTimeout(autoSaveTimer);
     autoSaveTimer = null;
   }
-  if (!preferences.value.autoSave) return;
   if (!dirty.value || !documentManager.filePath.value || externalChanged.value) return;
+  /* CR-36：自动保存可在偏好设置中关闭（localStorage['xinfeimd-autosave']='0'）。 */
+  if (localStorage.getItem("xinfeimd-autosave") === "0") return;
   autoSaveTimer = setTimeout(() => {
     autoSaveTimer = null;
     void documentManager.saveFile();
   }, AUTOSAVE_DELAY);
 });
 
+/* 字数口径：中文字符各计 1，连续英文/数字串各计 1。 */
+function countWords(md: string): number {
+  const cjk = (md.match(/[一-鿿㐀-䶿]/g) || []).length;
+  const words = (md.match(/[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*/g) || []).length;
+  return cjk + words;
+}
+
+const wordCount = computed(() => countWords(currentDoc.value));
+/* UI-L04：换行类型从当前内容识别；编码按 read_text_file 的 UTF-8 实现事实展示。 */
+const lineEnding = computed(() => {
+  if (currentDoc.value.includes("\r\n")) return "UTF-8 · CRLF";
+  if (currentDoc.value.includes("\r")) return "UTF-8 · CR";
+  return "UTF-8 · LF";
+});
+const cursorLine = ref(1);
+const cursorColumn = ref(1);
+const cursorOffset = ref(0);
+
+/* 从 ProseMirror 选区推导行列/光标位置；headless 下 view 为 null 时保持 1:1/0，
+   不伪造位置，真实 Tauri 窗口由 selectionchange 事件持续刷新。 */
+function updateCursorPosition(): void {
+  const view = getEditorView();
+  if (!view) return;
+  const pos = Math.min(view.state.selection.from, view.state.doc.content.size);
+  const before = view.state.doc.textBetween(0, pos, "\n");
+  const lines = before.split("\n");
+  cursorLine.value = lines.length;
+  cursorColumn.value = lines[lines.length - 1].length + 1;
+  cursorOffset.value = pos;
+}
 /* zoom 是无单位 CSS 数值，必须以字符串传给 :style，避免被补 px 后缀。 */
 const zoomStyle = computed(() => String(zoom.value));
-
-function onThemeChange(next: Theme): void {
-  theme.value = next;
-}
 </script>
 
 <template>
-  <main class="app" :class="{ 'is-focus': focus, 'is-typewriter': typewriter }">
-    <MenuBar
-      :command="dispatchMenu"
-      :file-name="fileName"
-      :dirty="dirty"
-      :theme="theme"
-      :sidebar-visible="sidebarVisible"
-      :source-mode="source"
-      :focus-mode="focus"
-      :zoom="zoom"
+  <main
+    class="app"
+    :class="{ 'is-focus': focus, 'is-typewriter': typewriter, 'status-hover': statusHover }"
+    @mousemove="onPointerMove"
+    @mouseleave="onPointerLeave"
+  >
+    <!-- CR-46：DOM 标题栏移除（用户反馈「编辑器上方标题多余」）——
+         窗口控制与拖拽由 Windows 原生标题栏承担（CR-29 起唯一一套），
+         文件名与脏标记由状态栏呈现，DOM 顶部零占用。 -->
+    <Sidebar
+      :get-editor-view="getEditorView"
+      @open-file="onOpenFile"
+      @command="dispatchMenu"
     />
-    <div class="workspace">
-      <Sidebar :get-editor-view="getEditorView" @open-file="onOpenFile" />
-      <div
-        ref="editorWrapRef"
-        class="editor-wrap"
-        :class="{ 'is-source': source }"
-        :style="{ zoom: zoomStyle }"
-        @paste.capture="onEditorPaste"
-        @dragover.prevent
-        @drop="onEditorDrop"
-      >
-        <MilkdownEditor
-          ref="editorRef"
-          :model-value="currentDoc"
-          @update:model-value="onContentChange"
-        />
-        <textarea
-          v-if="source"
-          class="source-editor"
-          :value="sourceText"
-          spellcheck="false"
-          @input="onSourceInputEvent"
-        ></textarea>
-      </div>
-
-      <FormatToolbar
-        :get-editor-view="getEditorView"
-        :command="dispatchMenu"
-        :source-mode="source"
+    <div
+      ref="editorWrapRef"
+      class="editor-wrap"
+      :class="{ 'is-source': source }"
+      :style="{ zoom: zoomStyle }"
+      @contextmenu="onEditorContextmenu"
+    >
+      <MilkdownEditor
+        ref="editorRef"
+        :model-value="currentDoc"
+        :editable="editable"
+        :doc-dir="docDir"
+        @update:model-value="onContentChange"
       />
-      <FindReplaceBar
-        :model="findReplace"
-        :source-mode="source"
-        @close="findReplace.close()"
-      />
-      <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
+      <textarea
+        v-if="source"
+        class="source-editor"
+        :value="sourceText"
+        spellcheck="false"
+        @input="onSourceInputEvent"
+      ></textarea>
     </div>
+
+    <FindReplaceBar
+      :model="findReplace"
+      :source-mode="source"
+      @close="findReplace.close()"
+    />
+    <!-- CR-34 / T-023：编辑器右键菜单（剪贴板命令簇） -->
+    <div
+      v-if="editorMenu.visible"
+      class="editor-context-menu"
+      :style="{ left: `${editorMenu.x}px`, top: `${editorMenu.y}px` }"
+      role="menu"
+      @contextmenu.prevent
+    >
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-cut')">剪切</button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy')">复制</button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-paste')">粘贴</button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-paste-plain')">粘贴为纯文本</button>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-plain')">复制为纯文本</button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-markdown')">复制为 Markdown</button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-html')">复制为 HTML</button>
+      <div class="ctx-sep"></div>
+      <!-- CR-48（用户反馈「右键菜单你要完成一下」）：补「段落」二级子菜单与全选，
+           全部复用既有 para-* 命令与编辑命令，不新增能力；对齐 Typora 0.9.98 右键结构。 -->
+      <div class="ctx-group">
+        <button class="ctx-item ctx-parent" type="button" role="menuitem" aria-haspopup="menu">
+          段落<span class="ctx-arrow">›</span>
+        </button>
+        <div class="ctx-submenu" role="menu">
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-text')">正文</button>
+          <div class="ctx-sep"></div>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-h1')">标题 1</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-h2')">标题 2</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-h3')">标题 3</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-h4')">标题 4</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-h5')">标题 5</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-h6')">标题 6</button>
+          <div class="ctx-sep"></div>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-blockquote')">引用</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-code')">代码块</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-math')">公式块</button>
+          <div class="ctx-sep"></div>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-ul')">无序列表</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-ol')">有序列表</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-task')">任务列表</button>
+          <div class="ctx-sep"></div>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-indent')">增加缩进</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-outdent')">减少缩进</button>
+        </div>
+      </div>
+      <!-- CR-49（用户反馈「插入组也补上，图片、表格、链接一起」）：复用 ctx-group
+           二级子菜单结构与既有命令（insertTable / fmt-link / save_image_file），
+           不新增能力；对齐 Typora 0.9.98 右键「插入」组。 -->
+      <div class="ctx-group">
+        <button class="ctx-item ctx-parent" type="button" role="menuitem" aria-haspopup="menu">
+          插入<span class="ctx-arrow">›</span>
+        </button>
+        <div class="ctx-submenu" role="menu">
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('insert-image')">图片</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('insert-table')">表格</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('insert-link')">链接</button>
+        </div>
+      </div>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-select-all')">全选</button>
+    </div>
+    <!-- CR-49：插入图片的隐藏文件选择器，display:none 不占布局。 -->
+    <input
+      ref="imageInputRef"
+      type="file"
+      accept="image/*"
+      class="hidden-image-input"
+      @change="onImageFileChosen"
+    />
+    <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
+    <PreferencesModal :open="prefsOpen" @close="prefsOpen = false" @readonly-change="readOnly = $event" />
+    <div class="status-hotzone" aria-hidden="true"></div>
     <StatusBar
-      :content="currentDoc"
+      :word-count="wordCount"
       :file-name="fileName"
       :dirty="dirty"
       :external-changed="externalChanged"
       :zoom="zoom"
       :source-mode="source"
       :fullscreen="fullscreen"
+      :sidebar-visible="sidebarVisible"
+      :focus="focus"
+      :typewriter="typewriter"
+      :encoding="lineEnding"
+      syntax="Markdown"
+      :line="cursorLine"
+      :column="cursorColumn"
+      :cursor-offset="cursorOffset"
       :notice="statusNotice"
+      :git="gitStats"
+      :git-active="gitPopupOpen"
+      @command="dispatchMenu"
     />
-
-    <InsertTable v-if="tableDialog" @close="tableDialog = false" @pick="onTablePick" />
-    <LinkDialog v-if="linkDialog" :initial-text="linkInitialText" @close="linkDialog = false" @submit="onLinkSubmit" />
-    <PreferencesDialog v-if="prefsDialog" @close="prefsDialog = false" @theme="onThemeChange" />
-    <HelpDialog v-if="helpDialog" @close="helpDialog = false" />
+    <!-- CR-45：Git diff 浮层，状态栏字段 / Ctrl+Shift+G 开关，点外部收起 -->
+      <GitDiffPopup
+        v-if="gitPopupOpen"
+        :text="currentDoc"
+        :path="documentManager.filePath.value"
+        @close="gitPopupOpen = false"
+      />
+      <!-- CR-58 / E-02：外部变更三选一。发现冲突才出现，三个动作各自显式，不静默覆盖。 -->
+      <ConflictDialog
+        :visible="conflictOpen"
+        :file-name="fileName"
+        @use-disk="onConflictUseDisk"
+        @save-as="onConflictSaveAs"
+        @keep-local="onConflictKeepLocal"
+        @cancel="conflictOpen = false"
+      />
   </main>
 </template>

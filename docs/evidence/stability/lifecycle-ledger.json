@@ -1,0 +1,12 @@
+{
+  "gate_id": "G-14",
+  "requirement_id": "M-8",
+  "produced_at": "2026-11-23T14:47:21.173Z",
+  "producer": "ci",
+  "command": "node scripts/verify-lifecycle.mjs",
+  "source": "src/core/lifecycle.ts",
+  "assertion": "register/dispose/exportLedger 真实执行：逆序释放、remaining=0",
+  "remaining": 0,
+  "entries": [],
+  "active": 0
+}

@@ -1,0 +1,772 @@
+<script setup lang="ts">
+/*
+ * CR-36 偏好设置中心：模态对话框，只接入**已存在的能力**，不创建空面板
+ * （UI-F10 口径）。四组偏好：主题、自动保存、Ctrl+滚轮缩放、侧栏默认视图。
+ * 全 token 样式；Escape 与遮罩点击关闭；焦点可达（UI-K08）。
+ */
+import { onBeforeUnmount, ref, watch } from "vue";
+import { invoke } from "@tauri-apps/api/core";
+import { getStoredTheme, setTheme, type Theme } from "../composables/useTheme";
+import { setSidebarDefaultView, useSidebar } from "../composables/useSidebar";
+import {
+  readCustomExports,
+  writeCustomExports,
+  type CustomExportEntry,
+} from "../composables/useCustomExports";
+
+const props = defineProps<{ open: boolean }>();
+const emit = defineEmits<{ (e: "close"): void; (e: "readonly-change", value: boolean): void }>();
+
+const { activeView } = useSidebar();
+
+const theme = ref<Theme>(getStoredTheme());
+const autosave = ref(localStorage.getItem("xinfeimd-autosave") !== "0");
+const wheelZoom = ref(localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0");
+const defaultView = ref<"files" | "outline">(activeView.value);
+/* CR-37 / T-017：默认导出目录模式（last=上次 / same=文档同目录 / custom=自定义）。 */
+const exportDirMode = ref<"last" | "same" | "custom">(
+  (localStorage.getItem("xinfeimd-export-dir") as "last" | "same" | "custom") || "last"
+);
+/* CR-51：自定义目录路径、导出后动作、frontmatter 覆盖开关（默认全关闭/无动作）。 */
+const customExportDir = ref(localStorage.getItem("xinfeimd-export-custom-dir") || "");
+const exportAfter = ref<"none" | "reveal" | "open">(
+  (localStorage.getItem("xinfeimd-export-after") as "none" | "reveal" | "open") || "none"
+);
+const frontmatterExport = ref(localStorage.getItem("xinfeimd-frontmatter-export") === "1");
+/* CR-51 / T-069：图片根目录（相对文档目录，默认 assets）与图片默认宽度（px，0=原尺寸）。 */
+const imageRoot = ref(localStorage.getItem("xinfeimd-image-root") || "assets");
+const imageWidth = ref(Number(localStorage.getItem("xinfeimd-image-width") || "0") || 0);
+/* CR-52 / T-071：图床上传默认关闭；仅显式选择后才调用外部上传器。 */
+const imageUpload = ref<"off" | "picgo" | "custom">(
+  (localStorage.getItem("xinfeimd-image-upload") as "off" | "picgo" | "custom") || "off"
+);
+const imageUploadCommand = ref(localStorage.getItem("xinfeimd-image-upload-cmd") || "");
+const imageUploadArgs = ref(localStorage.getItem("xinfeimd-image-upload-args") || "upload {file}");
+/* CR-51 / T-070：嵌入内容信任开关（默认关闭，F-21 安全模式）。 */
+const trustEmbeds = ref(localStorage.getItem("xinfeimd-trust-embeds") === "1");
+/* CR-42 / T-056：只读模式开关（写入后由 App.vue watch 生效）。 */
+const readOnly = ref(localStorage.getItem("xinfeimd-readonly") === "1");
+/* CR-50 / T-062：标题自动编号（CSS counter，默认关闭）。 */
+const headingNumber = ref(localStorage.getItem("xinfeimd-heading-number") === "1");
+/* CR-53 / T-015：自定义导出条目（默认空，不预置备用入口）。 */
+const customExports = ref<CustomExportEntry[]>(readCustomExports());
+
+/* CR-56：面板改「左侧分类 + 右侧内容」四页承载原有 10 个分组；
+   只做导航，不新增任何设置项（UI-F10：不创建空面板）。 */
+type PrefsTab = "appearance" | "editor" | "export" | "assets";
+const TABS: { id: PrefsTab; label: string }[] = [
+  { id: "appearance", label: "外观" },
+  { id: "editor", label: "编辑" },
+  { id: "export", label: "导出" },
+  { id: "assets", label: "图片与安全" },
+];
+const tab = ref<PrefsTab>("appearance");
+
+function pickTab(next: PrefsTab): void {
+  tab.value = next;
+}
+
+/* 分类导航键盘可达：↑↓ / ←→ 换页，Home / End 跳首尾（UI-K08）。
+   焦点按下标移动，不依赖 aria-selected 的重渲染时序。 */
+function onTabKeydown(event: KeyboardEvent): void {
+  const keys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];
+  if (!keys.includes(event.key)) return;
+  event.preventDefault();
+  const current = TABS.findIndex((t) => t.id === tab.value);
+  let next = current;
+  if (event.key === "Home") next = 0;
+  else if (event.key === "End") next = TABS.length - 1;
+  else if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = (current + TABS.length - 1) % TABS.length;
+  else next = (current + 1) % TABS.length;
+  tab.value = TABS[next].id;
+  (event.currentTarget as HTMLElement | null)?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+}
+
+watch(
+  () => props.open,
+  (open) => {
+    if (open) {
+      theme.value = getStoredTheme();
+      autosave.value = localStorage.getItem("xinfeimd-autosave") !== "0";
+      wheelZoom.value = localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0";
+      defaultView.value = activeView.value;
+      exportDirMode.value =
+        (localStorage.getItem("xinfeimd-export-dir") as typeof exportDirMode.value) || "last";
+      customExportDir.value = localStorage.getItem("xinfeimd-export-custom-dir") || "";
+      exportAfter.value =
+        (localStorage.getItem("xinfeimd-export-after") as typeof exportAfter.value) || "none";
+      frontmatterExport.value = localStorage.getItem("xinfeimd-frontmatter-export") === "1";
+      imageRoot.value = localStorage.getItem("xinfeimd-image-root") || "assets";
+      imageWidth.value = Number(localStorage.getItem("xinfeimd-image-width") || "0") || 0;
+      imageUpload.value =
+        (localStorage.getItem("xinfeimd-image-upload") as typeof imageUpload.value) || "off";
+      imageUploadCommand.value = localStorage.getItem("xinfeimd-image-upload-cmd") || "";
+      imageUploadArgs.value =
+        localStorage.getItem("xinfeimd-image-upload-args") || "upload {file}";
+      trustEmbeds.value = localStorage.getItem("xinfeimd-trust-embeds") === "1";
+      headingNumber.value = localStorage.getItem("xinfeimd-heading-number") === "1";
+      customExports.value = readCustomExports();
+      tab.value = "appearance";
+      document.addEventListener("keydown", onKeydown);
+    } else {
+      document.removeEventListener("keydown", onKeydown);
+    }
+  }
+);
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === "Escape") {
+    event.stopPropagation();
+    emit("close");
+  }
+}
+
+function pickTheme(value: Theme): void {
+  theme.value = value;
+  setTheme(value);
+}
+
+function toggleAutosave(): void {
+  autosave.value = !autosave.value;
+  if (autosave.value) localStorage.removeItem("xinfeimd-autosave");
+  else localStorage.setItem("xinfeimd-autosave", "0");
+}
+
+function toggleWheelZoom(): void {
+  wheelZoom.value = !wheelZoom.value;
+  if (wheelZoom.value) localStorage.removeItem("xinfeimd-ctrl-wheel-zoom");
+  else localStorage.setItem("xinfeimd-ctrl-wheel-zoom", "0");
+}
+
+function pickDefaultView(view: "files" | "outline"): void {
+  defaultView.value = view;
+  setSidebarDefaultView(view);
+}
+
+function pickExportDirMode(mode: "last" | "same" | "custom"): void {
+  exportDirMode.value = mode;
+  localStorage.setItem("xinfeimd-export-dir", mode);
+}
+
+/* CR-51 / T-017：自定义目录经原生选择器（无手填路径，避免越界输入）。 */
+async function chooseCustomDir(): Promise<void> {
+  try {
+    const picked = await invoke<string | null>("pick_directory");
+    if (!picked) return;
+    customExportDir.value = picked;
+    localStorage.setItem("xinfeimd-export-custom-dir", picked);
+    pickExportDirMode("custom");
+  } catch {
+    /* 纯浏览器环境（headless 验证）无此命令，保持原值。 */
+  }
+}
+
+function pickExportAfter(value: "none" | "reveal" | "open"): void {
+  exportAfter.value = value;
+  localStorage.setItem("xinfeimd-export-after", value);
+}
+
+function toggleFrontmatterExport(): void {
+  frontmatterExport.value = !frontmatterExport.value;
+  if (frontmatterExport.value) localStorage.setItem("xinfeimd-frontmatter-export", "1");
+  else localStorage.removeItem("xinfeimd-frontmatter-export");
+}
+
+/* CR-51 / T-069：图片根目录与默认宽度。根目录只接受安全相对路径，
+   与 Rust save_image_file 同一白名单口径，双重防护。 */
+function onImageRootInput(value: string): void {
+  const safe = value.length <= 120 && !value.includes("..") &&
+    !/^[a-zA-Z]:[\\/]/.test(value) && !/^[\\/]/.test(value) &&
+    (value === "" || /^[\w/-]+$/.test(value));
+  if (!safe) return;
+  imageRoot.value = value;
+  if (value) localStorage.setItem("xinfeimd-image-root", value);
+  else localStorage.removeItem("xinfeimd-image-root");
+}
+
+function onImageWidthInput(value: string): void {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0 || n > 4096) return;
+  imageWidth.value = Math.floor(n);
+  if (n > 0) localStorage.setItem("xinfeimd-image-width", String(Math.floor(n)));
+  else localStorage.removeItem("xinfeimd-image-width");
+}
+
+/* CR-53 / T-015：自定义导出条目——增删、上下排序、字段编辑；
+   任何变更写 localStorage 后经事件通知 App 同步原生菜单（避免组件直接依赖 window 逻辑）。 */
+function persistCustomExports(): void {
+  writeCustomExports(customExports.value);
+  window.dispatchEvent(new CustomEvent("xinfeimd:custom-exports-change"));
+}
+function addCustomExport(): void {
+  if (customExports.value.length >= 20) return;
+  const used = new Set(customExports.value.map((e) => e.id));
+  let n = 1;
+  while (used.has(`custom-${n}`)) n += 1;
+  customExports.value.push({
+    id: `custom-${n}`,
+    name: `自定义导出 ${n}`,
+    command: "",
+    args: ["{file}", "-o", "{out}"],
+    outName: `export-${n}.md`,
+    enabled: false,
+  });
+  persistCustomExports();
+}
+function removeCustomExport(id: string): void {
+  customExports.value = customExports.value.filter((e) => e.id !== id);
+  persistCustomExports();
+}
+function moveCustomExport(index: number, delta: number): void {
+  const target = index + delta;
+  if (target < 0 || target >= customExports.value.length) return;
+  const next = [...customExports.value];
+  [next[index], next[target]] = [next[target], next[index]];
+  customExports.value = next;
+  persistCustomExports();
+}
+function updateCustomExport(id: string, key: keyof CustomExportEntry, value: string | boolean | string[]): void {
+  const entry = customExports.value.find((e) => e.id === id);
+  if (!entry) return;
+  (entry as unknown as Record<string, string | boolean | string[]>)[key] = value;
+  persistCustomExports();
+}
+
+/* CR-52 / T-071：上传器三档，默认 off；命令与参数只做前端同步校验，
+   真正拦截在 Rust upload_image（无 shell、控制字符与元字符拒绝）。 */
+function pickImageUploadProvider(value: "off" | "picgo" | "custom"): void {
+  imageUpload.value = value;
+  localStorage.setItem("xinfeimd-image-upload", value);
+}
+
+function onImageUploadCommandInput(value: string): void {
+  const safe = value.length <= 260 && !value.includes("..") &&
+    !/[\r\n\0&|;<>$`'"\u0000-\u001f]/.test(value) &&
+    (value === "" || value.startsWith("/") || value.startsWith("\\") ||
+      /^[a-zA-Z]:[\\/]/.test(value) || /^[\w.-]+$/.test(value));
+  if (!safe) return;
+  imageUploadCommand.value = value;
+  if (value) localStorage.setItem("xinfeimd-image-upload-cmd", value);
+  else localStorage.removeItem("xinfeimd-image-upload-cmd");
+}
+
+function onImageUploadArgsInput(value: string): void {
+  const tokens = value.trim().split(/\s+/).filter(Boolean);
+  const safe = value.length <= 600 && tokens.length <= 12 &&
+    tokens.every((token) => token.length <= 300) &&
+    !/[\r\n\0&|;<>$`'"\u0000-\u001f]/.test(value);
+  if (!safe) return;
+  imageUploadArgs.value = value;
+  localStorage.setItem("xinfeimd-image-upload-args", value);
+}
+
+/* CR-51 / T-070：切换信任即时广播给编辑器（html 节点视图订阅同源事件）。 */
+function toggleTrustEmbeds(): void {
+  trustEmbeds.value = !trustEmbeds.value;
+  if (trustEmbeds.value) {
+    localStorage.setItem("xinfeimd-trust-embeds", "1");
+    document.documentElement.setAttribute("data-trust-embeds", "1");
+  } else {
+    localStorage.removeItem("xinfeimd-trust-embeds");
+    document.documentElement.removeAttribute("data-trust-embeds");
+  }
+  window.dispatchEvent(new CustomEvent("xinfeimd:trust-embeds", { detail: trustEmbeds.value }));
+}
+
+function toggleReadOnly(): void {
+  readOnly.value = !readOnly.value;
+  if (readOnly.value) localStorage.setItem("xinfeimd-readonly", "1");
+  else localStorage.removeItem("xinfeimd-readonly");
+  /* CR-42：通知 App 同步 editable（编辑器即时生效，不经 reload）。 */
+  emit("readonly-change", readOnly.value);
+}
+
+/* CR-50 / T-062：切换标题编号，即时挂 <html data-heading-number>。 */
+function toggleHeadingNumber(): void {
+  headingNumber.value = !headingNumber.value;
+  if (headingNumber.value) {
+    localStorage.setItem("xinfeimd-heading-number", "1");
+    document.documentElement.setAttribute("data-heading-number", "1");
+  } else {
+    localStorage.removeItem("xinfeimd-heading-number");
+    document.documentElement.removeAttribute("data-heading-number");
+  }
+}
+
+onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
+</script>
+
+<template>
+  <div v-if="open" class="prefs-mask" @click.self="emit('close')">
+    <div class="prefs-dialog" role="dialog" aria-modal="true" aria-label="偏好设置">
+      <header class="prefs-header">
+        <span class="prefs-title">偏好设置</span>
+        <button class="prefs-close" type="button" title="关闭" @click="emit('close')">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+        </button>
+      </header>
+
+      <!-- CR-56：左分类 + 右内容。10 个分组按页显隐（v-show 保留 DOM，
+           既有验证脚本的选择器与状态不失效）。 -->
+      <nav class="prefs-nav" role="tablist" aria-orientation="vertical" aria-label="设置分类" @keydown="onTabKeydown">
+        <button
+          v-for="t in TABS"
+          :key="t.id"
+          class="prefs-nav-item"
+          :class="{ active: tab === t.id }"
+          type="button"
+          role="tab"
+          :aria-selected="tab === t.id"
+          :tabindex="tab === t.id ? 0 : -1"
+          @click="pickTab(t.id)"
+        >{{ t.label }}</button>
+      </nav>
+
+      <div class="prefs-body">
+        <section v-show="tab === 'appearance'" class="prefs-group">
+          <h3 class="prefs-label">主题</h3>
+          <div class="prefs-options" role="radiogroup" aria-label="主题">
+            <button class="prefs-option" data-pref="theme-light" :class="{ active: theme === 'light' }" type="button" role="radio" :aria-checked="theme === 'light'" @click="pickTheme('light')">浅色</button>
+            <button class="prefs-option" data-pref="theme-dark" :class="{ active: theme === 'dark' }" type="button" role="radio" :aria-checked="theme === 'dark'" @click="pickTheme('dark')">深色</button>
+          </div>
+        </section>
+
+        <section v-show="tab === 'editor'" class="prefs-group">
+          <h3 class="prefs-label">自动保存</h3>
+          <button class="prefs-switch" data-pref="autosave" :class="{ on: autosave }" type="button" role="switch" :aria-checked="autosave" @click="toggleAutosave">
+            <span class="prefs-switch-text">自动保存</span>
+            <span class="prefs-knob"></span>
+          </button>
+          <p class="prefs-hint prefs-hint-wrap">停止输入 30 秒后写入磁盘；关闭后仅 Ctrl+S 手动保存。</p>
+        </section>
+
+        <section v-show="tab === 'editor'" class="prefs-group">
+          <h3 class="prefs-label">编辑区</h3>
+          <button class="prefs-switch" data-pref="wheel-zoom" :class="{ on: wheelZoom }" type="button" role="switch" :aria-checked="wheelZoom" @click="toggleWheelZoom">
+            <span class="prefs-switch-text">按住 Ctrl 滚动鼠标滚轮缩放</span>
+            <span class="prefs-knob"></span>
+          </button>
+          <button class="prefs-switch" data-pref="readonly" :class="{ on: readOnly }" type="button" role="switch" :aria-checked="readOnly" @click="toggleReadOnly">
+            <span class="prefs-switch-text">只读模式</span>
+            <span class="prefs-knob"></span>
+          </button>
+          <p class="prefs-hint prefs-hint-wrap">只读模式下内容不可编辑，链接仍可点击。</p>
+          <button class="prefs-switch" data-pref="heading-number" :class="{ on: headingNumber }" type="button" role="switch" :aria-checked="headingNumber" @click="toggleHeadingNumber">
+            <span class="prefs-switch-text">标题自动编号</span>
+            <span class="prefs-knob"></span>
+          </button>
+        </section>
+
+        <section v-show="tab === 'appearance'" class="prefs-group">
+          <h3 class="prefs-label">侧栏默认视图</h3>
+          <div class="prefs-options" role="radiogroup" aria-label="侧栏默认视图">
+            <button class="prefs-option" data-pref="view-files" :class="{ active: defaultView === 'files' }" type="button" role="radio" :aria-checked="defaultView === 'files'" @click="pickDefaultView('files')">文件</button>
+            <button class="prefs-option" data-pref="view-outline" :class="{ active: defaultView === 'outline' }" type="button" role="radio" :aria-checked="defaultView === 'outline'" @click="pickDefaultView('outline')">大纲</button>
+          </div>
+        </section>
+
+        <section v-show="tab === 'export'" class="prefs-group">
+          <h3 class="prefs-label">默认导出目录</h3>
+          <div class="prefs-options" role="radiogroup" aria-label="默认导出目录">
+            <button class="prefs-option" data-pref="export-dir-last" :class="{ active: exportDirMode === 'last' }" type="button" role="radio" :aria-checked="exportDirMode === 'last'" @click="pickExportDirMode('last')">上次导出目录</button>
+            <button class="prefs-option" data-pref="export-dir-same" :class="{ active: exportDirMode === 'same' }" type="button" role="radio" :aria-checked="exportDirMode === 'same'" @click="pickExportDirMode('same')">文档同目录</button>
+            <button class="prefs-option" data-pref="export-dir-custom" :class="{ active: exportDirMode === 'custom' }" type="button" role="radio" :aria-checked="exportDirMode === 'custom'" @click="chooseCustomDir">自定义目录…</button>
+          </div>
+          <p v-if="exportDirMode === 'custom' && customExportDir" class="prefs-hint">{{ customExportDir }}</p>
+        </section>
+
+        <section v-show="tab === 'export'" class="prefs-group">
+          <h3 class="prefs-label">导出后动作</h3>
+          <div class="prefs-options" role="radiogroup" aria-label="导出后动作">
+            <button class="prefs-option" data-pref="after-none" :class="{ active: exportAfter === 'none' }" type="button" role="radio" :aria-checked="exportAfter === 'none'" @click="pickExportAfter('none')">不打开</button>
+            <button class="prefs-option" data-pref="after-reveal" :class="{ active: exportAfter === 'reveal' }" type="button" role="radio" :aria-checked="exportAfter === 'reveal'" @click="pickExportAfter('reveal')">打开所在目录</button>
+            <button class="prefs-option" data-pref="after-open" :class="{ active: exportAfter === 'open' }" type="button" role="radio" :aria-checked="exportAfter === 'open'" @click="pickExportAfter('open')">打开文件</button>
+          </div>
+        </section>
+
+        <section v-show="tab === 'export'" class="prefs-group">
+          <h3 class="prefs-label">导出高级</h3>
+          <button class="prefs-switch" data-pref="frontmatter" :class="{ on: frontmatterExport }" type="button" role="switch" :aria-checked="frontmatterExport" @click="toggleFrontmatterExport">
+            <span class="prefs-switch-text">允许 frontmatter 覆盖导出设置</span>
+            <span class="prefs-knob"></span>
+          </button>
+        </section>
+
+        <section v-show="tab === 'assets'" class="prefs-group">
+          <h3 class="prefs-label">图片</h3>
+          <label class="prefs-field">
+            <span>根目录（相对文档）</span>
+            <input class="prefs-input" data-pref="image-root" type="text" :value="imageRoot" placeholder="assets" @change="onImageRootInput(($event.target as HTMLInputElement).value)" />
+          </label>
+          <label class="prefs-field">
+            <span>默认宽度（px，0 = 原尺寸）</span>
+            <input class="prefs-input" data-pref="image-width" type="number" min="0" max="4096" :value="imageWidth" @change="onImageWidthInput(($event.target as HTMLInputElement).value)" />
+          </label>
+          <span class="prefs-sublabel">图床上传</span>
+          <div class="prefs-options" role="radiogroup" aria-label="图床上传">
+            <button class="prefs-option" data-pref="upload-off" :class="{ active: imageUpload === 'off' }" type="button" role="radio" :aria-checked="imageUpload === 'off'" @click="pickImageUploadProvider('off')">关闭</button>
+            <button class="prefs-option" data-pref="upload-picgo" :class="{ active: imageUpload === 'picgo' }" type="button" role="radio" :aria-checked="imageUpload === 'picgo'" @click="pickImageUploadProvider('picgo')">PicGo/PicList</button>
+            <button class="prefs-option" data-pref="upload-custom" :class="{ active: imageUpload === 'custom' }" type="button" role="radio" :aria-checked="imageUpload === 'custom'" @click="pickImageUploadProvider('custom')">自定义命令</button>
+          </div>
+          <p v-if="imageUpload === 'picgo'" class="prefs-hint prefs-hint-wrap">使用 PATH 中的 picgo upload；失败自动回退本地图片。</p>
+          <template v-if="imageUpload === 'custom'">
+            <label class="prefs-field">
+              <span>可执行文件</span>
+              <input class="prefs-input" data-pref="upload-cmd" type="text" :value="imageUploadCommand" placeholder="picgo 或上传器路径" @change="onImageUploadCommandInput(($event.target as HTMLInputElement).value)" />
+            </label>
+            <label class="prefs-field">
+              <span>参数（{file} = 本地图片）</span>
+              <input class="prefs-input" data-pref="upload-args" type="text" :value="imageUploadArgs" placeholder="upload {file}" @change="onImageUploadArgsInput(($event.target as HTMLInputElement).value)" />
+            </label>
+          </template>
+        </section>
+
+        <section v-show="tab === 'assets'" class="prefs-group">
+          <h3 class="prefs-label">嵌入内容安全</h3>
+          <button class="prefs-switch" data-pref="trust-embeds" :class="{ on: trustEmbeds }" type="button" role="switch" :aria-checked="trustEmbeds" @click="toggleTrustEmbeds">
+            <span class="prefs-switch-text">允许渲染嵌入内容</span>
+            <span class="prefs-knob"></span>
+          </button>
+          <p class="prefs-hint prefs-hint-wrap">关闭时白名单内的视频/嵌入仅显示源码，不发起网络请求。</p>
+        </section>
+
+        <!-- CR-53 / T-015：自定义导出条目（默认空；命令/参数无 shell，语法 {file}/{out}）。 -->
+        <section v-show="tab === 'export'" class="prefs-group">
+          <h3 class="prefs-label">自定义导出</h3>
+          <p class="prefs-hint prefs-hint-wrap">命令与参数为独立 argv（不经 shell）；{file}=当前 md，{out}=输出文件。</p>
+          <template v-for="(entry, index) in customExports" :key="entry.id">
+            <div class="export-entry">
+              <div class="export-entry-head">
+                <label class="prefs-field export-name">
+                  <span>名称</span>
+                  <input class="prefs-input" :value="entry.name" maxlength="60" @change="updateCustomExport(entry.id, 'name', ($event.target as HTMLInputElement).value)" />
+                </label>
+                <button class="export-mini" type="button" :disabled="index === 0" title="上移" @click="moveCustomExport(index, -1)">↑</button>
+                <button class="export-mini" type="button" :disabled="index === customExports.length - 1" title="下移" @click="moveCustomExport(index, 1)">↓</button>
+                <button class="export-mini export-danger" type="button" title="删除" @click="removeCustomExport(entry.id)">×</button>
+              </div>
+              <label class="prefs-field export-full">
+                <span>命令</span>
+                <input class="prefs-input export-full" :value="entry.command" maxlength="260" placeholder="PATH 中可执行名或绝对路径，如 pandoc" @change="updateCustomExport(entry.id, 'command', ($event.target as HTMLInputElement).value)" />
+              </label>
+              <label class="prefs-field export-full">
+                <span>参数</span>
+                <input class="prefs-input export-full" :value="entry.args.join(' ')" placeholder="空格分隔，如 {file} -o {out}" @change="updateCustomExport(entry.id, 'args', ($event.target as HTMLInputElement).value.trim().split(/\s+/).filter(Boolean))" />
+              </label>
+              <label class="prefs-field export-full">
+                <span>输出文件</span>
+                <input class="prefs-input export-full" :value="entry.outName" maxlength="120" placeholder="当前文档同目录，如 export.md" @change="updateCustomExport(entry.id, 'outName', ($event.target as HTMLInputElement).value)" />
+              </label>
+              <button class="prefs-switch" data-pref="export-entry-enabled" :class="{ on: entry.enabled }" type="button" role="switch" :aria-checked="entry.enabled" @click="updateCustomExport(entry.id, 'enabled', !entry.enabled)">
+                <span class="prefs-switch-text">在导出菜单中显示</span>
+                <span class="prefs-knob"></span>
+              </button>
+            </div>
+          </template>
+          <button class="prefs-add" type="button" :disabled="customExports.length >= 20" @click="addCustomExport">+ 新增导出条目</button>
+        </section>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.prefs-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-mask);
+}
+/* CR-56：360px 单列长卷 → 760px 两列（左分类 / 右内容）。
+   原实现 10 个分组堆叠共 758px 高，被 546px 的框裁掉底部三组且药丸被迫换行。 */
+.prefs-dialog {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 760px;
+  max-width: calc(100vw - 64px);
+  /* 内容实测：外观 178 / 编辑 285 / 导出 349 / 图片 288（含内边距）。
+     取 460 既容下最长页不滚动，也不像 620 那样在大半屏留白。 */
+  height: min(460px, calc(100vh - 64px));
+  overflow: hidden;
+  background: var(--bg-menu);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sidebar);
+  color: var(--fg-primary);
+}
+.prefs-header {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 12px 24px;
+  border-bottom: var(--border-w) solid var(--border);
+}
+.prefs-nav {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-right: var(--border-w) solid var(--border);
+  background: var(--bg-chrome);
+}
+.prefs-nav-item {
+  height: 32px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--fg-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--dur-hover), background-color var(--dur-hover);
+}
+.prefs-nav-item:hover {
+  color: var(--fg-primary);
+  background: var(--bg-sidebar-hover);
+}
+.prefs-nav-item.active {
+  color: var(--fg-selected);
+  background: var(--bg-selected);
+  font-weight: var(--fw-semibold);
+}
+.prefs-title {
+  font-size: var(--fs-sidebar);
+  font-weight: var(--fw-semibold);
+}
+.prefs-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition: color var(--dur-hover), background-color var(--dur-hover);
+}
+.prefs-close:hover {
+  color: var(--fg-primary);
+  background: var(--bg-sidebar-hover);
+}
+.prefs-body {
+  grid-column: 2;
+  grid-row: 2;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.prefs-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.prefs-label {
+  margin: 0 0 4px;
+  font-size: var(--fs-sidebar);
+  color: var(--fg-primary);
+  font-weight: var(--fw-semibold);
+}
+/* 组内二级标题（如「图床上传」），比组标题弱一档。 */
+.prefs-sublabel {
+  margin-top: 8px;
+  color: var(--fg-secondary);
+  font-size: var(--fs-statusbar);
+}
+.prefs-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.prefs-option {
+  min-height: 28px;
+  padding: 4px 12px;
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-chrome);
+  color: var(--fg-secondary);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-hover), background-color var(--dur-hover), border-color var(--dur-hover);
+}
+.prefs-option:hover {
+  color: var(--fg-primary);
+  background: var(--bg-sidebar-hover);
+}
+.prefs-option.active {
+  color: var(--fg-selected);
+  background: var(--bg-selected);
+  border-color: transparent;
+}
+/* CR-51：自定义目录只读回显（长路径截断，不新增视觉层级）。 */
+.prefs-hint {
+  margin: 0;
+  overflow: hidden;
+  color: var(--fg-secondary);
+  font-size: var(--fs-statusbar);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* CR-56：组内说明紧贴上方控件、与下一个分组标题拉开（flex gap 8 → 上 4 / 下 8）。 */
+.prefs-group .prefs-hint {
+  margin-top: -4px;
+}
+/* CR-53：说明型提示需完整可读，允许换行；路径回显仍走上面的单行截断。 */
+.prefs-hint-wrap {
+  overflow: visible;
+  white-space: normal;
+  line-height: var(--sp-paragraph);
+}
+/* CR-51：偏好输入行（沿用控件 token，无裸值）。 */
+/* CR-56：输入行改为「固定标签列 + 自适应输入列」，宽面板下不再把标签挤成竖排。 */
+.prefs-field {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  color: var(--fg-primary);
+  font-size: var(--fs-sidebar);
+}
+.prefs-input {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-app);
+  color: var(--fg-primary);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sidebar);
+}
+/* CR-56：开关从「整行大药丸」改为行式——名称左、旋钮右，
+   状态只由旋钮表达，不再把「已开启（…）/已关闭」写进文案。 */
+.prefs-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 32px;
+  /* 不用负外边距撑宽：width:100% 下负 margin 只会让整行左移、旋钮离内容右边界内缩。 */
+  padding: 4px 0;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--fg-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--dur-hover), background-color var(--dur-hover);
+}
+.prefs-switch-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.prefs-switch:hover {
+  background: var(--bg-sidebar-hover);
+}
+.prefs-knob {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 18px;
+  border-radius: var(--radius-float);
+  background: var(--border);
+  position: relative;
+  transition: background-color var(--dur-hover);
+}
+.prefs-knob::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bg-menu);
+  transition: transform var(--dur-hover);
+}
+.prefs-switch.on .prefs-knob {
+  background: var(--accent);
+}
+.prefs-switch.on .prefs-knob::after {
+  transform: translateX(14px);
+}
+/* CR-53 / T-015：自定义导出条目列表——全部复用既有 token，无新裸值。 */
+.export-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-btn-gap);
+  padding: var(--sp-btn-gap);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
+}
+.export-entry-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-actions-gap);
+}
+.export-name {
+  flex: 1 1 auto;
+}
+/* CR-53：命令/参数/输出文件名在窄面板内纵向堆叠，避免标签被输入框挤压成竖排。 */
+.export-full {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 100%;
+}
+.export-full input.prefs-input {
+  width: 100%;
+}
+.export-mini {
+  flex: 0 0 auto;
+  min-width: 22px;
+  padding: var(--sp-actions-pad-x);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-chrome);
+  color: var(--fg-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.export-mini:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.export-danger {
+  color: var(--danger);
+}
+.prefs-add {
+  min-height: 32px;
+  margin-top: 4px;
+  padding: 4px 8px;
+  border: var(--border-w) dashed var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-chrome);
+  color: var(--fg-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.prefs-add:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+</style>

@@ -13,21 +13,28 @@
         <div class="conflict-heading">
           <h2 id="conflict-title" class="conflict-title">文件已在编辑器之外被修改</h2>
           <p class="conflict-desc">
-            {{ fileName }} 在磁盘上被其他程序改动，本地还有未保存的内容。请选择处理方式——不会自动覆盖任何一方。
+            {{ fileName }} 在磁盘上被其他程序改动，本地还有未保存的内容。推荐「另存为新文件」——本地和磁盘内容都不会丢失。
           </p>
         </div>
       </header>
       <div class="conflict-actions">
         <button class="conflict-action" type="button" data-conflict="use-disk" @click="emit('use-disk')">
-          <span class="conflict-action-label">采用磁盘版本</span>
+          <span class="conflict-action-row">
+            <span class="conflict-action-label">采用磁盘版本</span>
+          </span>
           <span class="conflict-action-hint">放弃本地未保存内容，以磁盘当前内容为准</span>
         </button>
-        <button class="conflict-action" type="button" data-conflict="save-as" @click="emit('save-as')">
-          <span class="conflict-action-label">另存为新文件</span>
-          <span class="conflict-action-hint">本地内容另存一份，磁盘原文件保持不动</span>
+        <button class="conflict-action is-recommended" type="button" data-conflict="save-as" @click="emit('save-as')">
+          <span class="conflict-action-row">
+            <span class="conflict-action-label">另存为新文件</span>
+            <span class="conflict-badge">推荐</span>
+          </span>
+          <span class="conflict-action-hint">本地内容另存一份，磁盘原文件保持不动，两份内容都不丢失</span>
         </button>
         <button class="conflict-action is-danger" type="button" data-conflict="keep-local" @click="emit('keep-local')">
-          <span class="conflict-action-label">保留本地并覆盖磁盘</span>
+          <span class="conflict-action-row">
+            <span class="conflict-action-label">保留本地并覆盖磁盘</span>
+          </span>
           <span class="conflict-action-hint">用本地内容替换磁盘版本，外部改动会丢失</span>
         </button>
       </div>
@@ -51,8 +58,9 @@ const emit = defineEmits<{
 
 <style scoped>
 /* CR-58 / E-02 + CR-64 + CR-67 方案 B「现代卡片」重做 + 规范 3.1：外部变更三选一。
-   S-04 要求三个结果都正确，因此三个动作必须各自显式触发，不设 primary 暗示首选；
-   只改视觉，data-* 钩子不变。 */
+   CR-69（D-40）按钮分级修订：三个动作仍各自显式触发（S-04 行为不变），
+   但视觉上给唯一安全项「另存为新文件」加推荐描边与「推荐」徽标作为视觉重点；
+   覆盖磁盘项去掉抢眼的红色描边，只保留红色文字警示。data-* 钩子不变。 */
 .conflict-mask {
   position: fixed;
   inset: 0;
@@ -137,20 +145,35 @@ const emit = defineEmits<{
 .conflict-action:hover {
   background: var(--bg-menu-hover);
 }
+.conflict-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-btn-gap);
+}
 .conflict-action-label {
   font-weight: var(--fw-semibold);
   font-size: var(--fs-menu);
+}
+/* CR-69 视觉重点：唯一安全项加推荐徽标 + 强调描边，引导用户先看它。 */
+.conflict-action.is-recommended {
+  border-color: var(--fg-selected);
+  background: var(--bg-selected);
+}
+.conflict-badge {
+  flex: 0 0 auto;
+  padding: 0 var(--sp-btn-gap);
+  border-radius: var(--radius-panel);
+  background: var(--accent);
+  color: var(--fg-on-accent);
+  font-size: var(--fs-statusbar);
 }
 .conflict-action-hint {
   color: var(--fg-secondary);
   font-size: var(--fs-statusbar);
   line-height: var(--lh-sidebar);
 }
-/* 唯一带风险色的动作：覆盖会丢外部改动。透明底 + 警示描边与文字，不用大面积红底。 */
-.conflict-action.is-danger {
-  background: transparent;
-  border-color: var(--alert-caution);
-}
+/* 破坏性动作只用红色文字警示，不再用红描边抢视觉重点（CR-69）。 */
 .conflict-action.is-danger .conflict-action-label {
   color: var(--alert-caution);
 }

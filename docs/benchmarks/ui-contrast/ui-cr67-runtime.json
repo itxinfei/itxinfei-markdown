@@ -1,6 +1,6 @@
 {
   "schema": "cr67-modal-focus-v2",
-  "generated_at": "2026-11-25T11:20:52.903Z",
+  "generated_at": "2026-11-25T11:36:56.786Z",
   "mode": "Tauri dev 真实桌面窗口（CDP 9222）",
   "plan": "方案 B 现代卡片（人类对话选定 2026-11-25）",
   "light": {
@@ -9,7 +9,7 @@
     "cardShadow": "rgba(15, 25, 38, 0.28) 0px 24px 48px 0px, rgba(15, 25, 38, 0.1) 0px 4px 10px 0px",
     "deltaX": 0,
     "deltaY": 0.0078125,
-    "cardH": 273,
+    "cardH": 242,
     "iconSize": 40,
     "iconBg": "rgb(232, 238, 245)",
     "itemBg": "rgb(250, 250, 250)",
@@ -19,8 +19,8 @@
       "r": "8px"
     },
     "danger": {
-      "h": 32,
-      "r": "8px"
+      "h": 16,
+      "r": "0px"
     },
     "secondary": {
       "h": 32,
@@ -50,7 +50,7 @@
     ],
     "cancelH": 32
   },
-  "cardHeight": 273,
+  "cardHeight": 242,
   "screenshots": [
     "ui-cr67-recovery-2x.png",
     "ui-cr67-recovery-dark-2x.png",

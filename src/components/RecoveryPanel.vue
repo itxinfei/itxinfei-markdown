@@ -22,15 +22,17 @@
           <div class="recovery-info">
             <span class="recovery-name" :title="draft.path">{{ draft.fileName }}</span>
             <span class="recovery-meta">
-              {{ draft.chars }} 字 · {{ ageText(draft.ageMs) }} · 磁盘版本{{ draft.diskChanged ? "已变更" : "未变" }}
+              <span class="recovery-meta-text">
+                {{ draft.chars }} 字 · {{ ageText(draft.ageMs) }} · 磁盘版本{{ draft.diskChanged ? "已变更" : "未变" }}
+              </span>
+              <button class="recovery-discard" type="button" data-recovery="discard" @click="emit('discard', draft.docId)">
+                丢弃
+              </button>
             </span>
           </div>
           <div class="recovery-side">
             <button class="recovery-action is-primary" type="button" data-recovery="restore" @click="emit('restore', draft.docId)">
               恢复草稿
-            </button>
-            <button class="recovery-action is-danger" type="button" data-recovery="discard" @click="emit('discard', draft.docId)">
-              丢弃
             </button>
           </div>
         </li>
@@ -71,7 +73,9 @@ function ageText(ageMs: number): string {
 </script>
 
 <style scoped>
-/* CR-67 方案 B「现代卡片」重做：图标头部 + 草稿信息卡 + 右侧竖排主按钮。
+/* CR-67 方案 B「现代卡片」重做：图标头部 + 草稿信息卡 + 右侧主按钮。
+   CR-69 按钮分级：卡上只留一个视觉重点（主按钮「恢复草稿」），
+   丢弃降级为元信息行内的红色文字链接；页脚两个动作均弱化。
    CR-62 / S-06 的业务行为与 data-* 钩子不变，只改视觉层。 */
 .recovery-mask {
   position: fixed;
@@ -165,11 +169,33 @@ function ageText(ageMs: number): string {
   white-space: nowrap;
 }
 .recovery-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-btn-gap);
   color: var(--fg-muted);
   font-size: var(--fs-statusbar);
+}
+.recovery-meta-text {
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* CR-69 弱化破坏性动作：丢弃降级为红色文字链接（无描边无底色），
+   视觉唯一重点是主按钮「恢复草稿」；data-recovery 钩子不变。 */
+.recovery-discard {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--alert-caution);
+  font-family: inherit;
+  font-size: var(--fs-statusbar);
+  cursor: pointer;
+}
+.recovery-discard:hover {
+  text-decoration: underline;
 }
 .recovery-side {
   flex: 0 0 auto;
@@ -202,12 +228,6 @@ function ageText(ageMs: number): string {
 }
 .recovery-action.is-primary:hover {
   background: var(--accent);
-}
-/* danger 走透明底 + 警示描边与文字，不用大面积红底（规范 3.1）。 */
-.recovery-action.is-danger {
-  background: transparent;
-  border-color: var(--alert-caution);
-  color: var(--alert-caution);
 }
 .recovery-footer {
   display: flex;

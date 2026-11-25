@@ -71,11 +71,13 @@ ck("RecoveryPanel 用 default 档 + 模态 padding + 标题字号",
 ck("ConflictDialog 用 compact 档 + 模态 padding + 标题字号",
   conflict.includes("var(--ui-modal-w-compact)") && conflict.includes("var(--sp-modal-pad)") &&
   conflict.includes("var(--fs-dialog-title)"));
-ck("恢复面板四级按钮层级齐全",
-  ["is-primary", "is-danger", "data-recovery=\"disk\"", "data-recovery=\"later\""].every((s) => recovery.includes(s)));
-ck("primary 实心底 + --fg-on-accent，danger 透明底 + 警示色",
+/* CR-53 惯例同步：CR-69 按钮分级把「丢弃」降级为红色文字链接（is-danger 类删除），
+   断言改为「主按钮层级 + 弱化链接样式」。 */
+ck("恢复面板按钮层级齐全（主按钮 + 弱化丢弃链接）",
+  ["is-primary", "recovery-discard", "data-recovery=\"disk\"", "data-recovery=\"later\""].every((s) => recovery.includes(s)));
+ck("primary 实心底 + --fg-on-accent，丢弃链接透明底 + 警示色",
   /\.recovery-action\.is-primary\s*\{[^}]*background:\s*var\(--accent\)[^}]*color:\s*var\(--fg-on-accent\)/s.test(recovery) &&
-  /\.recovery-action\.is-danger\s*\{[^}]*background:\s*transparent[^}]*--alert-caution/s.test(recovery));
+  /\.recovery-discard\s*\{[^}]*background:\s*transparent[^}]*--alert-caution/s.test(recovery));
 /* CR-53 惯例同步：CR-67 方案 B 将模态动作按钮升到 --ui-modal-btn-h(32px)，
    全局控件 28px 断言随之收窄为「模态按钮走模态档」。 */
 ck("按钮高度走模态档 --ui-modal-btn-h（CR-67 方案 B）",

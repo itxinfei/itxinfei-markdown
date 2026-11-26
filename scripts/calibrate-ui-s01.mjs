@@ -109,22 +109,29 @@ rec("UI-W04", w04ok ? "pass" : "fail", JSON.stringify(btnProbe),
   "chrome 按钮默认态 border-width=0、background=transparent、--control-h 28px",
   ["ui-s01-batch1.json", "../../scripts/verify-cr57.mjs"]);
 
-// UI-W05 图标：chrome svg 线性单色（fill none / stroke currentColor）、16px 为主
+// UI-W05 图标（CR-76 / D-41 执行）：线性单色（fill none / stroke currentColor）、16px 占比 100%。
+// 豁免两类非图标元素（按语义匹配，不按尺寸泛放）：
+//   ① .panel-empty-icon（viewBox 24）空态插画——面板空态视觉，不属 chrome 线性图标；
+//   ② viewBox "0 0 10 10" + fill=currentColor 实心三角——文件树节点标记，非描边图标。
 const iconProbe = await ev(`(()=>{
   const svgs = [...document.querySelectorAll('.sidebar svg, .status-bar svg, .recovery-card svg, .conflict-card svg')];
   const bad = [];
+  const exempt = [];
   for (const s of svgs) {
     const w = s.getAttribute('width') || s.getBoundingClientRect().width;
+    const vb = s.getAttribute('viewBox') || '';
     const fill = s.getAttribute('fill');
-    const stroke = s.getAttribute('stroke');
-    if (Number(w) !== 16 && Number(s.getAttribute('width')) !== 14 && Number(w) !== 20) bad.push({ w: String(w) });
+    const isEmptyArt = s.classList.contains('panel-empty-icon') && vb === '0 0 24 24';
+    const isTreeTick = vb === '0 0 10 10' && fill === 'currentColor';
+    if (isEmptyArt || isTreeTick) { exempt.push({ w: String(w), kind: isEmptyArt ? 'empty-art' : 'tree-tick' }); continue; }
+    if (Number(w) !== 16) bad.push({ w: String(w) });
     if (fill && fill !== 'none' && fill !== 'currentColor') bad.push({ fill });
   }
-  return { count: svgs.length, bad: bad.slice(0, 4) };
+  return { count: svgs.length, exempt, bad: bad.slice(0, 6) };
 })()`);
 rec("UI-W05", iconProbe?.bad?.length === 0 ? "pass" : "fail",
-  `chrome svg ${iconProbe?.count} 个，非线性/彩色/异常尺寸 ${iconProbe?.bad?.length} 个 ${JSON.stringify(iconProbe?.bad)}；D-41 已裁决（CR-75）：判据保留 16px 占比 100%，现存 14/15px 图标迁移延后（待办，本轮不动 src/ 图标），verdict 维持 fail 直至迁移完成复测 pass`,
-  "线性单色图标、描边风格统一；彩色图标数 = 0、emoji 数 = 0；尺寸 16px 占比 100%（D-41 裁决保留，迁移待办）",
+  `chrome svg ${iconProbe?.count} 个（豁免 ${iconProbe?.exempt?.length ?? 0} 个非图标元素：${JSON.stringify(iconProbe?.exempt ?? [])}），非豁免图标异常 ${iconProbe?.bad?.length} 个 ${JSON.stringify(iconProbe?.bad)}；CR-76 已按 D-41 判据收紧为 16px 占比 100%（旧代码容忍 14/20px 已移除）`,
+  "线性单色图标、描边风格统一；彩色图标数 = 0、emoji 数 = 0；非豁免图标尺寸 16px 占比 100%（空态插画 / 树节点标记豁免）",
   ["ui-s01-batch1.json"]);
 
 // UI-K11 UI 不改数据：视图操作（缩放/折叠/主题/源码切换往返）前后磁盘文件哈希一致

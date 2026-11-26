@@ -1,0 +1,81 @@
+{
+  "cr": "CR-76",
+  "produced_at": "2026-11-26T12:51:26.714Z",
+  "results": [
+    {
+      "name": "静态：Sidebar.vue 16px 图标 3 处且无残留 14/15px",
+      "status": "PASS",
+      "detail": "16px=3, old=false"
+    },
+    {
+      "name": "静态：PreferencesModal.vue 16px 图标 1 处且无残留 14/15px",
+      "status": "PASS",
+      "detail": "16px=1, old=false"
+    },
+    {
+      "name": "静态：FindReplaceBar.vue 16px 图标 3 处且无残留 14/15px",
+      "status": "PASS",
+      "detail": "16px=3, old=false"
+    },
+    {
+      "name": "静态：StatusBar.vue 16px 图标 1 处且无残留 14/15px",
+      "status": "PASS",
+      "detail": "16px=1, old=false"
+    },
+    {
+      "name": "静态：FileTreeNode.vue 16px 图标 2 处且无残留 14/15px",
+      "status": "PASS",
+      "detail": "16px=2, old=false"
+    },
+    {
+      "name": "静态：已迁移 10 处（Sidebar3+Prefs1+Find3+Status1+Tree2）",
+      "status": "PASS",
+      "detail": "migrated=10"
+    },
+    {
+      "name": "静态：W05 判定收紧为仅 16px（旧容忍 14/20px 已移除）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：豁免按语义匹配（panel-empty-icon + viewBox 10 + fill currentColor），不按尺寸泛放",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：UI 规范 UI-W05 已勾 ☑ 且判据含豁免说明",
+      "status": "PASS",
+      "detail": "| UI-W05 | 图标：16px 线性单色、同一图标库（Phosphor 等）、描边 1.5px；不混用填充 / 线性风格、不用 emoji、不用彩色品牌图标 | 全量图标清单"
+    },
+    {
+      "name": "静态：UI 规范 v1.14 登记",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：PRD v1.63 + CR-76 行 + D-41 执行闭环登记",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：契约 / CLAUDE v1.25 同步",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "运行时：探测容器 svg 非豁免项全 16px、异常 0",
+      "status": "PASS",
+      "detail": "count=8, bad=[]"
+    },
+    {
+      "name": "运行时：豁免项 kind 合法且尺寸符合语义（空态插画 28px / 树标记 10px，不强求面板处于空态）",
+      "status": "PASS",
+      "detail": "[{\"w\":\"28\",\"kind\":\"empty-art\"}]"
+    },
+    {
+      "name": "运行时：彩色图标 0（fill 仅 none/currentColor）",
+      "status": "PASS",
+      "detail": "colored=0"
+    }
+  ]
+}

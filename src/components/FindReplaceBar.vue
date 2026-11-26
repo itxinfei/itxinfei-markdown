@@ -70,12 +70,12 @@ function onFindKeydown(event: KeyboardEvent): void {
       />
       <span class="find-count">{{ countText }}</span>
       <button class="find-btn" type="button" title="上一个 (Shift+Enter / Shift+F3)" @click="model.findPrev()">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
           <path d="M8 12V4M4.5 7.5 8 4l3.5 3.5" />
         </svg>
       </button>
       <button class="find-btn" type="button" title="下一个 (Enter / F3)" @click="model.findNext()">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
           <path d="M8 4v8M4.5 8.5 8 12l3.5-3.5" />
         </svg>
       </button>
@@ -105,7 +105,7 @@ function onFindKeydown(event: KeyboardEvent): void {
         @click="regex = !regex"
       >.*</button>
       <button class="find-btn" type="button" title="关闭 (Esc)" @click="emit('close')">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
           <path d="M4 4l8 8M12 4l-8 8" />
         </svg>
       </button>

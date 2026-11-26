@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicUsize;
 use std::sync::Mutex;
 use tauri::Emitter;
 use tauri::Manager;
@@ -18,6 +19,59 @@ use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
 
 /* CR-58：启动自检结果（5.1）。前端启动后取一次用于提示，不新增面板。 */
 struct RecoveryState(Mutex<stability::RecoveryReport>);
+
+/* CR-77：多窗口。菜单是应用级共享的，事件必须定向投递到当前聚焦窗口，
+   否则一次「新建」会在所有窗口里同时执行。 */
+static WINDOW_SEQ: AtomicUsize = AtomicUsize::new(1);
+
+fn emit_to_focused<R: tauri::Runtime, S: serde::Serialize + Clone>(
+    app: &tauri::AppHandle<R>,
+    event: &str,
+    payload: S,
+) {
+    let target = app
+        .webview_windows()
+        .into_iter()
+        .find(|(_, w)| w.is_focused().unwrap_or(false))
+        .map(|(label, _)| label);
+    match target {
+        Some(label) => {
+            let _ = app.emit_to(label, event, payload);
+        }
+        // 拿不到聚焦窗口（极端时序）时退回广播，至少不让命令丢失。
+        None => {
+            let _ = app.emit(event, payload);
+        }
+    }
+}
+
+/* CR-77：新建窗口。语境靠窗口 label 承载（help-* / win-*），不用 URL query——
+   WebviewUrl::App 只在路径恰好是 "index.html" 时直接用 app_url，带 query 会走
+   url.join() 分支，在 dev 下拿不到正确地址（实测新窗口停在 about:blank）。
+   带 help-* / win-* 的窗口不做崩溃草稿恢复：草稿归属原窗口，误恢复会覆盖别人内容。 */
+fn open_window<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    kind: &str,
+) -> tauri::Result<()> {
+    let seq = WINDOW_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let prefix = if kind == "help" { "help" } else { "win" };
+    let label = format!("{prefix}-{seq}");
+    tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::App("index.html".into()))
+        .title("xinfeimd")
+        .inner_size(1200.0, 800.0)
+        .min_inner_size(800.0, 600.0)
+        // 逐个错开 24px，避免新窗口完全盖住旧窗口。
+        .position(120.0 + (seq as f64) * 24.0, 120.0 + (seq as f64) * 24.0)
+        .build()?;
+    Ok(())
+}
+
+/* CR-77：窗口创建对前的唯一入口。菜单项仍以原始 id 转发给前端（与既有架构一致），
+   由前端 dispatchMenu 调这个命令，避免 Rust 与前端各写一套分支。 */
+#[tauri::command]
+fn open_new_window(app: tauri::AppHandle, kind: String) -> Result<(), String> {
+    open_window(&app, &kind).map_err(|e| e.to_string())
+}
 
 fn disable_menu_item(item: &MenuItemKind<tauri::Wry>) {
     if let MenuItemKind::MenuItem(i) = item {
@@ -68,6 +122,7 @@ pub fn run() {
             read_draft,
             discard_draft,
             draft_disk_changed,
+            open_new_window,
             #[cfg(debug_assertions)]
             spike::spike_boot,
             #[cfg(debug_assertions)]
@@ -126,40 +181,40 @@ pub fn run() {
             // useSidebar 处理，文件操作由 useDocument 处理。
             match event.id().as_ref() {
                 "theme-light" => {
-                    let _ = app.emit("theme-changed", "light");
+                    emit_to_focused(app, "theme-changed", "light");
                 }
                 "theme-dark" => {
-                    let _ = app.emit("theme-changed", "dark");
+                    emit_to_focused(app, "theme-changed", "dark");
                 }
                 "view-sidebar" => {
-                    let _ = app.emit("sidebar-command", "view-sidebar");
+                    emit_to_focused(app, "sidebar-command", "view-sidebar");
                 }
                 "view-outline" => {
-                    let _ = app.emit("sidebar-command", "view-outline");
+                    emit_to_focused(app, "sidebar-command", "view-outline");
                 }
                 "view-files" => {
-                    let _ = app.emit("sidebar-command", "view-files");
+                    emit_to_focused(app, "sidebar-command", "view-files");
                 }
                 // CR-44：Git diff 视图（无原生加速器，Ctrl+Shift+G 由前端接管，D-27）
                 "view-git-diff" => {
-                    let _ = app.emit("sidebar-command", "view-git-diff");
+                    emit_to_focused(app, "sidebar-command", "view-git-diff");
                 }
                 "file-new" => {
-                    let _ = app.emit("file-command", "new");
+                    emit_to_focused(app, "file-command", "new");
                 }
                 "file-open" => {
-                    let _ = app.emit("file-command", "open");
+                    emit_to_focused(app, "file-command", "open");
                 }
                 "file-save" => {
-                    let _ = app.emit("file-command", "save");
+                    emit_to_focused(app, "file-command", "save");
                 }
                 "file-save-as" => {
-                    let _ = app.emit("file-command", "save-as");
+                    emit_to_focused(app, "file-command", "save-as");
                 }
                 // 其余菜单项统一以原始 id 转发到前端，由前端按 id 分发到
                 // 编辑器命令、视图模式或文档操作；后续新增菜单项无需再改 Rust。
                 other => {
-                    let _ = app.emit("menu-command", other);
+                    emit_to_focused(app, "menu-command", other);
                 }
             }
         })
@@ -1224,7 +1279,7 @@ fn build_menu<R: tauri::Runtime>(
     let x_custom = Submenu::with_items(app, "自定义导出(&Z)", !custom_refs.is_empty(), &custom_refs)?;
     let export_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![&x_html, &x_overwrite, &x_custom];
     let export_menu = Submenu::with_items(app, "导出(&X)", true, &export_items)?;
-    /* CR-74：系统预置项必须显式给中文文案。传 None 时 muda 用内置英文默认值
+    /* CR-77：系统预置项必须显式给中文文案。传 None 时 muda 用内置英文默认值
        （Close Window / Quit / About），不随系统语言本地化，中文界面会出现英文菜单项。 */
     let f_close = PredefinedMenuItem::close_window(app, Some("关闭窗口(&C)"))?;
     let f_quit = PredefinedMenuItem::quit(app, Some("退出(&U)"))?;
@@ -1465,7 +1520,10 @@ fn build_menu<R: tauri::Runtime>(
     let theme = Submenu::with_items(app, "主题(&T)", true, &[&t_light, &t_dark])?;
 
     /* ============ 帮助(&H) ============ */
-    let h_about = PredefinedMenuItem::about(app, Some("关于 xinfeimd"), None)?;
+    /* CR-77：不用系统预定义 about——metadata 为空时 Windows 上点击无反应，
+       填 metadata 后弹框标题与字段名是 muda 写死的英文（About {name} / Version:）。
+       改为自定义项，由前端弹自研中文关于对话框。 */
+    let h_about = MenuItem::with_id(app, "help-about", "关于 xinfeimd", true, None::<&str>)?;
     let h_docs = MenuItem::with_id(app, "help-docs", "使用文档(&D)", true, Some("F1"))?;
     let help = Submenu::with_items(app, "帮助(&H)", true, &[&h_about, &h_docs])?;
 

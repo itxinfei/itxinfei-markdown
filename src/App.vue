@@ -9,9 +9,12 @@ import Sidebar from "./components/Sidebar.vue";
 import FindReplaceBar from "./components/FindReplaceBar.vue";
 import QuickOpen from "./components/QuickOpen.vue";
 import PreferencesModal from "./components/PreferencesModal.vue";
+import AboutModal from "./components/AboutModal.vue";
 import GitDiffPopup from "./components/GitDiffPopup.vue";
 import ConflictDialog from "./components/ConflictDialog.vue";
 import RecoveryPanel from "./components/RecoveryPanel.vue";
+/* CR-77：内置使用文档（F1 打开，离线可用）。 */
+import { HELP_DOC, HELP_DOC_NAME } from "./content/helpDoc";
 import { useGitDiff } from "./composables/useGitDiff";
 import { initTheme, bindThemeMenu } from "./composables/useTheme";
 import {
@@ -99,6 +102,8 @@ const sourceText = ref(initial);
 
 /* CR-36 偏好设置中心：模态开关，入口为文件菜单与侧栏底栏「设置」。 */
 const prefsOpen = ref(false);
+/* CR-77：帮助 → 关于，自研中文弹窗替代无反应的系统预定义项。 */
+const aboutOpen = ref(false);
 
 /* CR-37 导出：HTML 落盘 + 覆盖上次导出（T-014 / T-017）。 */
 const { exportHtml, exportOverwrite } = useExport({
@@ -710,6 +715,18 @@ function dispatchMenu(id: string): void {
     case "file-preferences":
       prefsOpen.value = true;
       break;
+    /* CR-77：帮助 → 关于。先前是系统预定义项，Windows 上 metadata 为空点击无反应。 */
+    case "help-about":
+      aboutOpen.value = true;
+      break;
+    /* CR-77：新建窗口 / 使用文档都开新窗口——不抢占当前窗口正在编辑的内容。
+       新窗口语境由 label 承载（win-* / help-*），启动时不参与崩溃草稿恢复。 */
+    case "file-new-window":
+      void invoke("open_new_window", { kind: "blank" });
+      break;
+    case "help-docs":
+      void invoke("open_new_window", { kind: "help" });
+      break;
     case "ai-status":
       showNotice("AI 默认离线，未发起网络请求");
       break;
@@ -724,14 +741,8 @@ function dispatchMenu(id: string): void {
         if (!plugins.runCommand(id)) console.warn("插件命令未注册:", id);
         break;
       }
-      /* 原生菜单中暂为占位的项（新窗口/偏好/帮助）静默忽略，避免误报；
-         其余未知 id 显式留痕，不静默吞掉（C-02）。 */
-      if (
-        id !== "file-menu" &&
-        id !== "file-new-window" &&
-        id !== "file-preferences" &&
-        id !== "help-docs"
-      ) {
+      /* 纯容器项（无点击动作）静默忽略；其余未知 id 显式留痕，不静默吞掉（C-02）。 */
+      if (id !== "file-menu" && id !== "file-preferences") {
         console.warn("未接线的菜单项:", id);
       }
   }
@@ -834,6 +845,8 @@ function onGlobalKeydown(event: KeyboardEvent): void {
     else if (recoveryOpen.value) recoveryOpen.value = false;
     /* CR-72：冲突弹窗 Esc 等同「稍后决定」——不覆盖磁盘、不丢本地未保存内容。 */
     else if (conflictOpen.value) conflictOpen.value = false;
+    /* CR-77：关于弹窗 Esc 关闭。 */
+    else if (aboutOpen.value) aboutOpen.value = false;
     return;
   }
   if (event.key === "F3" && findReplace.visible.value) {
@@ -970,8 +983,16 @@ onMounted(() => {
   void syncCustomExports(readCustomExports());
   /* CR-58：启动自检结果（有前滚/清理才提示）。 */
   void reportRecovery();
+  /* CR-77：新窗口语境由窗口 label 承载（Rust 侧建窗时定 help-* / win-*）。
+     help-* 载入内置使用文档；非 main 窗口不做崩溃草稿恢复——草稿归属原窗口，
+     新窗口误恢复会覆盖别人的内容。 */
+  const winLabel = getCurrentWindow().label;
+  const isChildWindow = winLabel !== "main";
+  if (winLabel.startsWith("help")) {
+    documentManager.loadImported(HELP_DOC, HELP_DOC_NAME);
+  }
   /* CR-62：启动即列草稿；有未处理草稿就弹恢复面板（崩溃后第一入口）。 */
-  void refreshDrafts();
+  if (!isChildWindow) void refreshDrafts();
   /* CR-66 / F-25：启动插件运行时（恢复上次启用态；权限默认拒绝）。 */
   plugins.runtime.start();
   window.addEventListener("blur", onWindowBlur);
@@ -1164,6 +1185,7 @@ const zoomStyle = computed(() => String(zoom.value));
     />
     <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
     <PreferencesModal :open="prefsOpen" @close="prefsOpen = false" @readonly-change="readOnly = $event" />
+    <AboutModal :open="aboutOpen" @close="aboutOpen = false" />
     <div class="status-hotzone" aria-hidden="true"></div>
     <StatusBar
       :word-count="wordCount"

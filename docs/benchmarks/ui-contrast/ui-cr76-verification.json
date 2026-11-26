@@ -1,6 +1,6 @@
 {
   "cr": "CR-76",
-  "produced_at": "2026-11-26T12:51:26.714Z",
+  "produced_at": "2026-11-26T14:13:47.075Z",
   "results": [
     {
       "name": "静态：Sidebar.vue 16px 图标 3 处且无残留 14/15px",
@@ -58,7 +58,7 @@
       "detail": ""
     },
     {
-      "name": "静态：契约 / CLAUDE v1.25 同步",
+      "name": "静态：契约 / CLAUDE v1.25 登记仍在（允许版本前进）",
       "status": "PASS",
       "detail": ""
     },

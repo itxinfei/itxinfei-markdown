@@ -1,0 +1,111 @@
+{
+  "cr": "CR-77",
+  "produced_at": "2026-11-26T14:11:27.691Z",
+  "results": [
+    {
+      "name": "静态：关于改自定义 id（系统预定义 about 已移除）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：open_new_window 命令定义并注册，窗口用 label 承载 help-/win- 语境",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：菜单事件定向投递（emit_to_focused + emit_to，至少覆盖主题/侧栏/文件/原始 id）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：emit_to_focused 调用数 ≥ 8（原广播点全覆盖）",
+      "status": "PASS",
+      "detail": "calls=11"
+    },
+    {
+      "name": "静态：中文菜单取证保留（关闭窗口/退出/告警块/版本对比）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：App.vue 已接线 help-about",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：App.vue 已接线 file-new-window",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：App.vue 已接线 help-docs",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：未知 id 白名单不再吞掉三个占位（C-02）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：子窗口跳过草稿恢复，help-* 载入内置文档",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：Esc 分支含关于弹窗关闭",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：关于弹窗三路关闭（遮罩 / × / 按钮）+ 全中文文案",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：关于弹窗图标 16px（入库后符合 UI-W05，无 14/15px）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：内置使用文档中文且覆盖恢复 / 新建窗口 / 快捷键",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：原生菜单中文取证（文件 / 关闭窗口 / 退出，无英文顶层分组）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "静态：CR-77 文档登记（PRD v1.64 + 0.2 行 + D-42；契约/CLAUDE v1.26）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "运行时：关于弹窗打开且标题中文、版本已取到",
+      "status": "PASS",
+      "detail": "{\"title\":\"关于 xinfeimd\",\"version\":\"版本 0.1.0\"}"
+    },
+    {
+      "name": "运行时：关于弹窗几何居中 |ΔX|/|ΔY| ≤ 0.5px",
+      "status": "PASS",
+      "detail": "dx=0, dy=-0.0078125"
+    },
+    {
+      "name": "运行时：关于弹窗正文中文（无英文操作文案）",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "运行时：Esc 关闭关于弹窗",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "运行时：无「未接线菜单项」告警（C-02 不静默吞、不误报）",
+      "status": "PASS",
+      "detail": "[]"
+    }
+  ]
+}

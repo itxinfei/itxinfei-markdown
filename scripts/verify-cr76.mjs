@@ -62,7 +62,8 @@ ck("静态：PRD v1.63 + CR-76 行 + D-41 执行闭环登记",
   /v1\.63/.test(prd) && /\| CR-76 \|/.test(prd) && /D-41/.test(prd) && /迁移/.test(prd), "");
 const contract = read("docs/大模型开发契约.md") ?? "";
 const claude = read("CLAUDE.md") ?? "";
-ck("静态：契约 / CLAUDE v1.25 同步", /\*\*v1\.25/.test(contract) && /\*\*v1\.25/.test(claude), "");
+// CR-77 同步（CR-53 惯例）：只查旧版本登记仍在，允许文首版本继续前进（CLAUDE 历史行无粗体星号）。
+ck("静态：契约 / CLAUDE v1.25 登记仍在（允许版本前进）", /v1\.25/.test(contract) && /v1\.25（/.test(claude), "");
 
 /* ---------- 运行时断言 ---------- */
 async function connect() {

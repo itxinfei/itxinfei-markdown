@@ -60,6 +60,12 @@ ck("静态：note 不再拼接「· N 词」（metrics 已有，防重复）",
 /* ---------- 运行时断言 ---------- */
 const ctx = await connect();
 const ev = ctx.ev;
+/* 插件运行时只在启动时读 localStorage（CR-66）；本脚本自洽启用样例插件并授权，
+   不再依赖并行会话在窗口里恰好开启了它。 */
+await ev(`localStorage.setItem('xinfeimd-plugins-enabled',JSON.stringify(['sample-statusbar']));
+  localStorage.setItem('xinfeimd-plugin-permissions',JSON.stringify({'sample-statusbar':['statusbar']}))`);
+await ctx.send("Page.reload", { ignoreCache: true });
+await new Promise((r) => setTimeout(r, 1800));
 const DIR = path.join(os.tmpdir(), "xinfeimd-cr68");
 fs.rmSync(DIR, { recursive: true, force: true });
 fs.mkdirSync(DIR, { recursive: true });

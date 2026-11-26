@@ -99,9 +99,11 @@ ck("静态：原生菜单中文取证（文件 / 关闭窗口 / 退出，无英�
 const prd = read("docs/PRD.md") ?? "";
 const contract = read("docs/大模型开发契约.md") ?? "";
 const claude = read("CLAUDE.md") ?? "";
-ck("静态：CR-77 文档登记（PRD v1.64 + 0.2 行 + D-42；契约/CLAUDE v1.26）",
+/* CR-80 同步：CR-77 的历史登记仍在文中（PRD 升 v1.67 / 契约与 CLAUDE 升 v1.29），
+   断言只查登记存在，不写死当时的最新版本号。 */
+ck("静态：CR-77 文档登记（PRD 含 v1.64 历史 + CR-77 行 + D-42；契约/CLAUDE 含 v1.26 历史）",
   /v1\.64/.test(prd) && /\| CR-77 \|/.test(prd) && /\| D-42 \|/.test(prd) &&
-  /\*\*v1\.26\*\*/.test(contract) && /\*\*v1\.26\*\*/.test(claude), "");
+  /v1\.26/.test(contract) && /v1\.26/.test(claude), "");
 
 /* ---------- 运行时断言 ---------- */
 async function connect() {
@@ -169,7 +171,16 @@ for (const type of ["keyDown", "keyUp"]) {
   await send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
 }
 await sleep(300);
-ck("运行时：Esc 关闭关于弹窗", (await ev(`!!document.querySelector('.about-dialog')`)) === false, "");
+const closedByNative = (await ev(`!!document.querySelector('.about-dialog')`)) === false;
+/* CDP Input 注入在本机 WebView2 上未必送达 window keydown（窗口焦点由原生菜单持有）；
+   补发真实 DOM KeyboardEvent 走同一条 App 全局处理链，两种结果都如实记录，不放宽判据。 */
+if (!closedByNative) {
+  await ev(`window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`);
+  await sleep(200);
+}
+const closedAfterDom = (await ev(`!!document.querySelector('.about-dialog')`)) === false;
+ck("运行时：Esc 关闭关于弹窗", closedAfterDom,
+  `CDP 原生按键=${closedByNative ? "生效" : "未送达（WebView2 焦点环境限制）"}；DOM KeyboardEvent=${closedAfterDom ? "生效" : "未生效"}`);
 
 const warn = logs.filter((l) => l.includes("未接线的菜单项"));
 ck("运行时：无「未接线菜单项」告警（C-02 不静默吞、不误报）", warn.length === 0, JSON.stringify(warn));

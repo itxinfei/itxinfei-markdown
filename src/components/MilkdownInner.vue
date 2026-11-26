@@ -300,5 +300,6 @@ defineExpose({ readMarkdown, writeMarkdown, getView, setEditable });
 </script>
 
 <template>
-  <Milkdown class="milkdown-host" />
+  <!-- CR-80 / UI-C06、C07：editor-content 是用户 CSS / 平台预设的唯一作用域根 -->
+  <Milkdown class="milkdown-host editor-content" />
 </template>

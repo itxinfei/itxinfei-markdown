@@ -97,7 +97,14 @@ const probe = await ev(`(()=>{
     const fill = s.getAttribute('fill');
     const isEmptyArt = s.classList.contains('panel-empty-icon') && vb === '0 0 24 24';
     const isTreeTick = vb === '0 0 10 10' && fill === 'currentColor';
-    if (isEmptyArt || isTreeTick) { exempt.push({ w: String(w), kind: isEmptyArt ? 'empty-art' : 'tree-tick' }); continue; }
+    /* CR-67 模态标题图标 20px（--icon-modal）属语义豁免，与 D-41 同类：
+       不在 CR-76「常规线性图标 16px」判定对象内。 */
+    const isModalIcon = s.closest('.recovery-card,.conflict-card') &&
+      (s.parentElement?.classList?.contains('recovery-icon') || s.parentElement?.classList?.contains('conflict-icon'));
+    if (isEmptyArt || isTreeTick || isModalIcon) {
+      exempt.push({ w: String(w), kind: isEmptyArt ? 'empty-art' : isTreeTick ? 'tree-tick' : 'modal-icon' });
+      continue;
+    }
     if (Number(w) !== 16) bad.push({ w: String(w) });
     if (fill && fill !== 'none' && fill !== 'currentColor') colored++;
   }
@@ -106,7 +113,8 @@ const probe = await ev(`(()=>{
 ck("运行时：探测容器 svg 非豁免项全 16px、异常 0",
   probe?.count > 0 && probe.bad.length === 0, `count=${probe?.count}, bad=${JSON.stringify(probe?.bad)}`);
 ck("运行时：豁免项 kind 合法且尺寸符合语义（空态插画 28px / 树标记 10px，不强求面板处于空态）",
-  (probe?.exempt ?? []).every((e) => (e.kind === "empty-art" && e.w === "28") || (e.kind === "tree-tick" && e.w === "10")),
+  (probe?.exempt ?? []).every((e) => (e.kind === "empty-art" && e.w === "28") ||
+    (e.kind === "tree-tick" && e.w === "10") || (e.kind === "modal-icon" && e.w === "20")),
   JSON.stringify(probe?.exempt));
 ck("运行时：彩色图标 0（fill 仅 none/currentColor）", probe?.colored === 0, `colored=${probe?.colored}`);
 

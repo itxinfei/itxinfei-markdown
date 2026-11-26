@@ -13,10 +13,12 @@ import AboutModal from "./components/AboutModal.vue";
 import GitDiffPopup from "./components/GitDiffPopup.vue";
 import ConflictDialog from "./components/ConflictDialog.vue";
 import RecoveryPanel from "./components/RecoveryPanel.vue";
+import SelectionToolbar from "./components/SelectionToolbar.vue";
 /* CR-77：内置使用文档（F1 打开，离线可用）。 */
 import { HELP_DOC, HELP_DOC_NAME } from "./content/helpDoc";
 import { useGitDiff } from "./composables/useGitDiff";
 import { initTheme, bindThemeMenu } from "./composables/useTheme";
+import { initEditorCss } from "./composables/useEditorCss";
 import {
   bindSidebarMenu,
   toggleSidebar,
@@ -41,6 +43,8 @@ import { usePlugins } from "./composables/usePlugins";
 /* 恢复主题、绑定原生菜单事件（主题 + 侧边栏 + 全量命令）。 */
 initTheme();
 void bindThemeMenu();
+/* CR-80 / UI-C06、C07：用户 CSS 与平台预设只注入编辑区作用域。 */
+initEditorCss();
 /* CR-50 / T-062：恢复标题自动编号开关（CSS counter 由 editor.css 按此属性挂载）。 */
 if (localStorage.getItem("xinfeimd-heading-number") === "1") {
   document.documentElement.setAttribute("data-heading-number", "1");
@@ -978,6 +982,9 @@ onMounted(() => {
   window.addEventListener("keydown", onGlobalKeydown);
   window.addEventListener("wheel", onGlobalWheel, { passive: false });
   document.addEventListener("selectionchange", updateCursorPosition);
+  document.addEventListener("selectionchange", updateSelectionToolbar);
+  editorWrapRef.value?.addEventListener("scroll", updateSelectionToolbar, { passive: true });
+  window.addEventListener("resize", updateSelectionToolbar);
   window.addEventListener(IMAGE_UPLOAD_NOTICE_EVENT, onImageUploadNotice);
   /* CR-53 / T-015：启动时把已存条目同步到原生「自定义导出」子菜单。 */
   void syncCustomExports(readCustomExports());
@@ -1003,6 +1010,9 @@ onBeforeUnmount(() => {
   window.removeEventListener("keydown", onGlobalKeydown);
   window.removeEventListener("wheel", onGlobalWheel);
   document.removeEventListener("selectionchange", updateCursorPosition);
+  document.removeEventListener("selectionchange", updateSelectionToolbar);
+  editorWrapRef.value?.removeEventListener("scroll", updateSelectionToolbar);
+  window.removeEventListener("resize", updateSelectionToolbar);
   window.removeEventListener(IMAGE_UPLOAD_NOTICE_EVENT, onImageUploadNotice);
   window.removeEventListener(IMPORT_EVENT, onImportEvent);
   window.removeEventListener("xinfeimd:custom-exports-change", onCustomExportsChange);
@@ -1068,6 +1078,45 @@ function updateCursorPosition(): void {
   cursorColumn.value = lines[lines.length - 1].length + 1;
   cursorOffset.value = pos;
 }
+/* ===== CR-80 / UI-W02、W03：选中浮动工具栏 =====
+   UQ-06 人工判据未签署，默认关闭；偏好面板开关写入 localStorage 并即时生效。
+   仅在非空选区且选区位于 .ProseMirror 内时挂载，位置取选区上方 8px。
+   命令复用 dispatchMenu，不新增编辑能力；选区变化 / 滚动 / 缩放时重算位置。 */
+const toolbarEnabled = ref(localStorage.getItem("xinfeimd-selection-toolbar") === "1");
+const selectionToolbar = ref<{ x: number; y: number } | null>(null);
+function onToolbarChange(value: boolean): void {
+  toolbarEnabled.value = value;
+  localStorage.setItem("xinfeimd-selection-toolbar", value ? "1" : "0");
+  if (!value) selectionToolbar.value = null;
+  else updateSelectionToolbar();
+}
+function updateSelectionToolbar(): void {
+  if (!toolbarEnabled.value || source.value) {
+    selectionToolbar.value = null;
+    return;
+  }
+  const selection = window.getSelection();
+  if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+    selectionToolbar.value = null;
+    return;
+  }
+  const range = selection.getRangeAt(0);
+  const host = editorWrapRef.value?.querySelector(".ProseMirror");
+  const node = range.commonAncestorContainer;
+  if (!host || !(node === host || host.contains(node))) {
+    selectionToolbar.value = null;
+    return;
+  }
+  const rect = range.getBoundingClientRect();
+  if (!rect.width && !rect.height) {
+    selectionToolbar.value = null;
+    return;
+  }
+  selectionToolbar.value = {
+    x: Math.min(Math.max(rect.left + rect.width / 2, 0), window.innerWidth),
+    y: Math.max(rect.top - 8, 8),
+  };
+}
 /* zoom 是无单位 CSS 数值，必须以字符串传给 :style，避免被补 px 后缀。 */
 const zoomStyle = computed(() => String(zoom.value));
 </script>
@@ -1109,6 +1158,14 @@ const zoomStyle = computed(() => String(zoom.value));
         @input="onSourceInputEvent"
       ></textarea>
     </div>
+
+    <!-- CR-80 / UI-W02：仅选区出现的一行浮动格式栏；不选区时 DOM 无该节点 -->
+    <SelectionToolbar
+      v-if="selectionToolbar"
+      :x="selectionToolbar.x"
+      :y="selectionToolbar.y"
+      @command="dispatchMenu"
+    />
 
     <FindReplaceBar
       :model="findReplace"
@@ -1184,7 +1241,12 @@ const zoomStyle = computed(() => String(zoom.value));
       @change="onImageFileChosen"
     />
     <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
-    <PreferencesModal :open="prefsOpen" @close="prefsOpen = false" @readonly-change="readOnly = $event" />
+    <PreferencesModal
+      :open="prefsOpen"
+      @close="prefsOpen = false"
+      @readonly-change="readOnly = $event"
+      @toolbar-change="onToolbarChange"
+    />
     <AboutModal :open="aboutOpen" @close="aboutOpen = false" />
     <div class="status-hotzone" aria-hidden="true"></div>
     <StatusBar

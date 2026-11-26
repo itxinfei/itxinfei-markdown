@@ -1,0 +1,88 @@
+{
+  "produced_at": "2026-11-26T15:21:27.446Z",
+  "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
+  "command": "node scripts/verify-cr80.mjs",
+  "sha256": {
+    "docs/benchmarks/ui-contrast/ui-cr80-toolbar-on.png": "b82e4711bdcd4aae5a84fa17303a9b3af43d607f853e2b3de91f03676941ecd7",
+    "docs/benchmarks/ui-contrast/ui-cr80-toolbar-off.png": "d8dfc08be0d251a837e5d0fdb43791f5417bf2ecf98f832a10878abe4c0ceaa9",
+    "docs/benchmarks/ui-contrast/ui-cr80-user-css.png": "1cac1dfe4c6d3bfedd3c1baf804bb3794d15f0c62b889e414d434b7b4feef28b"
+  },
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "UI-W02",
+      "verdict": "pass",
+      "measured": "默认态 hasToolbar=false enabled=null；开关点击={\"pressed\":true,\"stored\":\"1\"}；有选区 toolbar={\"rect\":{\"x\":297.21875,\"y\":60.59375,\"w\":192,\"h\":32,\"bottom\":92.59375},\"bg\":\"rgb(250, 250, 250)\",\"border\":\"1px solid rgb(231, 231, 231)\",\"shadow\":\"rgba(0, 0, 0, 0.12) 0px 2px 8px 0px\",\"radius\":\"8px\",\"animation\":\"selection-toolbar-in-0aeeeb0d 0.1s\",\"transform\":\"matrix(1, 0, 0, 1, -96, -32)\",\"tools\":[\"fmt-bold\",\"fmt-italic\",\"fmt-underline\",\"fmt-strike\",\"fmt-code\",\"fmt-link\"],\"icons\":[{\"w\":16,\"h\":16,\"sw\":\"1.5\"},{\"w\":16,\"h\":16,\"sw\":\"1.5\"},{\"w\":16,\"h\":16,\"sw\":\"1.5\"},{\"w\":16,\"h\":16,\"sw\":\"1.5\"},{\"w\":16,\"h\":16,\"sw\":\"1.5\"},{\"w\":16,\"h\":16,\"sw\":\"1.5\"}]}；选区上沿-工具栏下沿=8.00px",
+      "threshold": "无选区 DOM 中不存在；选区上方 8px±2；高 32px±1；图标 16px 线性 1.5；bg-chrome+1px border+shadow-float；animation ≤100ms",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
+      "command": "node scripts/verify-cr80.mjs",
+      "produced_at": "2026-11-26T15:21:27.446Z",
+      "producer": "ci",
+      "evidence_files": [
+        "ui-cr80-verification.json",
+        "ui-cr80-toolbar-on.png",
+        "ui-cr80-toolbar-off.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "UI-W03",
+      "verdict": "partial",
+      "measured": "开关写入=1；按钮映射=[\"fmt-bold\",\"fmt-italic\",\"fmt-underline\",\"fmt-strike\",\"fmt-code\",\"fmt-link\"]；加粗点击后 strong=true；verdict=partial——默认态 UQ-06 属 F 类人工判据，机器只验可判部分，整条维持 ☐",
+      "threshold": "开关生效；按钮逐项映射键表；单行不遮挡正文（首行遮挡 = 0，本脚本以选区定位 + 不改正文 rect 佐证）；默认态人工未签",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
+      "command": "node scripts/verify-cr80.mjs",
+      "produced_at": "2026-11-26T15:21:27.446Z",
+      "producer": "ci",
+      "evidence_files": [
+        "ui-cr80-verification.json",
+        "ui-cr80-toolbar-on.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "UI-F04",
+      "verdict": "pass",
+      "measured": "选区前后正文 rect {\"x\":335,\"y\":96.59375,\"w\":800,\"h\":25.59375} → {\"x\":335,\"y\":96.59375,\"w\":800,\"h\":25.59375}；清除选区后 toolbar=false",
+      "threshold": "选中前后正文块 rect 差 = 0；不选区时 toolbar 不存在",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
+      "command": "node scripts/verify-cr80.mjs",
+      "produced_at": "2026-11-26T15:21:27.446Z",
+      "producer": "ci",
+      "evidence_files": [
+        "ui-cr80-verification.json",
+        "ui-cr80-toolbar-off.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "UI-C06",
+      "verdict": "pass",
+      "measured": "注入 *{color:red} → 编辑区 p color=rgb(255, 0, 0)；style 作用域=true；chrome 前后=[{\"s\":\".sidebar\",\"color\":\"rgb(51, 51, 51)\",\"bg\":\"rgb(250, 250, 250)\"},{\"s\":\".status-bar\",\"color\":\"rgb(107, 107, 107)\",\"bg\":\"rgb(250, 250, 250)\"},{\"s\":\".footer-entry\",\"color\":\"rgb(95, 95, 95)\",\"bg\":\"rgba(0, 0, 0, 0)\"},{\"s\":\".prefs-nav\",\"color\":null,\"bg\":null}] → [{\"s\":\".sidebar\",\"color\":\"rgb(51, 51, 51)\",\"bg\":\"rgb(250, 250, 250)\"},{\"s\":\".status-bar\",\"color\":\"rgb(107, 107, 107)\",\"bg\":\"rgb(250, 250, 250)\"},{\"s\":\".footer-entry\",\"color\":\"rgb(95, 95, 95)\",\"bg\":\"rgba(0, 0, 0, 0)\"},{\"s\":\".prefs-nav\",\"color\":null,\"bg\":null}]",
+      "threshold": "编辑区正文变红生效；chrome 区域红色像素数 = 0（计算样式逐项差 = 0）",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
+      "command": "node scripts/verify-cr80.mjs",
+      "produced_at": "2026-11-26T15:21:27.446Z",
+      "producer": "ci",
+      "evidence_files": [
+        "ui-cr80-verification.json",
+        "ui-cr80-user-css.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "UI-C07",
+      "verdict": "pass",
+      "measured": "default/github/gitee 三态 chrome 计算样式一致=true；编辑区 h1 下边框色=rgb(238, 238, 238) / rgb(223, 226, 229) / rgb(238, 238, 238)；style 节点常驻=true",
+      "threshold": "三类预设切换前后 chrome 计算样式差异项 = 0；预设仅作用编辑区",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
+      "command": "node scripts/verify-cr80.mjs",
+      "produced_at": "2026-11-26T15:21:27.446Z",
+      "producer": "ci",
+      "evidence_files": [
+        "ui-cr80-verification.json",
+        "ui-cr80-user-css.png"
+      ]
+    }
+  ]
+}

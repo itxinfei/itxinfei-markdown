@@ -1,6 +1,6 @@
 {
   "cr": "CR-77",
-  "produced_at": "2026-11-26T14:11:27.691Z",
+  "produced_at": "2026-11-26T15:20:25.226Z",
   "results": [
     {
       "name": "静态：关于改自定义 id（系统预定义 about 已移除）",
@@ -78,7 +78,7 @@
       "detail": ""
     },
     {
-      "name": "静态：CR-77 文档登记（PRD v1.64 + 0.2 行 + D-42；契约/CLAUDE v1.26）",
+      "name": "静态：CR-77 文档登记（PRD 含 v1.64 历史 + CR-77 行 + D-42；契约/CLAUDE 含 v1.26 历史）",
       "status": "PASS",
       "detail": ""
     },
@@ -100,7 +100,7 @@
     {
       "name": "运行时：Esc 关闭关于弹窗",
       "status": "PASS",
-      "detail": ""
+      "detail": "CDP 原生按键=生效；DOM KeyboardEvent=生效"
     },
     {
       "name": "运行时：无「未接线菜单项」告警（C-02 不静默吞、不误报）",

@@ -7,6 +7,13 @@
 import { onBeforeUnmount, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { getStoredTheme, setTheme, type Theme } from "../composables/useTheme";
+import {
+  getCssPreset,
+  getUserCss,
+  setCssPreset,
+  setUserCss,
+  type CssPreset,
+} from "../composables/useEditorCss";
 import { setSidebarDefaultView, useSidebar } from "../composables/useSidebar";
 import {
   readCustomExports,
@@ -21,11 +28,19 @@ import type { Permission } from "../core/plugins/protocol";
 const plugins = usePlugins();
 
 const props = defineProps<{ open: boolean }>();
-const emit = defineEmits<{ (e: "close"): void; (e: "readonly-change", value: boolean): void }>();
+const emit = defineEmits<{
+  (e: "close"): void;
+  (e: "readonly-change", value: boolean): void;
+  (e: "toolbar-change", value: boolean): void;
+}>();
 
 const { activeView } = useSidebar();
 
 const theme = ref<Theme>(getStoredTheme());
+/* CR-80：UQ-06 默认关闭（人工未签），外观页开关即时生效。 */
+const selectionToolbar = ref(localStorage.getItem("xinfeimd-selection-toolbar") === "1");
+const cssPreset = ref<CssPreset>(getCssPreset());
+const userCss = ref(getUserCss());
 const autosave = ref(localStorage.getItem("xinfeimd-autosave") !== "0");
 const crashDraft = ref(localStorage.getItem(DRAFT_ENABLED_KEY) !== "0");
 const wheelZoom = ref(localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0");
@@ -95,6 +110,9 @@ watch(
   (open) => {
     if (open) {
       theme.value = getStoredTheme();
+      selectionToolbar.value = localStorage.getItem("xinfeimd-selection-toolbar") === "1";
+      cssPreset.value = getCssPreset();
+      userCss.value = getUserCss();
       autosave.value = localStorage.getItem("xinfeimd-autosave") !== "0";
       wheelZoom.value = localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0";
       defaultView.value = activeView.value;
@@ -133,6 +151,22 @@ function onKeydown(event: KeyboardEvent): void {
 function pickTheme(value: Theme): void {
   theme.value = value;
   setTheme(value);
+}
+
+function toggleSelectionToolbar(): void {
+  selectionToolbar.value = !selectionToolbar.value;
+  emit("toolbar-change", selectionToolbar.value);
+}
+
+function pickCssPreset(value: CssPreset): void {
+  cssPreset.value = value;
+  setCssPreset(value);
+}
+
+function onUserCssInput(event: Event): void {
+  const value = (event.target as HTMLTextAreaElement).value;
+  userCss.value = value;
+  setUserCss(value);
 }
 
 function toggleAutosave(): void {
@@ -362,6 +396,44 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
             <button class="prefs-option" data-pref="theme-light" :class="{ active: theme === 'light' }" type="button" role="radio" :aria-checked="theme === 'light'" @click="pickTheme('light')">浅色</button>
             <button class="prefs-option" data-pref="theme-dark" :class="{ active: theme === 'dark' }" type="button" role="radio" :aria-checked="theme === 'dark'" @click="pickTheme('dark')">深色</button>
           </div>
+        </section>
+
+        <!-- CR-80 / UI-C07：平台预设（F-23 自研轻量实现），作用域仅编辑内容 -->
+        <section v-show="tab === 'appearance'" class="prefs-group">
+          <h3 class="prefs-label">写作预设</h3>
+          <div class="prefs-options" role="radiogroup" aria-label="写作预设">
+            <button class="prefs-option" data-pref="css-default" :class="{ active: cssPreset === 'default' }" type="button" role="radio" :aria-checked="cssPreset === 'default'" @click="pickCssPreset('default')">默认</button>
+            <button class="prefs-option" data-pref="css-github" :class="{ active: cssPreset === 'github' }" type="button" role="radio" :aria-checked="cssPreset === 'github'" @click="pickCssPreset('github')">GitHub</button>
+            <button class="prefs-option" data-pref="css-gitee" :class="{ active: cssPreset === 'gitee' }" type="button" role="radio" :aria-checked="cssPreset === 'gitee'" @click="pickCssPreset('gitee')">Gitee</button>
+          </div>
+          <p class="prefs-hint prefs-hint-wrap">预设只影响编辑区，菜单 / 侧栏 / 状态栏 / 设置页样式不变。</p>
+        </section>
+
+        <!-- CR-80 / UI-C06：用户自备 CSS，仅作用于编辑内容容器 -->
+        <section v-show="tab === 'appearance'" class="prefs-group">
+          <h3 class="prefs-label">自定义编辑区 CSS</h3>
+          <label class="prefs-field">
+            <span>主题 CSS</span>
+            <textarea
+              class="prefs-css-input"
+              data-pref="user-css"
+              spellcheck="false"
+              placeholder=".ProseMirror p { color: red; }"
+              :value="userCss"
+              @input="onUserCssInput"
+            ></textarea>
+          </label>
+          <p class="prefs-hint prefs-hint-wrap">仅作用于编辑内容；不加载网络字体 / 图片，切换即时生效。</p>
+        </section>
+
+        <!-- CR-80 / UI-W02、W03：浮动格式栏开关（UQ-06 默认关闭） -->
+        <section v-show="tab === 'appearance'" class="prefs-group">
+          <h3 class="prefs-label">编辑辅助</h3>
+          <button class="prefs-switch" data-pref="selection-toolbar" :class="{ on: selectionToolbar }" type="button" role="switch" :aria-checked="selectionToolbar" @click="toggleSelectionToolbar">
+            <span class="prefs-switch-text">选中文字时显示浮动格式栏</span>
+            <span class="prefs-knob"></span>
+          </button>
+          <p class="prefs-hint prefs-hint-wrap">开启后仅选中文字时显示单行格式按钮；默认关闭。</p>
         </section>
 
         <section v-show="tab === 'editor'" class="prefs-group">
@@ -718,6 +790,20 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   color: var(--fg-primary);
   font-family: var(--font-ui);
   font-size: var(--fs-sidebar);
+}
+/* CR-80 / UI-C06：用户 CSS 文本框（多行，沿用控件 token；高度取 6 倍刻度） */
+.prefs-css-input {
+  width: 100%;
+  min-height: 96px;
+  padding: var(--sp-btn-gap);
+  border: var(--border-w) solid var(--divider-soft);
+  border-radius: var(--radius-modal-btn);
+  background: var(--bg-app);
+  color: var(--fg-primary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-statusbar);
+  line-height: var(--lh-code);
+  resize: vertical;
 }
 /* CR-56：开关从「整行大药丸」改为行式——名称左、旋钮右，
    状态只由旋钮表达，不再把「已开启（…）/已关闭」写进文案。 */

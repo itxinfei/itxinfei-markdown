@@ -2,7 +2,8 @@
  * S0-1 UI 校准批·第二批（CR-78）：对可机器判定的 UI 条目逐条实测并产出十字段证据。
  * 产物: docs/benchmarks/ui-contrast/ui-s01-batch2.json
  * 口径: verdict=pass 必须有 measured/threshold/evidence_files；判不了的不进 pass（C-18/C-20）。
- * 不覆盖（如实留白，绝不伪造）：W02/W03(浮动工具栏未实现)、C06/C07(主题注入/预设未实现)、
+ * 不覆盖（如实留白，绝不伪造）：W02/W03/C06/C07 本脚本不测——CR-80 已实现，证据另见
+ *   verify-cr80.mjs / ui-cr80-verification.json（W03 默认态 UQ-06 为人工判据仍留白）；
  *   F08(拖放插入线未实现)、L02 双栏判定、L06 文档标签栏未实现、L08/C08/K03 系统 DPI 切换、
  *   T04/F03 IME 60s 录屏、H03 原生菜单逐命令走查、F02 六态矩阵截图、K10 恢复默认入口。
  * 覆盖: L01/L05/L07/S08(布局) H02/H05/H06(排版/焦点/空态) T01/T03/T04/T09/T10(字体/排版)

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-26T12:51:07.318Z",
+  "generatedAt": "2026-11-26T14:23:24.238Z",
   "results": [
     {
       "name": "静态：statusText 不再引用 pluginNote（独立字段渲染）",
@@ -59,7 +59,7 @@
     {
       "name": "运行时：字数只在 metrics 一份",
       "status": "PASS",
-      "detail": "metrics=\"UTF-8 · LF · Markdown · 0 词 · 1:1 · 光标 0\""
+      "detail": "metrics=\"UTF-8 · LF · Markdown · 0 词 · 2:7 · 光标 14\""
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "schema": "xinfeimd.gate-run/1",
   "stage": "release",
-  "produced_at": "2026-11-26T14:14:10.999Z",
+  "produced_at": "2026-11-26T14:23:06.348Z",
   "producer": "agent",
   "exit_code": 2,
   "summary": {
@@ -139,7 +139,7 @@
       "id": "G-08",
       "name": "UI 61 条 + 12 硬约束 + 16 反模式",
       "status": "BLOCK",
-      "detail": "打勾 29/73；发布验收不得开始",
+      "detail": "打勾 51/73；发布验收不得开始",
       "evidence": "docs/benchmarks/ui-contrast/",
       "gate": "G-08"
     },
@@ -155,7 +155,7 @@
       "id": "G-10",
       "name": "构建与真实窗口证据",
       "status": "PASS",
-      "detail": "构建证据 build-20261126-204212.txt + 窗口截图 1 张",
+      "detail": "构建证据 build-20261126-222305.txt + 窗口截图 1 张",
       "evidence": "docs/evidence",
       "gate": "G-10"
     },

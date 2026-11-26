@@ -78,8 +78,8 @@
     {
       "name": "动态：编辑区内容仍光学居中（CR-55 不回归）",
       "status": "PASS",
-      "detail": "{\"left\":50,\"right\":50,\"diff\":0}"
+      "detail": "{\"left\":35,\"right\":35,\"diff\":0}"
     }
   ],
-  "generated_at": "2026-11-25T13:58:15.056Z"
+  "generated_at": "2026-11-26T14:23:20.235Z"
 }

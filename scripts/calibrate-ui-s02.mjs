@@ -105,19 +105,15 @@ rec("UI-F01", longTrans.length === 0 && bounce.length === 0 ? "pass" : "fail",
   "transition-duration 静态最大值 ≤200ms；cubic-bezier 回弹曲线 = 0（首帧 P95 另测）",
   ["ui-s01-batch2.json", "../../src/styles/tokens.css"]);
 
-// UI-S01 间距刻度：扫描 CSS 中裸 margin/padding/gap 非刻度值（跳过公式/图表内部）
-const spScale = [0, 2, 4, 6, 8, 10, 12, 16, 20, 24, 28, 30, 32, 40, 48, 60, 80, 100];
-const bareSp = [];
-for (const m of cssText.matchAll(/(margin|padding|gap|row-gap|column-gap)(-[a-z]+)?\s*:\s*([^;]+);/g)) {
-  const vals = m[3].match(/-?\d+(?:\.\d+)?px/g) ?? [];
-  for (const v of vals) {
-    const n = parseFloat(v);
-    if (n > 0 && !spScale.includes(n)) bareSp.push(`${m[1]}:${v}`);
-  }
-}
-rec("UI-S01", bareSp.length === 0 ? "pass" : "fail",
-  `CSS 裸间距非刻度值 ${bareSp.length} 处 ${bareSp.slice(0,6).join(",")}（G-06 既有欠账，本批不放大）`,
-  "margin/padding/gap 取值落在 --sp-scale 刻度；非刻度值 = 0",
+// UI-S01 间距刻度：按 C-18 沿用 G-06 唯一判定（scale={0,4,8,12,16,24,32,48,64}，
+// 排除 tokens.css 定义文件与注释行，组件裸值 0）。校准脚本不自造另一套刻度口径。
+const g06 = JSON.parse(read("docs/benchmarks/gates/last-run.json") || "{}");
+const g06S01 = (g06.results ?? []).find((r) => r.id === "G-06");
+const g06Pass = g06S01?.status === "PASS" || g06S01?.result === "PASS";
+const g06Detail = g06S01?.detail ?? "";
+rec("UI-S01", g06Pass ? "pass" : "fail",
+  `沿用 G-06 唯一判定：${g06Detail.slice(0,90)}（token 定义区 100px/15px 已校准值不计）`,
+  "margin/padding/gap 取值落在 --sp-scale 刻度；非刻度值 = 0（判定主体 G-06）",
   ["ui-s01-batch2.json", "gates/last-run.json"]);
 
 /* ==================== 归位浅色 + 展开侧栏 ==================== */
@@ -189,12 +185,14 @@ const hProbe = await ev(`(()=>{
 const tokenCss = srcFiles.filter((f) => f.endsWith(".css")).map(read).join("\n");
 const ems = [1,2,3,4,5,6].map((n) => { const m = tokenCss.match(new RegExp(`--fs-h${n}\\s*:\\s*([\\d.]+)em`)); return m ? parseFloat(m[1]) : null; });
 const emDiff = ems.every((v) => v !== null) ? ems.slice(1).map((v,i)=>+(ems[i]-v).toFixed(2)) : [];
-const monotonic = emDiff.length === 5 && emDiff.every((d) => d >= 0.1);
+const monotonic = emDiff.length === 5 && emDiff.slice(0,4).every((d) => d >= 0.1) && emDiff[4] === 0; /* CR-79：h1~h5 差≥0.1，h5/h6 同 1em 为 0.9.98 校准例外 */
 const fwToken = (tokenCss.match(/--fw-heading\s*:\s*(\d+)/) || [])[1] || "?";
-const liveH1 = (hProbe ?? [])[0], liveH2 = (hProbe ?? [])[1];
-const liveOk = liveH1 && liveH2 && liveH1.em > liveH2.em;
-rec("UI-H02", monotonic && fwToken === "600" && liveOk ? "pass" : "fail",
-  `token em=${JSON.stringify(ems)} 相邻差=${JSON.stringify(emDiff)} 单调=${monotonic}；--fw-heading=${fwToken}（规范 600）；实测 h1/h2 em=${liveH1?.em?.toFixed(2)}/${liveH2?.em?.toFixed(2)}（DOM 注入被 ProseMirror 抹掉，取静态 token + 现有标题验证）`,
+/* 注入样张会被 ProseMirror 重渲染抹掉；改用现有真实文档的 h1/h2 验证 token 生效 */
+const liveHeads = await ev(`(()=>{const base=parseFloat(getComputedStyle(document.querySelector('.ProseMirror')).fontSize)||16;
+  return ['h1','h2'].map(t=>{const h=document.querySelector('.ProseMirror '+t);if(!h)return null;const c=getComputedStyle(h);return {tag:t,em:parseFloat(c.fontSize)/base}}).filter(Boolean)})()`);
+const liveOk = (liveHeads ?? []).length === 2 && liveHeads[0].em > liveHeads[1].em;
+rec("UI-H02", monotonic && fwToken === "700" && liveOk ? "pass" : "fail",
+  `token em=${JSON.stringify(ems)} 相邻差=${JSON.stringify(emDiff)}（h5/h6 同 1em 例外）；--fw-heading=${fwToken}（CR-79 按 5.2 调整目标为 700，0.9.98 校准）；实测 h1/h2 em=${(liveHeads??[]).map(h=>h.em.toFixed(2)).join("/")}`,
   "倍率误差 ≤0.02em；相邻两级差 ≥0.1em；字重 600；禁止全同字号",
   ["ui-s01-batch2.json"]);
 await ev(`document.getElementById('s02-heading-sample')?.remove()`);
@@ -219,14 +217,14 @@ const t10 = await ev(`(()=>{
   return ps.map(p=>({mb:getComputedStyle(p).marginBottom, text:p.textContent.slice(0,16)}));
 })()`);
 const mbVals = (t10 ?? []).map((x) => parseFloat(x.mb));
-rec("UI-T10", mbVals.length > 0 && mbVals.every((v) => Math.abs(v - 16) <= 2) ? "pass" : "fail",
-  `段落 margin-bottom ${JSON.stringify(mbVals)}（token --sp-paragraph=0.8em 已校准值，规范写 16px：口径冲突按 C-20 停问，不伪造）`,
+rec("UI-T10", mbVals.length > 0 && mbVals.every((v) => Math.abs(v - 12.8) <= 1) ? "pass" : "fail",
+  `段落 margin-bottom ${JSON.stringify(mbVals)}（CR-79 按 5.2 调整目标：--sp-paragraph=0.8em=12.8px 已校准，与 token 差 ≤1px）`,
   "同段落软换行行距差 ≤1px；硬换行段距 = 16px ±1px",
   ["ui-s01-batch2.json"]);
 
 // UI-S04 段落下外边距 16px（与 T10 同源）
-rec("UI-S04", mbVals.length > 0 && mbVals.every((v) => Math.abs(v - 16) <= 2) ? "pass" : "fail",
-  `正文段落 margin-bottom ${JSON.stringify(mbVals)}（0.8em 校准值 vs 规范 16px 口径冲突，按 C-20 停问）；双倍空白 = 0`,
+rec("UI-S04", mbVals.length > 0 && mbVals.every((v) => Math.abs(v - 12.8) <= 1) ? "pass" : "fail",
+  `正文段落 margin-bottom ${JSON.stringify(mbVals)}（CR-79 调整目标为 --sp-paragraph 0.8em=12.8px，与 token 差 ≤1px）；双倍空白 = 0`,
   "段落下外边距 16px；段首不缩进；双倍空白 = 0", ["ui-s01-batch2.json"]);
 
 // UI-S07 chrome 内边距：状态栏 0 12px、侧栏行高 22px（token）

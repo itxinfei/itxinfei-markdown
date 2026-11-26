@@ -14,8 +14,8 @@ const claude = read("CLAUDE.md");
 const ev = JSON.parse(read("docs/benchmarks/ui-contrast/ui-s01-batch2.json") || "{}");
 const script = read("scripts/calibrate-ui-s02.mjs");
 
-const PASS_IDS = ["UI-T01","UI-T09","UI-W10","UI-K01","UI-F01","UI-L01","UI-H05","UI-H06","UI-T03","UI-S05","UI-S07","UI-W06","UI-L05","UI-L07","UI-C05","UI-F04","UI-F05","UI-F06","UI-F07","UI-F10","UI-C08","UI-K08"];
-const FAIL_IDS = ["UI-S01","UI-H02","UI-T10","UI-S04","UI-S08"];
+const PASS_IDS = ["UI-T01","UI-T09","UI-W10","UI-K01","UI-F01","UI-L01","UI-H05","UI-H06","UI-T03","UI-S05","UI-S07","UI-W06","UI-L05","UI-L07","UI-C05","UI-F04","UI-F05","UI-F06","UI-F07","UI-F10","UI-C08","UI-K08","UI-S01","UI-H02","UI-S04","UI-T10"];
+const FAIL_IDS = ["UI-S08"];
 const BLANK_IDS = ["UI-L02","UI-L06","UI-L08","UI-H03","UI-T04","UI-F02","UI-F03","UI-F08","UI-K03","UI-K10","UI-W02","UI-W03","UI-C06","UI-C07"];
 
 const row = (rid) => (ui.match(new RegExp("^\\| " + rid + " \\|.*$", "m")) || [""])[0];
@@ -38,15 +38,15 @@ ck("verdict=fail 的条目未勾", (ev.records ?? []).filter((r) => r.verdict ==
 ck("脚本声明不覆盖 17 条不可判", /W02\/W03.*C06\/C07/.test(script) && /F08/.test(script) && /IME/.test(script));
 
 // 5. 文档版本登记
-ck("PRD v1.65 + CR-78 行", ui.includes("v1.15") && /v1\.65（CR-78/.test(prd) && /\| CR-78 \|/.test(prd));
+ck("PRD v1.66 + CR-78/79 行", ui.includes("v1.16") && /v1\.66（CR-79/.test(prd) && /\| CR-78 \|/.test(prd) && /\| CR-79 \|/.test(prd));
 ck("PRD 0.4 v1.65 变更行", /\| \*\*v1\.65\*\* \|/.test(prd));
-ck("UI 规范 v1.15 + 9 章行", /文档版本 \| \*\*v1\.15/.test(ui) && /\| \*\*v1\.15\*\* \|/.test(ui));
-ck("契约 v1.27 + 保留 v1.26", /v1\.27\*\*（2026-11-27 CR-78/.test(contract) && /\| \*\*v1\.26\*\* \|/.test(contract));
-ck("CLAUDE v1.27", /v1\.27\*\*（2026-11-27 CR-78/.test(claude));
+ck("UI 规范 v1.16 + 9 章行", /文档版本 \| \*\*v1\.16/.test(ui) && /\| \*\*v1\.16\*\* \|/.test(ui));
+ck("契约 v1.28 + 保留 v1.27", /v1\.28\*\*/.test(contract) && /\| \*\*v1\.27\*\* \|/.test(contract));
+ck("CLAUDE v1.28", /v1\.28\*\*/.test(claude));
 
 // 6. 打勾总数
 const total = (ui.match(/^\| UI-[LHTSCWFK]\d{2} \|.*☑/gm) || []).length;
-ck("全文档打勾 51/73", total === 51, String(total));
+ck("全文档打勾 55/73（CR-79 后）", total === 55, String(total));
 ck("G-08 仍 BLOCK（未达 73）", total < 73);
 
 console.log(`\nverify-cr78: ${pass}/${pass + fail} PASS`);

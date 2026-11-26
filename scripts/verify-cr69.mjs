@@ -260,8 +260,8 @@ ck("冲突弹窗：is-recommended + 推荐徽标在位，红描边样式已删",
   !conflictSrc.includes("border-color: var(--alert-caution)"));
 ck("规范 v1.9 登记唯一视觉重点规则", uiSpec.includes("**v1.9**") && /唯一视觉重点/.test(uiSpec));
 ck("PRD 升 v1.58 + CR-69 + D-40", /\*\*v1\.58/.test(prd) && /CR-69/.test(prd) && /D-40/.test(prd));
-// CR-78 同步（CR-53 惯例）：契约 / CLAUDE 已随 CR-78 前进到 v1.27，登记历史仍在，允许版本前进。
-ck("契约 / CLAUDE ≥v1.20 已登记（CR-78 后允许版本前进；CLAUDE 历史行无粗体星号）",
+// CR-79 同步（CR-53 惯例）：契约 / CLAUDE 已随 CR-79 前进到 v1.28，登记历史仍在，允许版本前进。
+ck("契约 / CLAUDE ≥v1.20 已登记（CR-79 后允许版本前进；CLAUDE 历史行无粗体星号）",
   /\*\*v1\.20/.test(contract) && /v1\.20（/.test(claude) &&
   /v1\.21/.test(contract) && /v1\.21/.test(claude) &&
   /v1\.22/.test(contract) && /v1\.22/.test(claude) &&
@@ -269,7 +269,8 @@ ck("契约 / CLAUDE ≥v1.20 已登记（CR-78 后允许版本前进；CLAUDE �
   /v1\.24/.test(contract) && /v1\.24/.test(claude) &&
   /v1\.25/.test(contract) && /v1\.25（/.test(claude) &&
   /v1\.26/.test(contract) && /v1\.26（/.test(claude) &&
-  /\*\*v1\.27/.test(contract) && /v1\.27/.test(claude));
+  /v1\.27/.test(contract) && /v1\.27/.test(claude) &&
+  /\*\*v1\.28/.test(contract) && /v1\.28/.test(claude));
 ck("反向：发布总闸仍 pending，未代批", gateState.release.exit === "pending" && gateState.release.approver === null,
   `exit=${gateState.release.exit}`);
 

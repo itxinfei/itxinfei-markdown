@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-26T14:23:24.238Z",
+  "generatedAt": "2026-11-26T14:58:22.699Z",
   "results": [
     {
       "name": "静态：statusText 不再引用 pluginNote（独立字段渲染）",

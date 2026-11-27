@@ -3,7 +3,7 @@
     "cr": "CR-81",
     "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
     "command": "node scripts/verify-cr81.mjs",
-    "produced_at": "2026-11-27T13:05:17.802Z"
+    "produced_at": "2026-11-27T13:19:03.493Z"
   },
   "records": [
     {
@@ -14,7 +14,7 @@
       "threshold": "行内 1 + 块级 2 全部出现 KaTeX DOM；行内代码里的 $ 不渲染；折叠源码 display:none",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/verify-cr81.mjs",
-      "produced_at": "2026-11-27T13:05:17.802Z",
+      "produced_at": "2026-11-27T13:19:03.493Z",
       "producer": "ci",
       "evidence_files": [
         "ui-cr81-verification.json",
@@ -30,7 +30,7 @@
       "threshold": "点击公式后光标进入源码范围、该条装饰撤掉（其余两条保持不变）",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/verify-cr81.mjs",
-      "produced_at": "2026-11-27T13:05:17.802Z",
+      "produced_at": "2026-11-27T13:19:03.493Z",
       "producer": "ci",
       "evidence_files": [
         "ui-cr81-verification.json",
@@ -46,7 +46,7 @@
       "threshold": "装饰只在视图层，源码模式往返三类公式语法原样保留",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/verify-cr81.mjs",
-      "produced_at": "2026-11-27T13:05:17.802Z",
+      "produced_at": "2026-11-27T13:19:03.493Z",
       "producer": "ci",
       "evidence_files": [
         "ui-cr81-verification.json",
@@ -62,7 +62,7 @@
       "threshold": "空窗口给「无最近关闭文件」提示；有关闭栈时走 reopenLast（原生菜单项与 Ctrl+Shift+T 共用该入口）",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/verify-cr81.mjs",
-      "produced_at": "2026-11-27T13:05:17.802Z",
+      "produced_at": "2026-11-27T13:19:03.493Z",
       "producer": "ci",
       "evidence_files": [
         "ui-cr81-verification.json",

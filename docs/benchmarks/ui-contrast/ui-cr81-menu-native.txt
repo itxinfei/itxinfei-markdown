@@ -1,3 +1,358 @@
-# CR-81 原生菜单取证（Win32 GetMenuStringW + GetMenuState，真实窗口）
-# 时段 1：显式切到 深色 + 大纲 后
-PID=14836 文件(&F)     新建(&N)	Ctrl+N     新建窗口(&W)	Ctrl+Shift+N     打开(&O)…	Ctrl+O     打开文件夹(&F)…	Ctrl+Shift+O     快速打开(&Q)	Ctrl+P     重新打开已关闭文件(&R)	Ctrl+Shift+T     导入(&I)…     保存(&S)	Ctrl+S     另存为(&A)…	Ctrl+Shift+S     导出(&X)         导出为 HTML(&H)…         用上次设置覆盖导出(&P)         自定义导出(&Z)     打印(&R)…     偏好设置(&E)	Ctrl+,     关闭窗口(&C)	Alt+F4     退出(&U) 编辑(&E)     撤销(&U)	Ctrl+Z     重做(&Y)	Ctrl+Y     剪切(&T)	Ctrl+X     复制(&C)	Ctrl+C     粘贴(&P)	Ctrl+V     粘贴为纯文本     复制为 Markdown     复制为 HTML     删除(&D)     全选(&A)	Ctrl+A     选择当前行     选择当前词     选择样式范围     删除当前词     选择当前段落     查找(&F)…	Ctrl+F     替换(&R)…	Ctrl+H     跳到文档开头     跳到文档末尾     跳到选区 段落(&P)     正文(&T)	Ctrl+0     标题 1(&1)	Ctrl+1     标题 2(&2)	Ctrl+2     标题 3(&3)	Ctrl+3     标题 4(&4)	Ctrl+4     标题 5(&5)	Ctrl+5     标题 6(&6)	Ctrl+6     引用(&Q)     告警块：Note     告警块：Tip     告警块：Important     告警块：Warning     告警块：Caution     代码块(&C)     公式块(&M)     无序列表(&U)     有序列表(&O)     任务列表(&K)     增加缩进(&I)     减少缩进(&D) 格式(&O)     粗体(&B)	Ctrl+B     斜体(&I)	Ctrl+I     下划线(&U)	Ctrl+U     行内代码(&C)	Ctrl+Shift+`     删除线(&S)     高亮(&H)     超链接(&L)…	Ctrl+K 视图(&V)     侧边栏(&S)	Ctrl+Shift+L  [选中]     大纲(&O)	Ctrl+Shift+1  [选中]     文件树(&T)	Ctrl+Shift+3     Git 变更对比(&D)     专注模式(&F)	F8     打字机模式(&P)	F9     全屏(&G)	F11     源代码模式(&M)	Ctrl+/     放大     缩小     实际大小 主题(&T)     浅色(&L)     深色(&D)  [选中] 帮助(&H)     关于 xinfeimd     使用文档(&D)	F1 
+# CR-81 native menu evidence (Win32 GetMenuItemInfoW fState; real window)
+# Legend: [选中]=checked (0x8), [禁用]=disabled (0x2)
+# --- A: persisted state aligned on mount (light + files) ---
+PID=19260
+文件(&F)  <0x0>
+    新建(&N)	Ctrl+N  <0x0>
+    新建窗口(&W)	Ctrl+Shift+N  <0x0>
+    打开(&O)…	Ctrl+O  <0x0>
+    打开文件夹(&F)…	Ctrl+Shift+O  <0x0>
+    快速打开(&Q)	Ctrl+P  <0x0>
+    重新打开已关闭文件(&R)	Ctrl+Shift+T  <0x0>
+    导入(&I)…  [禁用]  <0x2>
+    保存(&S)	Ctrl+S  <0x0>
+    另存为(&A)…	Ctrl+Shift+S  <0x0>
+    导出(&X)  <0x0>
+        导出为 HTML(&H)…  <0x0>
+        用上次设置覆盖导出(&P)  <0x0>
+        自定义导出(&Z)  <0x1>
+    打印(&R)…  <0x0>
+    偏好设置(&E)	Ctrl+,  <0x0>
+    关闭窗口(&C)	Alt+F4  <0x0>
+    退出(&U)  <0x0>
+编辑(&E)  <0x0>
+    撤销(&U)	Ctrl+Z  <0x0>
+    重做(&Y)	Ctrl+Y  <0x0>
+    剪切(&T)	Ctrl+X  <0x0>
+    复制(&C)	Ctrl+C  <0x0>
+    粘贴(&P)	Ctrl+V  <0x0>
+    粘贴为纯文本  <0x0>
+    复制为 Markdown  <0x0>
+    复制为 HTML  <0x0>
+    删除(&D)  <0x0>
+    全选(&A)	Ctrl+A  <0x0>
+    选择当前行  <0x0>
+    选择当前词  <0x0>
+    选择样式范围  <0x0>
+    删除当前词  <0x0>
+    选择当前段落  <0x0>
+    查找(&F)…	Ctrl+F  <0x0>
+    替换(&R)…	Ctrl+H  <0x0>
+    跳到文档开头  <0x0>
+    跳到文档末尾  <0x0>
+    跳到选区  <0x0>
+段落(&P)  <0x0>
+    正文(&T)	Ctrl+0  <0x0>
+    标题 1(&1)	Ctrl+1  <0x0>
+    标题 2(&2)	Ctrl+2  <0x0>
+    标题 3(&3)	Ctrl+3  <0x0>
+    标题 4(&4)	Ctrl+4  <0x0>
+    标题 5(&5)	Ctrl+5  <0x0>
+    标题 6(&6)	Ctrl+6  <0x0>
+    引用(&Q)  <0x0>
+    告警块：Note  <0x0>
+    告警块：Tip  <0x0>
+    告警块：Important  <0x0>
+    告警块：Warning  <0x0>
+    告警块：Caution  <0x0>
+    代码块(&C)  <0x0>
+    公式块(&M)  <0x0>
+    无序列表(&U)  <0x0>
+    有序列表(&O)  <0x0>
+    任务列表(&K)  <0x0>
+    增加缩进(&I)  <0x0>
+    减少缩进(&D)  <0x0>
+格式(&O)  <0x0>
+    粗体(&B)	Ctrl+B  <0x0>
+    斜体(&I)	Ctrl+I  <0x0>
+    下划线(&U)	Ctrl+U  <0x0>
+    行内代码(&C)	Ctrl+Shift+`  <0x0>
+    删除线(&S)  <0x0>
+    高亮(&H)  <0x0>
+    超链接(&L)…	Ctrl+K  <0x0>
+视图(&V)  <0x0>
+    侧边栏(&S)	Ctrl+Shift+L  [选中]  <0x8>
+    大纲(&O)	Ctrl+Shift+1  <0x0>
+    文件树(&T)	Ctrl+Shift+3  [选中]  <0x8>
+    Git 变更对比(&D)  <0x0>
+    专注模式(&F)	F8  <0x0>
+    打字机模式(&P)	F9  <0x0>
+    全屏(&G)	F11  <0x0>
+    源代码模式(&M)	Ctrl+/  <0x0>
+    放大  <0x0>
+    缩小  <0x0>
+    实际大小  <0x0>
+主题(&T)  <0x0>
+    浅色(&L)  [选中]  <0x8>
+    深色(&D)  <0x0>
+帮助(&H)  <0x0>
+    关于 xinfeimd  <0x0>
+    使用文档(&D)	F1  <0x0>
+
+# --- B: after switching to dark theme (reload, mount re-aligns) ---
+PID=19260
+文件(&F)  <0x0>
+    新建(&N)	Ctrl+N  <0x0>
+    新建窗口(&W)	Ctrl+Shift+N  <0x0>
+    打开(&O)…	Ctrl+O  <0x0>
+    打开文件夹(&F)…	Ctrl+Shift+O  <0x0>
+    快速打开(&Q)	Ctrl+P  <0x0>
+    重新打开已关闭文件(&R)	Ctrl+Shift+T  <0x0>
+    导入(&I)…  [禁用]  <0x2>
+    保存(&S)	Ctrl+S  <0x0>
+    另存为(&A)…	Ctrl+Shift+S  <0x0>
+    导出(&X)  <0x0>
+        导出为 HTML(&H)…  <0x0>
+        用上次设置覆盖导出(&P)  <0x0>
+        自定义导出(&Z)  <0x1>
+    打印(&R)…  <0x0>
+    偏好设置(&E)	Ctrl+,  <0x0>
+    关闭窗口(&C)	Alt+F4  <0x0>
+    退出(&U)  <0x0>
+编辑(&E)  <0x0>
+    撤销(&U)	Ctrl+Z  <0x0>
+    重做(&Y)	Ctrl+Y  <0x0>
+    剪切(&T)	Ctrl+X  <0x0>
+    复制(&C)	Ctrl+C  <0x0>
+    粘贴(&P)	Ctrl+V  <0x0>
+    粘贴为纯文本  <0x0>
+    复制为 Markdown  <0x0>
+    复制为 HTML  <0x0>
+    删除(&D)  <0x0>
+    全选(&A)	Ctrl+A  <0x0>
+    选择当前行  <0x0>
+    选择当前词  <0x0>
+    选择样式范围  <0x0>
+    删除当前词  <0x0>
+    选择当前段落  <0x0>
+    查找(&F)…	Ctrl+F  <0x0>
+    替换(&R)…	Ctrl+H  <0x0>
+    跳到文档开头  <0x0>
+    跳到文档末尾  <0x0>
+    跳到选区  <0x0>
+段落(&P)  <0x0>
+    正文(&T)	Ctrl+0  <0x0>
+    标题 1(&1)	Ctrl+1  <0x0>
+    标题 2(&2)	Ctrl+2  <0x0>
+    标题 3(&3)	Ctrl+3  <0x0>
+    标题 4(&4)	Ctrl+4  <0x0>
+    标题 5(&5)	Ctrl+5  <0x0>
+    标题 6(&6)	Ctrl+6  <0x0>
+    引用(&Q)  <0x0>
+    告警块：Note  <0x0>
+    告警块：Tip  <0x0>
+    告警块：Important  <0x0>
+    告警块：Warning  <0x0>
+    告警块：Caution  <0x0>
+    代码块(&C)  <0x0>
+    公式块(&M)  <0x0>
+    无序列表(&U)  <0x0>
+    有序列表(&O)  <0x0>
+    任务列表(&K)  <0x0>
+    增加缩进(&I)  <0x0>
+    减少缩进(&D)  <0x0>
+格式(&O)  <0x0>
+    粗体(&B)	Ctrl+B  <0x0>
+    斜体(&I)	Ctrl+I  <0x0>
+    下划线(&U)	Ctrl+U  <0x0>
+    行内代码(&C)	Ctrl+Shift+`  <0x0>
+    删除线(&S)  <0x0>
+    高亮(&H)  <0x0>
+    超链接(&L)…	Ctrl+K  <0x0>
+视图(&V)  <0x0>
+    侧边栏(&S)	Ctrl+Shift+L  [选中]  <0x8>
+    大纲(&O)	Ctrl+Shift+1  <0x0>
+    文件树(&T)	Ctrl+Shift+3  [选中]  <0x8>
+    Git 变更对比(&D)  <0x0>
+    专注模式(&F)	F8  <0x0>
+    打字机模式(&P)	F9  <0x0>
+    全屏(&G)	F11  <0x0>
+    源代码模式(&M)	Ctrl+/  <0x0>
+    放大  <0x0>
+    缩小  <0x0>
+    实际大小  <0x0>
+主题(&T)  <0x0>
+    浅色(&L)  <0x0>
+    深色(&D)  [选中]  <0x8>
+帮助(&H)  <0x0>
+    关于 xinfeimd  <0x0>
+    使用文档(&D)	F1  <0x0>
+
+# --- C: after toggling Focus mode on (view-focus -> check) ---
+PID=19260
+文件(&F)  <0x0>
+    新建(&N)	Ctrl+N  <0x0>
+    新建窗口(&W)	Ctrl+Shift+N  <0x0>
+    打开(&O)…	Ctrl+O  <0x0>
+    打开文件夹(&F)…	Ctrl+Shift+O  <0x0>
+    快速打开(&Q)	Ctrl+P  <0x0>
+    重新打开已关闭文件(&R)	Ctrl+Shift+T  <0x0>
+    导入(&I)…  [禁用]  <0x2>
+    保存(&S)	Ctrl+S  <0x0>
+    另存为(&A)…	Ctrl+Shift+S  <0x0>
+    导出(&X)  <0x0>
+        导出为 HTML(&H)…  <0x0>
+        用上次设置覆盖导出(&P)  <0x0>
+        自定义导出(&Z)  <0x1>
+    打印(&R)…  <0x0>
+    偏好设置(&E)	Ctrl+,  <0x0>
+    关闭窗口(&C)	Alt+F4  <0x0>
+    退出(&U)  <0x0>
+编辑(&E)  <0x0>
+    撤销(&U)	Ctrl+Z  <0x0>
+    重做(&Y)	Ctrl+Y  <0x0>
+    剪切(&T)	Ctrl+X  <0x0>
+    复制(&C)	Ctrl+C  <0x0>
+    粘贴(&P)	Ctrl+V  <0x0>
+    粘贴为纯文本  <0x0>
+    复制为 Markdown  <0x0>
+    复制为 HTML  <0x0>
+    删除(&D)  <0x0>
+    全选(&A)	Ctrl+A  <0x0>
+    选择当前行  <0x0>
+    选择当前词  <0x0>
+    选择样式范围  <0x0>
+    删除当前词  <0x0>
+    选择当前段落  <0x0>
+    查找(&F)…	Ctrl+F  <0x0>
+    替换(&R)…	Ctrl+H  <0x0>
+    跳到文档开头  <0x0>
+    跳到文档末尾  <0x0>
+    跳到选区  <0x0>
+段落(&P)  <0x0>
+    正文(&T)	Ctrl+0  <0x0>
+    标题 1(&1)	Ctrl+1  <0x0>
+    标题 2(&2)	Ctrl+2  <0x0>
+    标题 3(&3)	Ctrl+3  <0x0>
+    标题 4(&4)	Ctrl+4  <0x0>
+    标题 5(&5)	Ctrl+5  <0x0>
+    标题 6(&6)	Ctrl+6  <0x0>
+    引用(&Q)  <0x0>
+    告警块：Note  <0x0>
+    告警块：Tip  <0x0>
+    告警块：Important  <0x0>
+    告警块：Warning  <0x0>
+    告警块：Caution  <0x0>
+    代码块(&C)  <0x0>
+    公式块(&M)  <0x0>
+    无序列表(&U)  <0x0>
+    有序列表(&O)  <0x0>
+    任务列表(&K)  <0x0>
+    增加缩进(&I)  <0x0>
+    减少缩进(&D)  <0x0>
+格式(&O)  <0x0>
+    粗体(&B)	Ctrl+B  <0x0>
+    斜体(&I)	Ctrl+I  <0x0>
+    下划线(&U)	Ctrl+U  <0x0>
+    行内代码(&C)	Ctrl+Shift+`  <0x0>
+    删除线(&S)  <0x0>
+    高亮(&H)  <0x0>
+    超链接(&L)…	Ctrl+K  <0x0>
+视图(&V)  <0x0>
+    侧边栏(&S)	Ctrl+Shift+L  [选中]  <0x8>
+    大纲(&O)	Ctrl+Shift+1  <0x0>
+    文件树(&T)	Ctrl+Shift+3  [选中]  <0x8>
+    Git 变更对比(&D)  <0x0>
+    专注模式(&F)	F8  [选中]  <0x8>
+    打字机模式(&P)	F9  <0x0>
+    全屏(&G)	F11  <0x0>
+    源代码模式(&M)	Ctrl+/  <0x0>
+    放大  <0x0>
+    缩小  <0x0>
+    实际大小  <0x0>
+主题(&T)  <0x0>
+    浅色(&L)  <0x0>
+    深色(&D)  [选中]  <0x8>
+帮助(&H)  <0x0>
+    关于 xinfeimd  <0x0>
+    使用文档(&D)	F1  <0x0>
+
+# --- D: after toggling Focus mode off again (check cleared) ---
+PID=19260
+文件(&F)  <0x0>
+    新建(&N)	Ctrl+N  <0x0>
+    新建窗口(&W)	Ctrl+Shift+N  <0x0>
+    打开(&O)…	Ctrl+O  <0x0>
+    打开文件夹(&F)…	Ctrl+Shift+O  <0x0>
+    快速打开(&Q)	Ctrl+P  <0x0>
+    重新打开已关闭文件(&R)	Ctrl+Shift+T  <0x0>
+    导入(&I)…  [禁用]  <0x2>
+    保存(&S)	Ctrl+S  <0x0>
+    另存为(&A)…	Ctrl+Shift+S  <0x0>
+    导出(&X)  <0x0>
+        导出为 HTML(&H)…  <0x0>
+        用上次设置覆盖导出(&P)  <0x0>
+        自定义导出(&Z)  <0x1>
+    打印(&R)…  <0x0>
+    偏好设置(&E)	Ctrl+,  <0x0>
+    关闭窗口(&C)	Alt+F4  <0x0>
+    退出(&U)  <0x0>
+编辑(&E)  <0x0>
+    撤销(&U)	Ctrl+Z  <0x0>
+    重做(&Y)	Ctrl+Y  <0x0>
+    剪切(&T)	Ctrl+X  <0x0>
+    复制(&C)	Ctrl+C  <0x0>
+    粘贴(&P)	Ctrl+V  <0x0>
+    粘贴为纯文本  <0x0>
+    复制为 Markdown  <0x0>
+    复制为 HTML  <0x0>
+    删除(&D)  <0x0>
+    全选(&A)	Ctrl+A  <0x0>
+    选择当前行  <0x0>
+    选择当前词  <0x0>
+    选择样式范围  <0x0>
+    删除当前词  <0x0>
+    选择当前段落  <0x0>
+    查找(&F)…	Ctrl+F  <0x0>
+    替换(&R)…	Ctrl+H  <0x0>
+    跳到文档开头  <0x0>
+    跳到文档末尾  <0x0>
+    跳到选区  <0x0>
+段落(&P)  <0x0>
+    正文(&T)	Ctrl+0  <0x0>
+    标题 1(&1)	Ctrl+1  <0x0>
+    标题 2(&2)	Ctrl+2  <0x0>
+    标题 3(&3)	Ctrl+3  <0x0>
+    标题 4(&4)	Ctrl+4  <0x0>
+    标题 5(&5)	Ctrl+5  <0x0>
+    标题 6(&6)	Ctrl+6  <0x0>
+    引用(&Q)  <0x0>
+    告警块：Note  <0x0>
+    告警块：Tip  <0x0>
+    告警块：Important  <0x0>
+    告警块：Warning  <0x0>
+    告警块：Caution  <0x0>
+    代码块(&C)  <0x0>
+    公式块(&M)  <0x0>
+    无序列表(&U)  <0x0>
+    有序列表(&O)  <0x0>
+    任务列表(&K)  <0x0>
+    增加缩进(&I)  <0x0>
+    减少缩进(&D)  <0x0>
+格式(&O)  <0x0>
+    粗体(&B)	Ctrl+B  <0x0>
+    斜体(&I)	Ctrl+I  <0x0>
+    下划线(&U)	Ctrl+U  <0x0>
+    行内代码(&C)	Ctrl+Shift+`  <0x0>
+    删除线(&S)  <0x0>
+    高亮(&H)  <0x0>
+    超链接(&L)…	Ctrl+K  <0x0>
+视图(&V)  <0x0>
+    侧边栏(&S)	Ctrl+Shift+L  [选中]  <0x8>
+    大纲(&O)	Ctrl+Shift+1  <0x0>
+    文件树(&T)	Ctrl+Shift+3  [选中]  <0x8>
+    Git 变更对比(&D)  <0x0>
+    专注模式(&F)	F8  <0x0>
+    打字机模式(&P)	F9  <0x0>
+    全屏(&G)	F11  <0x0>
+    源代码模式(&M)	Ctrl+/  <0x0>
+    放大  <0x0>
+    缩小  <0x0>
+    实际大小  <0x0>
+主题(&T)  <0x0>
+    浅色(&L)  <0x0>
+    深色(&D)  [选中]  <0x8>
+帮助(&H)  <0x0>
+    关于 xinfeimd  <0x0>
+    使用文档(&D)	F1  <0x0>
+

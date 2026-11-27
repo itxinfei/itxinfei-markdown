@@ -73,18 +73,6 @@ fn open_new_window(app: tauri::AppHandle, kind: String) -> Result<(), String> {
     open_window(&app, &kind).map_err(|e| e.to_string())
 }
 
-fn disable_menu_item(item: &MenuItemKind<tauri::Wry>) {
-    match item {
-        MenuItemKind::MenuItem(i) => {
-            let _ = i.set_enabled(false);
-        }
-        MenuItemKind::Check(i) => {
-            let _ = i.set_enabled(false);
-        }
-        _ => {}
-    }
-}
-
 /* CR-81：Menu::get 只查一层（直接子项），文件/视图/主题都在子菜单里，
    必须递归找。菜单状态同步与「无 Pandoc 禁用导入」共用这一条查找。 */
 fn find_menu_item<R: tauri::Runtime>(menu: &Menu<R>, id: &str) -> Option<MenuItemKind<R>> {
@@ -118,6 +106,24 @@ fn set_menu_checked(app: tauri::AppHandle, id: String, checked: bool) -> Result<
         Some(MenuItemKind::Check(item)) => item
             .set_checked(checked)
             .map_err(|error| format!("同步菜单勾选失败({id}): {error}")),
+        Some(_) => Ok(()),
+        None => Err(format!("菜单项不存在: {id}")),
+    }
+}
+
+/* CR-81：菜单项可用性同步。Tauri 在 setup 阶段写入的 MF_DISABLED 位会被窗口装挂
+   菜单时丢失（实测 setup 内 is_enabled=false，但原生 fState 仍为 0），因此由前端在
+   挂载后按真实探测结果（Pandoc 是否存在）补一次，菜单重建后同样再补。 */
+#[tauri::command]
+fn set_menu_enabled(app: tauri::AppHandle, id: String, enabled: bool) -> Result<(), String> {
+    let menu = app.menu().ok_or_else(|| "菜单尚未初始化".to_string())?;
+    match find_menu_item(&menu, id.as_str()) {
+        Some(MenuItemKind::MenuItem(item)) => item
+            .set_enabled(enabled)
+            .map_err(|error| format!("同步菜单可用性失败({id}): {error}")),
+        Some(MenuItemKind::Check(item)) => item
+            .set_enabled(enabled)
+            .map_err(|error| format!("同步菜单可用性失败({id}): {error}")),
         Some(_) => Ok(()),
         None => Err(format!("菜单项不存在: {id}")),
     }
@@ -168,6 +174,7 @@ pub fn run() {
             draft_disk_changed,
             open_new_window,
             set_menu_checked,
+            set_menu_enabled,
             #[cfg(debug_assertions)]
             spike::spike_boot,
             #[cfg(debug_assertions)]
@@ -209,21 +216,9 @@ pub fn run() {
             /* CR-61：S-06 时延 spike（仅 debug；不设 XINFEIMD_SPIKE_WATCHDOG 时零执行）。 */
             #[cfg(debug_assertions)]
             spike::start_watchdog(app.handle().clone());
-            /* CR-53 / T-011：无 Pandoc 时禁用导入菜单项（PRD 4.6：未安装时禁用并给安装指引）。 */
-            let available = pandoc_available(None);
-            eprintln!("[cr81-debug] pandoc_available={available} menu_some={}", app.menu().is_some());
-            if !available {
-                if let Some(menu) = app.menu() {
-                    if let Some(item) = find_menu_item(&menu, "file-import") {
-                        disable_menu_item(&item);
-                        if let MenuItemKind::MenuItem(i) = &item {
-                            eprintln!("[cr81-debug] file-import disabled is_enabled={:?}", i.is_enabled());
-                        }
-                    } else {
-                        eprintln!("[cr81-debug] file-import not found");
-                    }
-                }
-            }
+            /* CR-81：导入项可用性由前端挂载后调用 set_menu_enabled 落地。setup 阶段
+               窗口还没装挂菜单，此时写 MF_DISABLED 会被装挂过程丢掉（实测原生 fState
+               仍为 0），所以这里不再做一次无效写入。 */
             Ok(())
         })
         .on_menu_event(|app, event| {
@@ -741,12 +736,8 @@ fn sync_custom_exports(app: tauri::AppHandle, entries: Vec<CustomExportEntry>) -
         *guard = entries;
     }
     let menu = build_menu(&app).map_err(|e| format!("构建菜单失败：{}", e))?;
-    /* 刷新后重建的导入项同样遵循 Pandoc 可用性。 */
-    if !pandoc_available(None) {
-        if let Some(item) = menu.get("file-import") {
-            disable_menu_item(&item);
-        }
-    }
+    /* CR-81：菜单重建会丢掉可用性/勾选态，由前端 set_menu_enabled + syncMenuChecks
+       在命令返回后统一补写，Rust 侧不再写一次会被覆盖的状态。 */
     let _ = app.set_menu(menu).map_err(|e| format!("刷新菜单失败：{}", e))?;
     Ok(format!("OK:{}", count))
 }

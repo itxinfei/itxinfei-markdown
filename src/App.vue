@@ -145,10 +145,19 @@ function onImportEvent(event: Event): void {
 }
 window.addEventListener(IMPORT_EVENT, onImportEvent);
 /* CR-53 / T-015：偏好面板变更条目后重建原生子菜单。 */
-function onCustomExportsChange(): void {
-  void syncCustomExports(readCustomExports());
+/* CR-53 / T-015：偏好面板变更条目后重建原生子菜单。
+   CR-81：重建后勾选态与导入可用性一起丢，返回后统一补写。 */
+async function onCustomExportsChange(): Promise<void> {
+  try {
+    await syncCustomExports(readCustomExports());
+  } finally {
+    syncMenuChecks();
+    await syncImportMenu();
+  }
 }
-window.addEventListener("xinfeimd:custom-exports-change", onCustomExportsChange);
+window.addEventListener("xinfeimd:custom-exports-change", () => {
+  void onCustomExportsChange();
+});
 
 /* 文档管理统一出口：源码模式下取 textarea 内容，否则取编辑器 Markdown。
    写盘内容的反向同步同时覆盖两种视图，保证磁盘永远是标准 .md。 */
@@ -322,6 +331,17 @@ function syncViewMenuChecks(): void {
 function syncThemeMenuChecks(): void {
   setMenuCheck("theme-light", currentTheme.value === "light");
   setMenuCheck("theme-dark", currentTheme.value === "dark");
+}
+/* CR-81：导入项可用性由真实探测结果决定（本机无 Pandoc 时置灰）。setup 阶段写入
+   会在窗口装挂菜单时丢失，所以挂在挂载后与菜单重建后各补一次。 */
+async function syncImportMenu(): Promise<void> {
+  if (!isTauri()) return;
+  try {
+    const available = await invoke<boolean>("pandoc_available", { pandocBin: null });
+    await invoke("set_menu_enabled", { id: "file-import", enabled: available });
+  } catch (error) {
+    console.warn("同步导入菜单可用性失败:", error);
+  }
 }
 function syncMenuChecks(): void {
   syncViewMenuChecks();
@@ -1030,10 +1050,17 @@ onMounted(() => {
   editorWrapRef.value?.addEventListener("scroll", updateSelectionToolbar, { passive: true });
   window.addEventListener("resize", updateSelectionToolbar);
   window.addEventListener(IMAGE_UPLOAD_NOTICE_EVENT, onImageUploadNotice);
-  /* CR-53 / T-015：启动时把已存条目同步到原生「自定义导出」子菜单。 */
-  void syncCustomExports(readCustomExports());
-  /* CR-81 / P0：把持久化的视图/主题状态对齐到原生菜单勾选态。 */
-  syncMenuChecks();
+  /* CR-53 / T-015：启动时把已存条目同步到原生「自定义导出」子菜单。
+     CR-81：sync_custom_exports 会重建整张菜单（勾选/可用性一起被重置），
+     必须等它返回后再补写勾选态与导入可用性。 */
+  void (async () => {
+    try {
+      await syncCustomExports(readCustomExports());
+    } finally {
+      syncMenuChecks();
+      await syncImportMenu();
+    }
+  })();
   /* CR-58：启动自检结果（有前滚/清理才提示）。 */
   void reportRecovery();
   /* CR-77：新窗口语境由窗口 label 承载（Rust 侧建窗时定 help-* / win-*）。

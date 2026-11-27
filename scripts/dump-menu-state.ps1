@@ -34,7 +34,7 @@ public class MenuStateProbe {
   }
   static string Flags(uint st) {
     string f = ((st & 0x8) == 0x8) ? "  [\u9009\u4E2D]" : "";
-    if (((st & 0x3) == 0x3)) f += "  [\u7981\u7528]";
+    if (((st & 0x2) == 0x2)) f += "  [\u7981\u7528]";
     return f;
   }
   public static string Dump(IntPtr m, int depth, bool raw) {

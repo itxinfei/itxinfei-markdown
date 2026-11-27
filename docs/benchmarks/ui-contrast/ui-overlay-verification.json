@@ -1,0 +1,100 @@
+{
+  "meta": {
+    "cr": "CR-83-OVERLAY",
+    "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
+    "command": "node scripts/verify-overlay.mjs",
+    "produced_at": "2026-11-27T13:19:20.689Z"
+  },
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "OVERLAY-INIT",
+      "verdict": "pass",
+      "measured": "初始浮层 DOM 均不存在: {\"find\":false,\"git\":false,\"about\":false,\"conflict\":false,\"recovery\":false,\"selbar\":false,\"ctx\":false}",
+      "threshold": "初始态查找/Git/关于/冲突/恢复/选区栏/右键菜单均未挂载",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
+      "command": "node scripts/verify-overlay.mjs",
+      "produced_at": "2026-11-27T13:19:20.689Z",
+      "producer": "ci",
+      "evidence_files": [
+        "ui-overlay-verification.json",
+        "ui-overlay.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "FIND-OPEN",
+      "verdict": "pass",
+      "measured": "findOpen=true replaceRowAbsent=true closed=true",
+      "threshold": "Ctrl+F 打开查找栏、无替换行；Esc 关闭",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
+      "command": "node scripts/verify-overlay.mjs",
+      "produced_at": "2026-11-27T13:19:20.689Z",
+      "producer": "ci",
+      "evidence_files": [
+        "ui-overlay-verification.json",
+        "ui-overlay.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "REPLACE-OPEN",
+      "verdict": "pass",
+      "measured": "replaceOpen=true replaceRow=true closed=true",
+      "threshold": "Ctrl+H 打开替换模式、替换行出现；Esc 关闭",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
+      "command": "node scripts/verify-overlay.mjs",
+      "produced_at": "2026-11-27T13:19:20.689Z",
+      "producer": "ci",
+      "evidence_files": [
+        "ui-overlay-verification.json",
+        "ui-overlay.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "GIT-POPUP",
+      "verdict": "pass",
+      "measured": "gitOpen=true closed=true",
+      "threshold": "Ctrl+Shift+G 展开 Git diff 浮层；点外部收起",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
+      "command": "node scripts/verify-overlay.mjs",
+      "produced_at": "2026-11-27T13:19:20.689Z",
+      "producer": "ci",
+      "evidence_files": [
+        "ui-overlay-verification.json",
+        "ui-overlay.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CTX-MENU",
+      "verdict": "pass",
+      "measured": "ctxOpen=true items=28 closed=true",
+      "threshold": "编辑器内右键打开上下文菜单、菜单项齐全；点外部收起",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
+      "command": "node scripts/verify-overlay.mjs",
+      "produced_at": "2026-11-27T13:19:20.689Z",
+      "producer": "ci",
+      "evidence_files": [
+        "ui-overlay-verification.json",
+        "ui-overlay.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "SELBAR-DEFAULT",
+      "verdict": "pass",
+      "measured": "selbarDefaultOff=true",
+      "threshold": "选区工具栏开关默认关闭，无选区/未开启时 DOM 不存在",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
+      "command": "node scripts/verify-overlay.mjs",
+      "produced_at": "2026-11-27T13:19:20.689Z",
+      "producer": "ci",
+      "evidence_files": [
+        "ui-overlay-verification.json",
+        "ui-overlay.png"
+      ]
+    }
+  ]
+}

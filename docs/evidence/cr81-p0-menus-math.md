@@ -68,7 +68,7 @@ pnpm gates:ui-evidence  # G-06 / G-07 PASS
 
 截图：`docs/benchmarks/ui-contrast/ui-cr81-math.png`（1200×780 真实窗口）。行内 `x²+y²=z²` 已渲染，`E=mc²` 与 `∫₀¹x²dx=1/3` 两个块级公式居中渲染，`code $not$` 保持原文。
 
-另用系统级按键（AppActivate + SendKeys `^+t`）实测 Ctrl+Shift+T：窗口打开了 `beta-cr81.md`（状态栏显示该文件名），确认原生加速器与「重新打开」入口真实生效，而非只有前端 dispatch。
+另：Ctrl+Shift+T 由原生菜单 accelerator 承载（菜单项 dump 里可见该加速器文本），前端只保留非 Tauri 环境的键盘兜底，避免双触发；空栈提示路径由 CR-81-REOPEN 断言覆盖。系统级按键注入本轮只做过一次探索性验证（窗口载入了此前关闭的 `beta-cr81.md`），不作为正式断言记录。
 
 ### 3.3 原生菜单结构/勾选态（Win32）
 

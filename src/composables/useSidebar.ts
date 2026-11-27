@@ -7,7 +7,7 @@
 import { ref } from "vue";
 import { listen } from "@tauri-apps/api/event";
 
-export type SidebarView = "outline" | "files";
+export type SidebarView = "outline" | "files" | "ai";
 
 const VISIBLE_KEY = "xinfeimd-sidebar-visible";
 const VIEW_KEY = "xinfeimd-sidebar-view";
@@ -27,8 +27,8 @@ function loadVisible(): boolean {
 }
 function loadView(): SidebarView {
   const v = localStorage.getItem(VIEW_KEY);
-  /* CR-45：历史遗留的 "git" 视图值回退到 outline */
-  return v === "files" ? "files" : "outline";
+  /* CR-45：历史遗留的 "git" 视图值回退到 outline；CR-83 新增 ai 离线面板视图。 */
+  return v === "files" || v === "ai" ? v : "outline";
 }
 function loadWidth(): number {
   const raw = Number(localStorage.getItem(WIDTH_KEY));

@@ -162,7 +162,7 @@ onBeforeUnmount(() => {
         :key="item.id"
         class="outline-item"
         :class="[`lv-${item.level}`, { active: activeId === item.id }]"
-        :style="{ paddingLeft: `${6 + (item.level - 1) * 14}px` }"
+        :style="{ paddingLeft: `${item.level - 1}em` }"
         tabindex="0"
         role="button"
         :aria-label="`跳转到 ${item.text}`"
@@ -196,7 +196,6 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   min-height: var(--ui-sidebar-row-h);
-  /* CR-32：色块左右收进由 panel padding 承担；CR-57：去掉 1px 行间隙，行连续 */
   padding-top: var(--sp-row-pad-y);
   padding-right: 8px;
   padding-bottom: var(--sp-row-pad-y);
@@ -204,40 +203,20 @@ onBeforeUnmount(() => {
   line-height: var(--lh-sidebar);
   color: var(--fg-primary);
   cursor: pointer;
-  /* CR-31：紧凑行用 6px 控件圆角，10px 面板圆角只留给药丸容器 */
-  border-radius: var(--radius-control);
-  transition: background-color var(--dur-hover), color var(--dur-hover),
-    box-shadow var(--dur-hover);
+  border-radius: var(--radius-content);
+  transition: background-color var(--dur-hover), color var(--dur-hover);
 }
 
-/* CR-32：标题层级视觉——级别越高越重；CR-47（用户反馈「不要设计过度的颜色」）：
-   层级只靠字重区分，文字统一正文黑，不再多级灰阶 */
-.outline-item.lv-1 {
-  color: var(--fg-primary);
-  font-weight: var(--fw-semibold);
-}
-.outline-item.lv-2 {
-  color: var(--fg-primary);
-}
-.outline-item.lv-3,
-.outline-item.lv-4 {
-  color: var(--fg-primary);
-}
-.outline-item.lv-5,
-.outline-item.lv-6 {
-  color: var(--fg-primary);
-}
-
+/* CR-81（对齐 Typora 大纲实测）：层级只靠 em 缩进区分，文字统一常规；
+   选中项不铺底色块、不抬升阴影，仅加粗。 */
 .outline-item:hover {
   background: var(--bg-sidebar-hover);
   color: var(--fg-primary);
 }
 .outline-item.active {
-  background: var(--bg-selected);
+  background: transparent;
   color: var(--fg-primary);
-  font-weight: var(--fw-semibold);
-  /* CR-28：柔和抬升替代 accent 硬竖条 */
-  box-shadow: var(--shadow-panel);
+  font-weight: var(--fw-heading);
 }
 .outline-item:focus-visible {
   outline: var(--focus-ring);

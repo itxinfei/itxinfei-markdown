@@ -111,21 +111,18 @@ const emit = defineEmits<{
   line-height: var(--lh-sidebar);
   color: var(--fg-secondary);
   cursor: pointer;
-  /* CR-31：紧凑行用 6px 控件圆角，与大纲行一致 */
-  border-radius: var(--radius-control);
-  transition: background-color var(--dur-hover), color var(--dur-hover),
-    box-shadow var(--dur-hover);
+  border-radius: var(--radius-content);
+  transition: background-color var(--dur-hover), color var(--dur-hover);
 }
 .tree-row:hover {
   background: var(--bg-sidebar-hover);
   color: var(--fg-primary);
 }
+/* CR-81（对齐 Typora 活动文件节点实测）：中性灰底、文字主色，
+   不用蓝调选中色、不加粗、不抬升阴影。 */
 .tree-row.selected {
-  background: var(--bg-selected);
-  color: var(--fg-selected);
-  font-weight: var(--fw-semibold);
-  /* CR-28：柔和抬升替代 accent 硬竖条 */
-  box-shadow: var(--shadow-panel);
+  background: var(--bg-sidebar-active);
+  color: var(--fg-primary);
 }
 .tree-row:focus-visible {
   outline: var(--focus-ring);

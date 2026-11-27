@@ -15,7 +15,7 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::Mutex;
 use tauri::Emitter;
 use tauri::Manager;
-use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
 
 /* CR-58：启动自检结果（5.1）。前端启动后取一次用于提示，不新增面板。 */
 struct RecoveryState(Mutex<stability::RecoveryReport>);
@@ -74,8 +74,52 @@ fn open_new_window(app: tauri::AppHandle, kind: String) -> Result<(), String> {
 }
 
 fn disable_menu_item(item: &MenuItemKind<tauri::Wry>) {
-    if let MenuItemKind::MenuItem(i) = item {
-        let _ = i.set_enabled(false);
+    match item {
+        MenuItemKind::MenuItem(i) => {
+            let _ = i.set_enabled(false);
+        }
+        MenuItemKind::Check(i) => {
+            let _ = i.set_enabled(false);
+        }
+        _ => {}
+    }
+}
+
+/* CR-81：Menu::get 只查一层（直接子项），文件/视图/主题都在子菜单里，
+   必须递归找。菜单状态同步与「无 Pandoc 禁用导入」共用这一条查找。 */
+fn find_menu_item<R: tauri::Runtime>(menu: &Menu<R>, id: &str) -> Option<MenuItemKind<R>> {
+    fn walk<R: tauri::Runtime>(
+        items: Vec<MenuItemKind<R>>,
+        id: &str,
+    ) -> Option<MenuItemKind<R>> {
+        for item in items {
+            if item.id() == id {
+                return Some(item);
+            }
+            if let MenuItemKind::Submenu(sub) = &item {
+                if let Ok(children) = sub.items() {
+                    if let Some(found) = walk(children, id) {
+                        return Some(found);
+                    }
+                }
+            }
+        }
+        None
+    }
+    walk(menu.items().ok()?, id)
+}
+
+/* CR-81 / P0：原生菜单勾选态同步。勾选归属只在前端状态（视图/主题/侧栏），
+   Rust 不自行推断，避免两套真值。非 Check 项（普通动作项）静默忽略。 */
+#[tauri::command]
+fn set_menu_checked(app: tauri::AppHandle, id: String, checked: bool) -> Result<(), String> {
+    let menu = app.menu().ok_or_else(|| "菜单尚未初始化".to_string())?;
+    match find_menu_item(&menu, id.as_str()) {
+        Some(MenuItemKind::Check(item)) => item
+            .set_checked(checked)
+            .map_err(|error| format!("同步菜单勾选失败({id}): {error}")),
+        Some(_) => Ok(()),
+        None => Err(format!("菜单项不存在: {id}")),
     }
 }
 
@@ -123,6 +167,7 @@ pub fn run() {
             discard_draft,
             draft_disk_changed,
             open_new_window,
+            set_menu_checked,
             #[cfg(debug_assertions)]
             spike::spike_boot,
             #[cfg(debug_assertions)]
@@ -166,10 +211,16 @@ pub fn run() {
             spike::start_watchdog(app.handle().clone());
             /* CR-53 / T-011：无 Pandoc 时禁用导入菜单项（PRD 4.6：未安装时禁用并给安装指引）。 */
             let available = pandoc_available(None);
+            eprintln!("[cr81-debug] pandoc_available={available} menu_some={}", app.menu().is_some());
             if !available {
                 if let Some(menu) = app.menu() {
-                    if let Some(item) = menu.get("file-import") {
+                    if let Some(item) = find_menu_item(&menu, "file-import") {
                         disable_menu_item(&item);
+                        if let MenuItemKind::MenuItem(i) = &item {
+                            eprintln!("[cr81-debug] file-import disabled is_enabled={:?}", i.is_enabled());
+                        }
+                    } else {
+                        eprintln!("[cr81-debug] file-import not found");
                     }
                 }
             }
@@ -1243,6 +1294,15 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+P"),
     )?;
+    /* CR-81 / T-005：重新打开已关闭文件。此前只有前端 Ctrl+Shift+T 兜底，
+       菜单里没有入口；补进文件菜单，加速器归原生菜单（D-27 单一归属）。 */
+    let f_reopen = MenuItem::with_id(
+        app,
+        "file-reopen",
+        "重新打开已关闭文件(&R)",
+        true,
+        Some("CmdOrCtrl+Shift+T"),
+    )?;
     /* CR-53 / T-011：Pandoc 导入（初始 enabled，前端检测到无 Pandoc 时经事件禁用并给指引）。 */
     let f_import = MenuItem::with_id(app, "file-import", "导入(&I)…", true, None::<&str>)?;
     let f_save = MenuItem::with_id(app, "file-save", "保存(&S)", true, Some("CmdOrCtrl+S"))?;
@@ -1293,6 +1353,7 @@ fn build_menu<R: tauri::Runtime>(
             &f_open,
             &f_open_folder,
             &f_quick,
+            &f_reopen,
             &f_import,
             &PredefinedMenuItem::separator(app)?,
             &f_save,
@@ -1463,27 +1524,31 @@ fn build_menu<R: tauri::Runtime>(
     )?;
 
     /* ============ 视图(&V) ============ */
-    let v_sidebar = MenuItem::with_id(
+    /* CR-81 / P0：视图类开关改为 CheckMenuItem，勾选态由前端经 set_menu_checked
+       同步；初始 false，前端挂载后一次对齐（localStorage 是唯一持久源）。 */
+    let v_sidebar = CheckMenuItem::with_id(
         app,
         "view-sidebar",
         "侧边栏(&S)",
         true,
+        false,
         Some("CmdOrCtrl+Shift+L"),
     )?;
     /* T-046（CR-42）：大纲 Ctrl+Shift+1 / 文件树 Ctrl+Shift+3（Typora 同位；
        Ctrl+Shift+2 Articles 面板不存在——CR-31 减法后文件视图即树，标注不适用）。 */
-    let v_outline = MenuItem::with_id(app, "view-outline", "大纲(&O)", true, Some("CmdOrCtrl+Shift+1"))?;
-    let v_files = MenuItem::with_id(app, "view-files", "文件树(&T)", true, Some("CmdOrCtrl+Shift+3"))?;
+    let v_outline = CheckMenuItem::with_id(app, "view-outline", "大纲(&O)", true, false, Some("CmdOrCtrl+Shift+1"))?;
+    let v_files = CheckMenuItem::with_id(app, "view-files", "文件树(&T)", true, false, Some("CmdOrCtrl+Shift+3"))?;
     /* CR-44：Git Diff（无加速器，快捷键 Ctrl+Shift+G 由前端接管——D-27 单一归属）。 */
-    let v_git = MenuItem::with_id(app, "view-git-diff", "Git 变更对比(&D)", true, None::<&str>)?;
-    let v_focus = MenuItem::with_id(app, "view-focus", "专注模式(&F)", true, Some("F8"))?;
-    let v_type = MenuItem::with_id(app, "view-typewriter", "打字机模式(&P)", true, Some("F9"))?;
-    let v_full = MenuItem::with_id(app, "view-fullscreen", "全屏(&G)", true, Some("F11"))?;
-    let v_source = MenuItem::with_id(
+    let v_git = CheckMenuItem::with_id(app, "view-git-diff", "Git 变更对比(&D)", true, false, None::<&str>)?;
+    let v_focus = CheckMenuItem::with_id(app, "view-focus", "专注模式(&F)", true, false, Some("F8"))?;
+    let v_type = CheckMenuItem::with_id(app, "view-typewriter", "打字机模式(&P)", true, false, Some("F9"))?;
+    let v_full = CheckMenuItem::with_id(app, "view-fullscreen", "全屏(&G)", true, false, Some("F11"))?;
+    let v_source = CheckMenuItem::with_id(
         app,
         "view-source",
         "源代码模式(&M)",
         true,
+        false,
         Some("CmdOrCtrl+/"),
     )?;
     /* T-054：缩放键位由前端全局监听处理（D-27 单一归属，避免双触发）；
@@ -1515,8 +1580,9 @@ fn build_menu<R: tauri::Runtime>(
 
     /* ============ 主题(&T) ============ */
     // 主题列表后续从用户主题目录动态生成；先放两个自研占位项。
-    let t_light = MenuItem::with_id(app, "theme-light", "浅色(&L)", true, None::<&str>)?;
-    let t_dark = MenuItem::with_id(app, "theme-dark", "深色(&D)", true, None::<&str>)?;
+    // CR-81 / P0：两项改为互斥勾选项，当前主题由前端同步勾选。
+    let t_light = CheckMenuItem::with_id(app, "theme-light", "浅色(&L)", true, false, None::<&str>)?;
+    let t_dark = CheckMenuItem::with_id(app, "theme-dark", "深色(&D)", true, false, None::<&str>)?;
     let theme = Submenu::with_items(app, "主题(&T)", true, &[&t_light, &t_dark])?;
 
     /* ============ 帮助(&H) ============ */

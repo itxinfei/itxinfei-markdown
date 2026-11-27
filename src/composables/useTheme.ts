@@ -3,12 +3,17 @@
  * 纯前端逻辑，不依赖 Tauri 运行时，可在 headless 环境直接验证；
  * Tauri 原生「主题」菜单经 Rust emit 事件，由 bindThemeMenu 接到此模块。
  */
+import { ref } from "vue";
 import { listen } from "@tauri-apps/api/event";
 
 export type Theme = "light" | "dark";
 
 const STORAGE_KEY = "xinfeimd-theme";
 const THEME_EVENT = "theme-changed";
+
+/* CR-81 / P0：当前主题的响应式镜像，供原生「主题」菜单同步勾选态。
+   applyTheme 是唯一落点，避免多处写状态后勾选与实际主题不一致。 */
+export const currentTheme = ref<Theme>("light");
 
 declare global {
   interface Window {
@@ -18,6 +23,7 @@ declare global {
 
 function applyTheme(theme: Theme): void {
   document.documentElement.setAttribute("data-theme", theme);
+  currentTheme.value = theme;
 }
 
 export function getStoredTheme(): Theme {

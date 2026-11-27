@@ -44,7 +44,7 @@ const userCss = ref(getUserCss());
 const autosave = ref(localStorage.getItem("xinfeimd-autosave") !== "0");
 const crashDraft = ref(localStorage.getItem(DRAFT_ENABLED_KEY) !== "0");
 const wheelZoom = ref(localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0");
-const defaultView = ref<"files" | "outline">(activeView.value);
+const defaultView = ref<"files" | "outline">(activeView.value === "files" ? "files" : "outline");
 /* CR-37 / T-017：默认导出目录模式（last=上次 / same=文档同目录 / custom=自定义）。 */
 const exportDirMode = ref<"last" | "same" | "custom">(
   (localStorage.getItem("xinfeimd-export-dir") as "last" | "same" | "custom") || "last"
@@ -115,7 +115,7 @@ watch(
       userCss.value = getUserCss();
       autosave.value = localStorage.getItem("xinfeimd-autosave") !== "0";
       wheelZoom.value = localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0";
-      defaultView.value = activeView.value;
+      defaultView.value = activeView.value === "files" ? "files" : "outline";
       exportDirMode.value =
         (localStorage.getItem("xinfeimd-export-dir") as typeof exportDirMode.value) || "last";
       customExportDir.value = localStorage.getItem("xinfeimd-export-custom-dir") || "";

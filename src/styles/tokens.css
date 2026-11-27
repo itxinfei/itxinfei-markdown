@@ -26,6 +26,7 @@
   --ui-content-pad-top: 20px;      /* [已校准 0.9.48] github.css #write{padding:20px 30px} 上 20px */
   --ui-content-pad-bottom: 100px;  /* [已校准 0.9.48] github.css #write{padding-bottom:100px}（覆盖 base.css 70px）；CR-20 纠正 CR-19 的截断误读，CDP 度量亦证实 100px */
   --ui-sidebar-row-h: 22px;        /* [已校准 0.9.98] .file-node-icon{line-height:22px} */
+  --ui-sidebar-tab-w: 84px;         /* [已校准 0.9.48] .info-panel-tab{width:84px} 左对齐固定宽，不等宽铺满 */
   --ui-control-h: 28px;            /* [目标] */
   --ui-menu-row-h: 28px;           /* [目标] */
   --ui-menu-min-w: 180px;          /* [目标] */
@@ -93,6 +94,7 @@
   --sp-modal-gap: 16px;         /* [目标] CR-64 模态区块间距（合法刻度） */
   --sp-modal-item-pad: 12px;    /* [目标] CR-67 模态条目卡内边距（12 为 --ui-filelist-item-pad 既有刻度） */
   --sp-actions-gap: 2px;        /* [目标] */
+  --sp-seg-gap: 2px;            /* [目标] CR-81 侧栏分段标签之间 2px 细缝（与操作图标间距同值） */
   --sp-actions-pad-x: 6px;      /* [目标] */
 
   /* 1.3 颜色（浅色，[已校准 0.9.98]：github.css / base-control.css；[目标]：无实测来源） */

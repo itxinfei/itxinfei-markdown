@@ -1,5 +1,7 @@
 import { createApp } from "vue";
 import App from "./App.vue";
+/* CR-81 / P0：KaTeX 基础排版与字体（公式渲染）；主题覆盖在 styles.css 之后。 */
+import "katex/dist/katex.min.css";
 import "./styles.css";
 
 createApp(App).mount("#app");

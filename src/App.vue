@@ -17,7 +17,7 @@ import SelectionToolbar from "./components/SelectionToolbar.vue";
 /* CR-77：内置使用文档（F1 打开，离线可用）。 */
 import { HELP_DOC, HELP_DOC_NAME } from "./content/helpDoc";
 import { useGitDiff } from "./composables/useGitDiff";
-import { initTheme, bindThemeMenu } from "./composables/useTheme";
+import { initTheme, bindThemeMenu, currentTheme } from "./composables/useTheme";
 import { initEditorCss } from "./composables/useEditorCss";
 import {
   bindSidebarMenu,
@@ -90,7 +90,7 @@ const currentDoc = ref<string>(initial);
    上述条目尚未采集真实窗口证据，保持未打勾状态。 */
 const view = useViewMode();
 const { source, focus, typewriter, fullscreen, zoom } = view;
-const { visible: sidebarVisible } = useSidebar();
+const { visible: sidebarVisible, activeView: sidebarView } = useSidebar();
 
 /* CR-19：底栏默认隐藏，鼠标进入窗口底部 30px 区域时浮现（对齐 Typora footer）。
    用 mousemove 监听 clientY，避免与 grid 定位的 hotzone 争抢事件。 */
@@ -183,9 +183,16 @@ const recoveryOpen = ref(false);
 
 /** 列草稿并标注「磁盘版本是否已变」；列表空则关面板。 */
 async function refreshDrafts(openPanel = true): Promise<void> {
+  /* 非 Tauri 环境（浏览器预览）无后端命令，直接按空列表处理，不调用 invoke。 */
+  if (!isTauri()) {
+    recoveryDrafts.value = [];
+    recoveryOpen.value = false;
+    return;
+  }
   let list: DraftMeta[] = [];
   try {
-    list = await invoke<DraftMeta[]>("list_drafts");
+    const raw = await invoke<DraftMeta[] | null>("list_drafts");
+    list = Array.isArray(raw) ? raw : [];
   } catch (error) {
     console.error("读取草稿列表失败:", error);
   }
@@ -291,6 +298,40 @@ watch(
   [currentDoc, () => documentManager.filePath.value],
   ([text, path]) => gitNotify(text, path),
 );
+
+/* ===== CR-81 / P0：原生菜单勾选态 =====
+   勾选真值只在前端（localStorage / 视图状态），每次变更经 set_menu_checked
+   回写原生 CheckMenuItem；挂载后先做一次全量对齐。非 Tauri 环境直接跳过。 */
+function setMenuCheck(id: string, checked: boolean): void {
+  if (!isTauri()) return;
+  void invoke("set_menu_checked", { id, checked }).catch((error) => {
+    console.warn(`同步菜单勾选失败(${id}):`, error);
+  });
+}
+function syncViewMenuChecks(): void {
+  setMenuCheck("view-sidebar", sidebarVisible.value);
+  /* 大纲/文件树互斥：侧栏收起时两项都不勾，避免“看不见的当前视图”。 */
+  setMenuCheck("view-outline", sidebarVisible.value && sidebarView.value === "outline");
+  setMenuCheck("view-files", sidebarVisible.value && sidebarView.value === "files");
+  setMenuCheck("view-git-diff", gitPopupOpen.value);
+  setMenuCheck("view-focus", focus.value);
+  setMenuCheck("view-typewriter", typewriter.value);
+  setMenuCheck("view-fullscreen", fullscreen.value);
+  setMenuCheck("view-source", source.value);
+}
+function syncThemeMenuChecks(): void {
+  setMenuCheck("theme-light", currentTheme.value === "light");
+  setMenuCheck("theme-dark", currentTheme.value === "dark");
+}
+function syncMenuChecks(): void {
+  syncViewMenuChecks();
+  syncThemeMenuChecks();
+}
+watch(
+  [sidebarVisible, sidebarView, gitPopupOpen, focus, typewriter, fullscreen, source],
+  syncViewMenuChecks
+);
+watch(currentTheme, syncThemeMenuChecks);
 
 /* 供侧边栏大纲、编辑器命令与查找替换共用同一个 ProseMirror 视图。 */
 function getEditorView() {
@@ -711,8 +752,8 @@ function dispatchMenu(id: string): void {
     case "view-zoom-reset":
       view.zoomReset();
       break;
-    /* UI-F10：侧栏底栏三入口。主页接真实的快速打开；设置/AI 只给状态栏提示，
-       不创建空面板、不发起网络请求。 */
+    /* CR-83：侧栏底栏三入口。主页接快速打开、设置接偏好弹窗；AI 由侧栏切换到
+       离线面板视图。下方 ai-status 仅作原生菜单兜底提示，不发起网络请求。 */
     case "home":
       void quickOpen.open();
       break;
@@ -815,10 +856,11 @@ function onGlobalKeydown(event: KeyboardEvent): void {
   const mod = event.ctrlKey || event.metaKey;
   const key = event.key.toLowerCase();
 
-  /* T-005：原生菜单尚未加入该项，前端全局兜底 Ctrl+Shift+T。 */
+  /* CR-81 / T-005：原生菜单已加入「重新打开已关闭文件」（Ctrl+Shift+T 原生加速器），
+     Tauri 下由菜单事件触发；前端只在浏览器/无原生菜单时兜底，避免双触发（D-27）。 */
   if (mod && event.shiftKey && key === "t") {
     event.preventDefault();
-    void reopenLastFile();
+    if (!isTauri()) void reopenLastFile();
     return;
   }
 
@@ -849,6 +891,8 @@ function onGlobalKeydown(event: KeyboardEvent): void {
     else if (recoveryOpen.value) recoveryOpen.value = false;
     /* CR-72：冲突弹窗 Esc 等同「稍后决定」——不覆盖磁盘、不丢本地未保存内容。 */
     else if (conflictOpen.value) conflictOpen.value = false;
+    /* 偏好弹窗 Esc 关闭。 */
+    else if (prefsOpen.value) prefsOpen.value = false;
     /* CR-77：关于弹窗 Esc 关闭。 */
     else if (aboutOpen.value) aboutOpen.value = false;
     return;
@@ -988,12 +1032,17 @@ onMounted(() => {
   window.addEventListener(IMAGE_UPLOAD_NOTICE_EVENT, onImageUploadNotice);
   /* CR-53 / T-015：启动时把已存条目同步到原生「自定义导出」子菜单。 */
   void syncCustomExports(readCustomExports());
+  /* CR-81 / P0：把持久化的视图/主题状态对齐到原生菜单勾选态。 */
+  syncMenuChecks();
   /* CR-58：启动自检结果（有前滚/清理才提示）。 */
   void reportRecovery();
   /* CR-77：新窗口语境由窗口 label 承载（Rust 侧建窗时定 help-* / win-*）。
      help-* 载入内置使用文档；非 main 窗口不做崩溃草稿恢复——草稿归属原窗口，
      新窗口误恢复会覆盖别人的内容。 */
-  const winLabel = getCurrentWindow().label;
+  const winLabel =
+    typeof window !== "undefined" && "__TAURI_INTERNALS__" in window
+      ? getCurrentWindow().label
+      : "main";
   const isChildWindow = winLabel !== "main";
   if (winLabel.startsWith("help")) {
     documentManager.loadImported(HELP_DOC, HELP_DOC_NAME);

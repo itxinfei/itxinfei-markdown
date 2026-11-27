@@ -4,6 +4,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { useSidebar } from "../composables/useSidebar";
 import OutlinePanel from "./OutlinePanel.vue";
 import FileTreePanel from "./FileTreePanel.vue";
+import AiPanel from "./AiPanel.vue";
 
 defineProps<{
   getEditorView: () => EditorView | null;
@@ -57,6 +58,7 @@ function onResizeEnd(): void {
             :class="{ active: activeView === 'files' }"
             role="tab"
             :aria-selected="activeView === 'files'"
+            aria-label="文件"
             @click="setSidebarView('files')"
           >
             <span class="seg-label">文件</span>
@@ -67,6 +69,7 @@ function onResizeEnd(): void {
             :class="{ active: activeView === 'outline' }"
             role="tab"
             :aria-selected="activeView === 'outline'"
+            aria-label="大纲"
             @click="setSidebarView('outline')"
           >
             <span class="seg-label">大纲</span>
@@ -80,10 +83,11 @@ function onResizeEnd(): void {
           <FileTreePanel @open-file="(p, c) => emit('open-file', p, c)" />
         </div>
         <OutlinePanel v-show="activeView === 'outline'" :get-editor-view="getEditorView" />
+        <AiPanel v-show="activeView === 'ai'" />
       </div>
 
-      <!-- UI-F10 / OPT-01 B8：侧栏底部信息/操作区。只接已有能力或状态提示，
-           不创建空面板；AI 入口默认离线，点击不发网络请求。 -->
+      <!-- CR-83：底部三入口为特色保留项。主页接快速打开、设置接偏好弹窗；
+           AI 切换到侧栏第三视图（离线骨架，不发网络请求）。 -->
       <nav class="sidebar-footer" aria-label="侧栏快捷入口">
         <button class="footer-entry" title="快速打开（Ctrl+P）" @click="emit('command', 'home')">
           <svg class="footer-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7 8 2.5 13.5 7v6h-4v-4h-3v4h-4z" /></svg><span>主页</span>
@@ -91,7 +95,12 @@ function onResizeEnd(): void {
         <button class="footer-entry" title="偏好设置" @click="emit('command', 'file-preferences')">
           <svg class="footer-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2" /><path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1 1M11.4 11.4l1 1M12.4 3.6l-1 1M4.6 11.4l-1 1" /></svg><span>设置</span>
         </button>
-        <button class="footer-entry" title="AI 状态（默认离线）" @click="emit('command', 'ai-status')">
+        <button
+          class="footer-entry"
+          :class="{ active: activeView === 'ai' }"
+          title="AI 面板（离线）"
+          @click="setSidebarView('ai')"
+        >
           <svg class="footer-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 9.4 6.6 13.8 8 9.4 9.4 8 13.8 6.6 9.4 2.2 8 6.6 6.6z" /></svg><span>AI</span>
         </button>
       </nav>
@@ -127,40 +136,35 @@ function onResizeEnd(): void {
   flex-direction: column;
 }
 
-/* CR-38（用户反馈「高度有点低了……样式不要搞边框样式，直接一半」）：
-   头部加高（28→44px），标签不再是药丸轨道——去容器底色/圆角/投影，
-   tab 平铺各占等宽，选中态只用柔和底色加粗。
-   CR-45：第三枚「Git」标签移除（改状态栏常驻字段 + 浮层），回归两枚各半。 */
+/* CR-81（对齐 Typora .info-panel-tab 实测）：tab 左对齐固定宽、纯文字，
+   选中只加粗 + 底部当前色细横线；不铺底色块、不用圆角。 */
 .sidebar-header {
   flex: 0 0 auto;
-  height: 44px;
+  height: 36px;
   display: flex;
   align-items: stretch;
-  padding: 8px;
+  padding: 0 8px;
+  border-bottom: var(--border-w) solid var(--divider-soft);
 }
 
-/* CR-38：标签轨道铺满整行；CR-44 起三枚 tab 各占三分之一 */
 .sidebar-tabs {
   display: flex;
   align-items: stretch;
-  flex: 1;
   min-width: 0;
-  gap: 4px;
+  gap: var(--sp-seg-gap);
 }
 .seg-tab {
   position: relative;
-  flex: 1 1 0;
+  flex: 0 0 var(--ui-sidebar-tab-w);
   min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-content);
   background: transparent;
-  /* CR-47（用户反馈「不要设计过度的颜色」）：文件/大纲文字统一正文黑（--fg-primary），
-     不再用灰色未选中 + 蓝色选中两套色。 */
-  color: var(--fg-primary);
+  color: var(--fg-secondary);
   font-family: var(--font-ui);
   font-size: var(--fs-sidebar);
   cursor: pointer;
@@ -168,15 +172,24 @@ function onResizeEnd(): void {
 }
 .seg-tab:hover {
   color: var(--fg-primary);
-  background: var(--bg-sidebar-hover);
+  background: transparent;
 }
 .seg-tab.active {
   color: var(--fg-primary);
-  background: var(--bg-sidebar-hover);
-  font-weight: var(--fw-semibold);
+  background: transparent;
+  font-weight: var(--fw-heading);
 }
 .seg-border {
-  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: currentColor;
+  opacity: 0;
+}
+.seg-tab.active .seg-border {
+  opacity: 1;
 }
 
 .sidebar-body {
@@ -185,28 +198,26 @@ function onResizeEnd(): void {
   overflow: hidden;
 }
 
-/* UI-F10：底栏是侧栏内的信息/操作区，与文件列表同一视觉体系；无彩色徽章。 */
+/* CR-82：底部三入口为特色保留项；等分宽度、图标文字间距走 btn-gap，
+   视觉语言与侧栏极简原生一致，无彩色徽章。 */
 .sidebar-footer {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: space-around;
   gap: var(--sp-actions-gap);
-  height: calc(var(--ui-control-h) + 8px);
-  padding: var(--sp-actions-pad-x);
-  /* CR-39：柔和上分界改回 1px 细分界线 */
+  padding: var(--sp-row-pad-y) var(--sp-actions-pad-x);
   border-top: var(--border-w) solid var(--divider-soft);
 }
 
 .footer-entry {
+  flex: 1 1 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--sp-actions-gap);
+  gap: var(--sp-btn-gap);
   min-width: 0;
   height: var(--ui-control-h);
   padding: 0 var(--sp-actions-pad-x);
-  /* CR-74（S0-1 校准）：默认态按 UI-W04 去 border（原为 1px 透明占位，hover 不改边框色，属残留）；高度固定不变布局。 */
   border: none;
   border-radius: var(--radius-control);
   background: transparent;
@@ -216,8 +227,12 @@ function onResizeEnd(): void {
   cursor: pointer;
   transition: color var(--dur-hover), background-color var(--dur-hover);
 }
+.footer-icon {
+  flex: 0 0 auto;
+}
 .footer-entry:hover,
-.footer-entry:focus-visible {
+.footer-entry:focus-visible,
+.footer-entry.active {
   color: var(--fg-primary);
   background: var(--bg-sidebar-hover);
   outline: none;

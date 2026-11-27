@@ -14,6 +14,8 @@ import { taskCheckboxPlugin } from "../plugins/taskCheckbox";
 import { githubAlertPlugin } from "../plugins/githubAlert";
 import { customMarksPlugin, registerStringifyHandlers } from "../plugins/customMarks";
 import { embedSafetyPlugin, EMBED_TRUST_EVENT } from "../plugins/embedSafety";
+/* CR-81 / P0：公式渲染（KaTeX 视图层装饰，源码仍是标准 Markdown）。 */
+import { mathRenderPlugin } from "../plugins/mathRender";
 import {
   insertImageBlob,
   IMAGE_UPLOAD_NOTICE_EVENT,
@@ -55,6 +57,7 @@ const { get, loading } = useEditor(
       .use(githubAlertPlugin)
       .use(customMarksPlugin)
       .use(embedSafetyPlugin)
+      .use(mathRenderPlugin)
 );
 
 function readMarkdown(): string {

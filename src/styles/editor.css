@@ -273,3 +273,33 @@ html[data-trust-embeds="1"] .milkdown-host .ProseMirror .md-embed-recognized {
   color: var(--fg-primary);
   border-bottom-color: var(--border-table);
 }
+
+/* CR-81 / P0：公式渲染（KaTeX）。源码仍是 `$...$` / `$$...$$` / ```math，
+   这里只给装饰层的渲染结果定版式；点击公式回到源码由 mathRender 插件处理。 */
+.milkdown-host .ProseMirror .math-widget {
+  cursor: text;
+}
+.milkdown-host .ProseMirror .math-inline {
+  display: inline;
+}
+.milkdown-host .ProseMirror .math-inline .katex {
+  /* 行内公式与正文同号，避免行高被 KaTeX 默认 1.21em 顶开 */
+  font-size: 1em;
+}
+.milkdown-host .ProseMirror .math-block {
+  display: block;
+  margin: var(--sp-code-block-margin-y) 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+.milkdown-host .ProseMirror .math-block .katex-display {
+  margin: 0;
+}
+.milkdown-host .ProseMirror .math-fallback {
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+}
+.milkdown-host .ProseMirror .math-source-hidden {
+  display: none;
+}

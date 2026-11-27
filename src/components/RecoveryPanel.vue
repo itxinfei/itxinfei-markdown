@@ -1,6 +1,13 @@
 <template>
   <div v-if="open" class="recovery-mask" data-recovery-mask>
-    <div class="recovery-card" role="dialog" aria-modal="true" aria-labelledby="recovery-title" data-recovery-panel>
+    <div
+      class="recovery-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="recovery-title"
+      aria-describedby="recovery-desc"
+      data-recovery-panel
+    >
       <header class="recovery-head">
         <span class="recovery-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -12,8 +19,8 @@
         </span>
         <div class="recovery-heading">
           <h2 id="recovery-title" class="recovery-title">发现未保存的编辑内容</h2>
-          <p class="recovery-desc">
-            上次编辑异常结束，下面这些内容没有写进磁盘。恢复只把内容放回编辑器，<strong>不会自动写盘</strong>；需要时再手动保存。
+          <p id="recovery-desc" class="recovery-desc">
+            上次编辑异常结束，以下内容没有写进磁盘。恢复只把内容放回编辑器，<strong>不会自动写盘</strong>；需要时再手动保存。
           </p>
         </div>
       </header>
@@ -26,22 +33,38 @@
                 {{ draft.chars }} 字 · {{ ageText(draft.ageMs) }} · 磁盘版本{{ draft.diskChanged ? "已变更" : "未变" }}
               </span>
             </span>
-          </div>
-          <div class="recovery-side">
-            <button class="recovery-discard" type="button" data-recovery="discard" @click="emit('discard', draft.docId)">
-              丢弃
-            </button>
-            <button class="recovery-action" type="button" data-recovery="disk" @click="emit('use-disk', draft.docId)">
+            <!-- 多草稿时页脚无法确定作用于哪一卡，逐卡给低权重文字入口；单草稿仍按原型收进页脚。 -->
+            <button
+              v-if="drafts.length > 1"
+              class="recovery-disk-inline"
+              type="button"
+              data-recovery="disk"
+              @click="emit('use-disk', draft.docId)"
+            >
               用磁盘版本
             </button>
+          </div>
+          <div class="recovery-side">
             <button class="recovery-action is-primary" type="button" data-recovery="restore" @click="emit('restore', draft.docId)">
               恢复草稿
+            </button>
+            <button class="recovery-action is-danger" type="button" data-recovery="discard" @click="emit('discard', draft.docId)">
+              丢弃
             </button>
           </div>
         </li>
       </ul>
       <footer class="recovery-footer">
-        <button class="recovery-quiet" type="button" data-recovery="later" @click="emit('later')">稍后决定</button>
+        <button
+          v-if="drafts.length === 1"
+          class="recovery-ghost"
+          type="button"
+          data-recovery="disk"
+          @click="emit('use-disk', drafts[0].docId)"
+        >
+          用磁盘版本
+        </button>
+        <button class="recovery-ghost" type="button" data-recovery="later" @click="emit('later')">稍后决定</button>
       </footer>
     </div>
   </div>
@@ -73,10 +96,9 @@ function ageText(ageMs: number): string {
 </script>
 
 <style scoped>
-/* CR-67 方案 B「现代卡片」重做：图标头部 + 草稿信息卡 + 右侧主按钮。
-   CR-69 按钮分级：卡上只留一个视觉重点（主按钮「恢复草稿」），
-   丢弃降级为元信息行内的红色文字链接；页脚两个动作均弱化。
-   CR-62 / S-06 的业务行为与 data-* 钩子不变，只改视觉层。 */
+/* 按 docs/design/modal-restyle-proposal.html 方案 B「现代卡片」落地：
+   图标头部 → 草稿信息卡（名称/元信息上下排 + 竖排动作）→ 页脚弱化动作。
+   业务行为与 data-* 钩子沿用 CR-62/S-06（data-recovery 四值不变），本文件只改视觉层。 */
 .recovery-mask {
   position: fixed;
   inset: 0;
@@ -126,7 +148,7 @@ function ageText(ageMs: number): string {
 .recovery-title {
   margin: 0;
   font-size: var(--fs-dialog-title);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-heading);
   line-height: var(--lh-heading);
 }
 .recovery-desc {
@@ -145,15 +167,14 @@ function ageText(ageMs: number): string {
   flex-direction: column;
   gap: var(--sp-btn-gap);
 }
-/* CR-70：草稿信息卡与冲突弹窗「推荐卡」同语言——--bg-selected 浅蓝底 +
-   --fg-selected 强调描边，整卡即视觉重点（用户 2026-11-25 选定第二张风格）。 */
+/* 条目信息卡：--bg-chrome 浅底 + 柔和描边（方案 B 原型口径）。 */
 .recovery-item {
   display: flex;
   align-items: center;
   gap: var(--sp-modal-gap);
   padding: var(--sp-modal-item-pad);
-  background: var(--bg-selected);
-  border: var(--border-w) solid var(--fg-selected);
+  background: var(--bg-chrome);
+  border: var(--border-w) solid var(--divider-soft);
   border-radius: var(--radius-panel);
 }
 .recovery-info {
@@ -161,7 +182,6 @@ function ageText(ageMs: number): string {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-btn-gap);
 }
 .recovery-name {
   font-weight: var(--fw-semibold);
@@ -174,6 +194,7 @@ function ageText(ageMs: number): string {
   display: flex;
   align-items: center;
   gap: var(--sp-btn-gap);
+  margin-top: var(--sp-file-name-margin-y);
   color: var(--fg-muted);
   font-size: var(--fs-statusbar);
 }
@@ -183,48 +204,50 @@ function ageText(ageMs: number): string {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* CR-69 弱化破坏性动作：丢弃降级为红色文字链接（无描边无底色），
-   视觉唯一重点是主按钮「恢复草稿」；data-recovery 钩子不变。
-   CR-71 与主按钮同处一个横向动作组、垂直居中，落在同一条水平线上。 */
-.recovery-discard {
-  flex: 0 0 auto;
+/* 多草稿兜底入口：元信息下方独立一行文字按钮，权重低于卡上两个动作。 */
+.recovery-disk-inline {
+  align-self: flex-start;
+  margin-top: var(--sp-file-name-margin-y);
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--alert-caution);
+  color: var(--fg-secondary);
   font-family: inherit;
   font-size: var(--fs-statusbar);
-  line-height: 1;
+  line-height: var(--lh-sidebar);
   cursor: pointer;
+  /* 常驻细下划线：与元信息正文区分，明确是可点的动作而不是句子结尾。 */
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
-.recovery-discard:hover {
+.recovery-disk-inline:hover {
+  color: var(--fg-primary);
   text-decoration: underline;
 }
-/* CR-71 动作组横排 + 垂直居中：丢弃文字与恢复按钮基线一致。 */
+/* 动作竖排贴卡右缘：flex-column 默认 stretch → 两个按钮等宽，无需裸 min-width。 */
 .recovery-side {
   flex: 0 0 auto;
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--sp-modal-gap);
+  flex-direction: column;
+  gap: var(--sp-btn-gap);
 }
 .recovery-action {
   height: var(--ui-modal-btn-h);
-  padding: 0 var(--sp-modal-item-pad);
+  padding: 0 var(--sp-modal-gap);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius-modal-btn);
   background: var(--bg-menu);
   color: var(--fg-primary);
   font-family: inherit;
   font-size: var(--fs-statusbar);
-  min-width: 84px;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--dur-hover), border-color var(--dur-hover);
 }
 .recovery-action:hover {
   background: var(--bg-menu-hover);
 }
-/* primary 保持强调底，hover 不改底色，避免 --fg-on-accent 白字落在浅底上。 */
+/* 唯一视觉重点：主按钮实心强调底，hover 不改底色（避免 --fg-on-accent 落在浅底）。 */
 .recovery-action.is-primary {
   background: var(--accent);
   border-color: var(--accent);
@@ -234,6 +257,21 @@ function ageText(ageMs: number): string {
 .recovery-action.is-primary:hover {
   background: var(--accent);
 }
+/* 破坏性动作：透明底 + 警示红描边（方案 B 原型口径），不与实心主按钮同级抢眼。 */
+.recovery-action.is-danger {
+  background: transparent;
+  border-color: var(--alert-caution);
+  color: var(--alert-caution);
+}
+.recovery-action.is-danger:hover {
+  background: var(--bg-menu-hover);
+}
+.recovery-action:focus-visible,
+.recovery-ghost:focus-visible,
+.recovery-disk-inline:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
 .recovery-footer {
   display: flex;
   justify-content: flex-end;
@@ -241,9 +279,10 @@ function ageText(ageMs: number): string {
   gap: var(--sp-btn-gap);
   margin-top: var(--sp-modal-gap);
 }
-.recovery-quiet {
+/* 页脚弱化档：低风险动作（用磁盘版本 / 稍后决定）无描边无底色。 */
+.recovery-ghost {
   height: var(--ui-modal-btn-h);
-  padding: 0 var(--sp-modal-item-pad);
+  padding: 0 var(--sp-modal-gap);
   border: none;
   border-radius: var(--radius-modal-btn);
   background: transparent;
@@ -253,7 +292,7 @@ function ageText(ageMs: number): string {
   cursor: pointer;
   transition: color var(--dur-hover), background-color var(--dur-hover);
 }
-.recovery-quiet:hover {
+.recovery-ghost:hover {
   color: var(--fg-primary);
   background: var(--bg-menu-hover);
 }

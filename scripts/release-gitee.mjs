@@ -25,6 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
+import net from "node:net";
 
 const execFileAsync = promisify(execFile);
 const REPO = "itxinfei/xfmd";
@@ -35,13 +36,30 @@ const SKIP_BUILD = args.has("--skip-build");
 const SKIP_SMOKE = args.has("--skip-smoke");
 const DRY_RUN = args.has("--dry-run");
 const STABLE = args.has("--stable");
-/* 9222 可能被本机 Edge 调试端口占用；允许用 TAURI_CDP_PORT 换端口，烟测脚本读同一环境变量。 */
-const CDP_PORT = Number(process.env.TAURI_CDP_PORT || 9222);
+/* 9222 可能被本机 Edge 调试端口占用；未显式指定时自动从 9222 起找空闲端口。 */
+let CDP_PORT = Number(process.env.TAURI_CDP_PORT || 0);
+
+async function portFree(port) {
+  return new Promise((resolve) => {
+    const srv = net.createServer();
+    srv.once("error", () => resolve(false));
+    srv.once("listening", () => srv.close(() => resolve(true)));
+    srv.listen(port, "127.0.0.1");
+  });
+}
+
+async function resolveCdpPort() {
+  if (CDP_PORT) return CDP_PORT;
+  for (let p = 9222; p <= 9299; p += 1) {
+    if (await portFree(p)) return p;
+  }
+  throw new Error("找不到空闲 CDP 端口（9222-9299 均被占用）");
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const step = (msg) => console.log(`\n== ${msg}`);
 
-function sh(cmd, cmdArgs) {
+function sh(cmd, cmdArgs, extra = {}) {
   // Windows 上 pnpm/npm/yarn 是 .cmd 包装脚本：Node 20+ 出于安全限制，
   // 直接 spawn .cmd 会 EINVAL，必须 shell:true（本脚本参数均为固定字面量，无注入面）
   const winCmdMap = { pnpm: "pnpm.cmd", npm: "npm.cmd", yarn: "yarn.cmd" };
@@ -49,6 +67,7 @@ function sh(cmd, cmdArgs) {
   return execFileSync(isWinWrap ? winCmdMap[cmd] : cmd, cmdArgs, {
     encoding: "utf8",
     shell: isWinWrap,
+    ...extra,
   });
 }
 
@@ -82,7 +101,8 @@ async function main() {
   /* ---------- 2) 真实窗口烟测 ---------- */
   const smokeJson = path.join("docs", "benchmarks", "release", "release-smoke.json");
   if (!SKIP_SMOKE) {
-    step("真实桌面窗口烟测（CDP 9222）");
+    CDP_PORT = await resolveCdpPort();
+    step(`真实桌面窗口烟测（CDP ${CDP_PORT}）`);
     // 清掉可能占用 exe 文件或端口的旧进程
     try { sh("taskkill", ["/F", "/IM", "xinfeimd.exe"]); } catch { /* 无旧进程 */ }
     const child = spawn(path.resolve(exePath), [], {
@@ -90,7 +110,7 @@ async function main() {
       stdio: "ignore",
     });
     try {
-      sh("node", ["scripts/smoke-release.mjs"]);
+      sh("node", ["scripts/smoke-release.mjs"], { env: { ...process.env, TAURI_CDP_PORT: String(CDP_PORT) } });
     } finally {
       await sleep(500);
       try { sh("taskkill", ["/F", "/IM", "xinfeimd.exe"]); } catch { /* 已退出 */ }

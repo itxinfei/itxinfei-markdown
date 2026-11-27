@@ -76,7 +76,14 @@ const probe = () => ctx.ev(`(()=>{
   };
 })()`);
 
-const before = await probe();
+/* CDP target 出现时页面往往仍在 loading：先等到 readyState=complete 且编辑器挂载，
+   再采样，避免把「窗口刚起、页面未就绪」误判为失败。最长等 20s。 */
+let before = await probe();
+for (let i = 0; i < 40; i += 1) {
+  if (before.readyState === "complete" && before.editorFound) break;
+  await sleep(500);
+  before = await probe();
+}
 await sleep(400);
 await ctx.ev(`(()=>{const e=document.querySelector('.ProseMirror')||document.querySelector('[contenteditable="true"]');if(e)e.focus();return !!e;})()`);
 const marker = `RELEASE-SMOKE-${Date.now()}`;

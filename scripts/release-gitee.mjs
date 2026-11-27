@@ -35,6 +35,8 @@ const SKIP_BUILD = args.has("--skip-build");
 const SKIP_SMOKE = args.has("--skip-smoke");
 const DRY_RUN = args.has("--dry-run");
 const STABLE = args.has("--stable");
+/* 9222 可能被本机 Edge 调试端口占用；允许用 TAURI_CDP_PORT 换端口，烟测脚本读同一环境变量。 */
+const CDP_PORT = Number(process.env.TAURI_CDP_PORT || 9222);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const step = (msg) => console.log(`\n== ${msg}`);
@@ -84,7 +86,7 @@ async function main() {
     // 清掉可能占用 exe 文件或端口的旧进程
     try { sh("taskkill", ["/F", "/IM", "xinfeimd.exe"]); } catch { /* 无旧进程 */ }
     const child = spawn(path.resolve(exePath), [], {
-      env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222" },
+      env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${CDP_PORT}` },
       stdio: "ignore",
     });
     try {

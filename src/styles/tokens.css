@@ -36,6 +36,11 @@
   --ui-modal-w-compact: 480px;
   --ui-modal-w-default: 560px;
   --ui-modal-btn-h: 32px;          /* [目标] CR-67 模态动作按钮高（重于全局控件 28px） */
+  /* CR-84：偏好设置既有独立档位（760px 两列），尺寸收敛为 token；设置行统一 160px 标签列（UI-S07/W06） */
+  --ui-prefs-w: 760px;
+  --ui-prefs-nav-w: 176px;
+  --ui-prefs-label-w: 160px;
+  --ui-prefs-h: 540px;
   --ui-modal-icon: 40px;           /* [目标] CR-67 模态标题图标容器 */
   --icon-modal: 20px;              /* [目标] CR-67 模态图标线宽 20px（重于 --icon-size 16px） */
   --ui-filelist-item-pad: 12px 8px 12px 24px;  /* [已校准 0.9.98] .file-list-item */

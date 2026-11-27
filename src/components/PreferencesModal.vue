@@ -4,7 +4,7 @@
  * （UI-F10 口径）。四组偏好：主题、自动保存、Ctrl+滚轮缩放、侧栏默认视图。
  * 全 token 样式；Escape 与遮罩点击关闭；焦点可达（UI-K08）。
  */
-import { onBeforeUnmount, ref, watch } from "vue";
+import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { getStoredTheme, setTheme, type Theme } from "../composables/useTheme";
 import {
@@ -84,9 +84,16 @@ const TABS: { id: PrefsTab; label: string }[] = [
   { id: "plugins", label: "插件" },
 ];
 const tab = ref<PrefsTab>("appearance");
+/* CR-84：右栏切页回到顶部，避免长页（导出 / 插件）把滚动位置带到下一页。 */
+const bodyEl = ref<HTMLElement | null>(null);
+
+function resetBodyScroll(): void {
+  if (bodyEl.value) bodyEl.value.scrollTop = 0;
+}
 
 function pickTab(next: PrefsTab): void {
   tab.value = next;
+  resetBodyScroll();
 }
 
 /* 分类导航键盘可达：↑↓ / ←→ 换页，Home / End 跳首尾（UI-K08）。
@@ -102,6 +109,7 @@ function onTabKeydown(event: KeyboardEvent): void {
   else if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = (current + TABS.length - 1) % TABS.length;
   else next = (current + 1) % TABS.length;
   tab.value = TABS[next].id;
+  resetBodyScroll();
   (event.currentTarget as HTMLElement | null)?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
 }
 
@@ -134,6 +142,7 @@ watch(
       crashDraft.value = localStorage.getItem(DRAFT_ENABLED_KEY) !== "0";
       customExports.value = readCustomExports();
       tab.value = "appearance";
+      void nextTick(resetBodyScroll);
       document.addEventListener("keydown", onKeydown);
     } else {
       document.removeEventListener("keydown", onKeydown);
@@ -389,8 +398,8 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
         >{{ t.label }}</button>
       </nav>
 
-      <div class="prefs-body">
-        <section v-show="tab === 'appearance'" class="prefs-group">
+      <div ref="bodyEl" class="prefs-body">
+        <section v-show="tab === 'appearance'" class="prefs-group prefs-group--row">
           <h3 class="prefs-label">主题</h3>
           <div class="prefs-options" role="radiogroup" aria-label="主题">
             <button class="prefs-option" data-pref="theme-light" :class="{ active: theme === 'light' }" type="button" role="radio" :aria-checked="theme === 'light'" @click="pickTheme('light')">浅色</button>
@@ -399,7 +408,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
         </section>
 
         <!-- CR-80 / UI-C07：平台预设（F-23 自研轻量实现），作用域仅编辑内容 -->
-        <section v-show="tab === 'appearance'" class="prefs-group">
+        <section v-show="tab === 'appearance'" class="prefs-group prefs-group--row">
           <h3 class="prefs-label">写作预设</h3>
           <div class="prefs-options" role="radiogroup" aria-label="写作预设">
             <button class="prefs-option" data-pref="css-default" :class="{ active: cssPreset === 'default' }" type="button" role="radio" :aria-checked="cssPreset === 'default'" @click="pickCssPreset('default')">默认</button>
@@ -412,8 +421,8 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
         <!-- CR-80 / UI-C06：用户自备 CSS，仅作用于编辑内容容器 -->
         <section v-show="tab === 'appearance'" class="prefs-group">
           <h3 class="prefs-label">自定义编辑区 CSS</h3>
-          <label class="prefs-field">
-            <span>主题 CSS</span>
+          <label class="prefs-field prefs-field--stack">
+            <span>CSS 代码</span>
             <textarea
               class="prefs-css-input"
               data-pref="user-css"
@@ -427,7 +436,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
         </section>
 
         <!-- CR-80 / UI-W02、W03：浮动格式栏开关（UQ-06 默认关闭） -->
-        <section v-show="tab === 'appearance'" class="prefs-group">
+        <section v-show="tab === 'appearance'" class="prefs-group prefs-group--row">
           <h3 class="prefs-label">编辑辅助</h3>
           <button class="prefs-switch" data-pref="selection-toolbar" :class="{ on: selectionToolbar }" type="button" role="switch" :aria-checked="selectionToolbar" @click="toggleSelectionToolbar">
             <span class="prefs-switch-text">选中文字时显示浮动格式栏</span>
@@ -436,10 +445,10 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           <p class="prefs-hint prefs-hint-wrap">开启后仅选中文字时显示单行格式按钮；默认关闭。</p>
         </section>
 
-        <section v-show="tab === 'editor'" class="prefs-group">
+        <section v-show="tab === 'editor'" class="prefs-group prefs-group--row">
           <h3 class="prefs-label">自动保存</h3>
           <button class="prefs-switch" data-pref="autosave" :class="{ on: autosave }" type="button" role="switch" :aria-checked="autosave" @click="toggleAutosave">
-            <span class="prefs-switch-text">自动保存</span>
+            <span class="prefs-switch-text">停止输入 30 秒后写入磁盘</span>
             <span class="prefs-knob"></span>
           </button>
           <p class="prefs-hint prefs-hint-wrap">停止输入 30 秒后写入磁盘；关闭后仅 Ctrl+S 手动保存。</p>
@@ -450,7 +459,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           <p class="prefs-hint prefs-hint-wrap">编辑器进程崩溃时把未保存内容留在本地，下次启动可选择恢复；关闭后崩溃会直接丢失未保存的编辑。</p>
         </section>
 
-        <section v-show="tab === 'editor'" class="prefs-group">
+        <section v-show="tab === 'editor'" class="prefs-group prefs-group--row">
           <h3 class="prefs-label">编辑区</h3>
           <button class="prefs-switch" data-pref="wheel-zoom" :class="{ on: wheelZoom }" type="button" role="switch" :aria-checked="wheelZoom" @click="toggleWheelZoom">
             <span class="prefs-switch-text">按住 Ctrl 滚动鼠标滚轮缩放</span>
@@ -467,7 +476,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           </button>
         </section>
 
-        <section v-show="tab === 'appearance'" class="prefs-group">
+        <section v-show="tab === 'appearance'" class="prefs-group prefs-group--row">
           <h3 class="prefs-label">侧栏默认视图</h3>
           <div class="prefs-options" role="radiogroup" aria-label="侧栏默认视图">
             <button class="prefs-option" data-pref="view-files" :class="{ active: defaultView === 'files' }" type="button" role="radio" :aria-checked="defaultView === 'files'" @click="pickDefaultView('files')">文件</button>
@@ -475,7 +484,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           </div>
         </section>
 
-        <section v-show="tab === 'export'" class="prefs-group">
+        <section v-show="tab === 'export'" class="prefs-group prefs-group--row">
           <h3 class="prefs-label">默认导出目录</h3>
           <div class="prefs-options" role="radiogroup" aria-label="默认导出目录">
             <button class="prefs-option" data-pref="export-dir-last" :class="{ active: exportDirMode === 'last' }" type="button" role="radio" :aria-checked="exportDirMode === 'last'" @click="pickExportDirMode('last')">上次导出目录</button>
@@ -485,7 +494,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           <p v-if="exportDirMode === 'custom' && customExportDir" class="prefs-hint">{{ customExportDir }}</p>
         </section>
 
-        <section v-show="tab === 'export'" class="prefs-group">
+        <section v-show="tab === 'export'" class="prefs-group prefs-group--row">
           <h3 class="prefs-label">导出后动作</h3>
           <div class="prefs-options" role="radiogroup" aria-label="导出后动作">
             <button class="prefs-option" data-pref="after-none" :class="{ active: exportAfter === 'none' }" type="button" role="radio" :aria-checked="exportAfter === 'none'" @click="pickExportAfter('none')">不打开</button>
@@ -494,7 +503,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           </div>
         </section>
 
-        <section v-show="tab === 'export'" class="prefs-group">
+        <section v-show="tab === 'export'" class="prefs-group prefs-group--row">
           <h3 class="prefs-label">导出高级</h3>
           <button class="prefs-switch" data-pref="frontmatter" :class="{ on: frontmatterExport }" type="button" role="switch" :aria-checked="frontmatterExport" @click="toggleFrontmatterExport">
             <span class="prefs-switch-text">允许 frontmatter 覆盖导出设置</span>
@@ -509,11 +518,12 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
             <input class="prefs-input" data-pref="image-root" type="text" :value="imageRoot" placeholder="assets" @change="onImageRootInput(($event.target as HTMLInputElement).value)" />
           </label>
           <label class="prefs-field">
-            <span>默认宽度（px，0 = 原尺寸）</span>
-            <input class="prefs-input" data-pref="image-width" type="number" min="0" max="4096" :value="imageWidth" @change="onImageWidthInput(($event.target as HTMLInputElement).value)" />
+            <span>默认宽度（px）</span>
+            <input class="prefs-input" data-pref="image-width" type="number" min="0" max="4096" :value="imageWidth" placeholder="0 = 原尺寸" @change="onImageWidthInput(($event.target as HTMLInputElement).value)" />
           </label>
+          <p class="prefs-hint prefs-hint--field">宽度为 0 时保留原图尺寸。</p>
           <span class="prefs-sublabel">图床上传</span>
-          <div class="prefs-options" role="radiogroup" aria-label="图床上传">
+          <div class="prefs-options prefs-options--indent" role="radiogroup" aria-label="图床上传">
             <button class="prefs-option" data-pref="upload-off" :class="{ active: imageUpload === 'off' }" type="button" role="radio" :aria-checked="imageUpload === 'off'" @click="pickImageUploadProvider('off')">关闭</button>
             <button class="prefs-option" data-pref="upload-picgo" :class="{ active: imageUpload === 'picgo' }" type="button" role="radio" :aria-checked="imageUpload === 'picgo'" @click="pickImageUploadProvider('picgo')">PicGo/PicList</button>
             <button class="prefs-option" data-pref="upload-custom" :class="{ active: imageUpload === 'custom' }" type="button" role="radio" :aria-checked="imageUpload === 'custom'" @click="pickImageUploadProvider('custom')">自定义命令</button>
@@ -531,7 +541,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           </template>
         </section>
 
-        <section v-show="tab === 'assets'" class="prefs-group">
+        <section v-show="tab === 'assets'" class="prefs-group prefs-group--row">
           <h3 class="prefs-label">嵌入内容安全</h3>
           <button class="prefs-switch" data-pref="trust-embeds" :class="{ on: trustEmbeds }" type="button" role="switch" :aria-checked="trustEmbeds" @click="toggleTrustEmbeds">
             <span class="prefs-switch-text">允许渲染嵌入内容</span>
@@ -617,16 +627,15 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   background: var(--bg-mask);
 }
 /* CR-56：360px 单列长卷 → 760px 两列（左分类 / 右内容）。
-   原实现 10 个分组堆叠共 758px 高，被 546px 的框裁掉底部三组且药丸被迫换行。 */
+   CR-84：尺寸收敛到 --ui-prefs-* token；右栏改 160px 标签列，480 内容高度
+   在 1200×780 窗口实测已容不下外观页，抬到 560 并保留小窗 max-height 收缩。 */
 .prefs-dialog {
   display: grid;
-  grid-template-columns: 176px minmax(0, 1fr);
+  grid-template-columns: var(--ui-prefs-nav-w) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
-  width: 760px;
+  width: var(--ui-prefs-w);
   max-width: calc(100vw - 64px);
-  /* 内容实测：外观 178 / 编辑 285 / 导出 349 / 图片 288（含内边距）。
-     取 460 既容下最长页不滚动，也不像 620 那样在大半屏留白。 */
-  height: min(460px, calc(100vh - 64px));
+  height: min(var(--ui-prefs-h), calc(100vh - 64px));
   overflow: hidden;
   background: var(--bg-menu);
   border: var(--border-w) solid var(--divider-soft);
@@ -651,15 +660,15 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   display: flex;
   flex-direction: column;
   gap: var(--sp-btn-gap);
-  padding: var(--sp-btn-gap);
+  padding: var(--sp-modal-item-pad) 8px;
   border-right: var(--border-w) solid var(--divider-soft);
   background: var(--bg-chrome);
 }
 .prefs-nav-item {
-  height: 34px;
+  height: 32px;
   padding: 0 var(--sp-modal-item-pad);
   border: none;
-  border-radius: var(--radius-modal-btn);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--fg-secondary);
   font: inherit;
@@ -678,17 +687,17 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 }
 .prefs-title {
   font-size: var(--fs-dialog-title);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-heading);
 }
 .prefs-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: var(--ui-control-h);
+  height: var(--ui-control-h);
   padding: 0;
   border: none;
-  border-radius: var(--radius-modal-btn);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--fg-muted);
   cursor: pointer;
@@ -703,18 +712,44 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   grid-row: 2;
   min-height: 0;
   overflow-y: auto;
-  padding: 24px;
+  padding: var(--sp-modal-pad);
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--sp-modal-pad);
+  /* UI-W07：细滚动条 ≤10px、灰阶；轨道透明，避免浅色面板右侧出现一条亮槽。 */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.prefs-body::-webkit-scrollbar {
+  width: 10px;
+}
+.prefs-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.prefs-body::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--radius-float);
+  background: var(--border);
+  background-clip: content-box;
 }
 .prefs-group {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
+/* CR-84：简单设置行改为「固定 160px 标签列 + 右侧控件列」，与输入行同一条左边界（UI-S07/W06）。 */
+.prefs-group--row {
+  display: grid;
+  grid-template-columns: var(--ui-prefs-label-w) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--sp-modal-gap);
+  row-gap: 8px;
+}
+.prefs-group--row > :not(.prefs-label) {
+  grid-column: 2;
+}
 .prefs-label {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: var(--fs-sidebar);
   color: var(--fg-primary);
   font-weight: var(--fw-semibold);
@@ -724,17 +759,22 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   margin-top: 8px;
   color: var(--fg-secondary);
   font-size: var(--fs-statusbar);
+  font-weight: var(--fw-semibold);
 }
 .prefs-options {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
+/* 堆叠分组里的子级控件仍与输入列对齐（图片页的图床三选一）。 */
+.prefs-options--indent {
+  margin-left: calc(var(--ui-prefs-label-w) + var(--sp-modal-gap));
+}
 .prefs-option {
-  min-height: 28px;
-  padding: 4px 12px;
-  border: var(--border-w) solid var(--divider-soft);
-  border-radius: var(--radius-modal-btn);
+  min-height: var(--ui-control-h);
+  padding: 0 12px;
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
   background: var(--bg-chrome);
   color: var(--fg-secondary);
   font: inherit;
@@ -760,32 +800,44 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* CR-56：组内说明紧贴上方控件、与下一个分组标题拉开（flex gap 8 → 上 4 / 下 8）。 */
-.prefs-group .prefs-hint {
-  margin-top: -4px;
-}
-/* CR-53：说明型提示需完整可读，允许换行；路径回显仍走上面的单行截断。 */
+/* CR-53：说明型提示需完整可读，允许换行；路径回显仍走上面的单行截断。
+   CR-84：原先误用段落间距 token 当行高（0.8em），12px 文字行高只有 9.6px 导致多行互相压字。 */
 .prefs-hint-wrap {
   overflow: visible;
   white-space: normal;
-  line-height: var(--sp-paragraph);
+  line-height: var(--lh-sidebar);
+}
+/* 与输入行同列的说明文字，跟在输入框下方而不是回到标签列（需写在 .prefs-hint 之后覆盖 margin 简写）。 */
+.prefs-hint--field {
+  margin-left: calc(var(--ui-prefs-label-w) + var(--sp-modal-gap));
 }
 /* CR-51：偏好输入行（沿用控件 token，无裸值）。 */
 /* CR-56：输入行改为「固定标签列 + 自适应输入列」，宽面板下不再把标签挤成竖排。 */
+/* CR-84：标签列从 168px 收到规范的 160px，所有控件左边界统一为 200px（24 + 160 + 16）。 */
 .prefs-field {
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
+  grid-template-columns: var(--ui-prefs-label-w) minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
+  gap: var(--sp-modal-gap);
   color: var(--fg-primary);
   font-size: var(--fs-sidebar);
 }
+/* 多行 CSS 输入：标签在上、文本框占满整列，避免 160px 空槽把编辑区挤到右侧。 */
+.prefs-field--stack {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--sp-btn-gap);
+}
+.prefs-field--stack > span {
+  color: var(--fg-secondary);
+  font-size: var(--fs-statusbar);
+}
 .prefs-input {
   width: 100%;
-  height: 28px;
-  padding: 0 var(--sp-btn-gap);
-  border: var(--border-w) solid var(--divider-soft);
-  border-radius: var(--radius-modal-btn);
+  height: var(--ui-control-h);
+  padding: 0 8px;
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
   background: var(--bg-app);
   color: var(--fg-primary);
   font-family: var(--font-ui);
@@ -795,9 +847,9 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 .prefs-css-input {
   width: 100%;
   min-height: 96px;
-  padding: var(--sp-btn-gap);
-  border: var(--border-w) solid var(--divider-soft);
-  border-radius: var(--radius-modal-btn);
+  padding: 8px;
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
   background: var(--bg-app);
   color: var(--fg-primary);
   font-family: var(--font-mono);
@@ -806,16 +858,16 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   resize: vertical;
 }
 /* CR-56：开关从「整行大药丸」改为行式——名称左、旋钮右，
-   状态只由旋钮表达，不再把「已开启（…）/已关闭」写进文案。 */
+   状态只由旋钮表达，不再把「已开启（…）/已关闭」写进文案。
+   CR-84：行高收到 28px 控件体系，去掉 4px 上下补丁，保证开关文案与其他控件同左边界。 */
 .prefs-switch {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--sp-modal-gap);
   width: 100%;
-  min-height: 32px;
-  /* 不用负外边距撑宽：width:100% 下负 margin 只会让整行左移、旋钮离内容右边界内缩。 */
-  padding: 4px 0;
+  min-height: var(--ui-control-h);
+  padding: 0;
   border: none;
   border-radius: var(--radius-control);
   background: transparent;
@@ -858,11 +910,23 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 .prefs-switch.on .prefs-knob::after {
   transform: translateX(14px);
 }
+/* UI-W06 聚焦环：复用全局 --focus-ring，不给控件另造高亮色。 */
+.prefs-nav-item:focus-visible,
+.prefs-option:focus-visible,
+.prefs-switch:focus-visible,
+.prefs-input:focus-visible,
+.prefs-css-input:focus-visible,
+.prefs-close:focus-visible,
+.prefs-add:focus-visible,
+.export-mini:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
 /* CR-53 / T-015：自定义导出条目列表——全部复用既有 token，无新裸值。 */
 .export-entry {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-btn-gap);
+  gap: 8px;
   padding: var(--sp-modal-item-pad);
   border: var(--border-w) solid var(--divider-soft);
   border-radius: var(--radius-panel);
@@ -889,14 +953,19 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 }
 .export-mini {
   flex: 0 0 auto;
-  min-width: 22px;
-  padding: var(--sp-actions-pad-x);
-  border: var(--border-w) solid var(--divider-soft);
-  border-radius: var(--radius-modal-btn);
+  min-width: var(--ui-control-h);
+  height: var(--ui-control-h);
+  padding: 0;
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
   background: var(--bg-chrome);
   color: var(--fg-secondary);
   font: inherit;
   cursor: pointer;
+}
+.export-mini:hover:not(:disabled) {
+  color: var(--fg-primary);
+  background: var(--bg-sidebar-hover);
 }
 .export-mini:disabled {
   opacity: 0.4;
@@ -924,7 +993,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 .plugin-entry {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-btn-gap);
+  gap: 8px;
   padding: var(--sp-modal-item-pad);
   border: var(--border-w) solid var(--divider-soft);
   border-radius: var(--radius-panel);

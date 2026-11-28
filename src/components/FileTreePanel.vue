@@ -2,6 +2,8 @@
 import { ref, nextTick, onBeforeUnmount } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import FileTreeNode from "./FileTreeNode.vue";
+/* CR-86 / UI-F09：200ms 门控的一行加载指示器（短任务无进度反馈）。 */
+import LoadingLine from "./LoadingLine.vue";
 
 interface FileNodeData {
   name: string;
@@ -296,7 +298,8 @@ onBeforeUnmount(() => {
         @context="openMenu"
       />
     </div>
-    <div v-else-if="!notice" class="panel-empty">
+    <LoadingLine v-if="loading && !root" :loading="true" label="正在打开文件夹…" />
+    <div v-else-if="!root && !notice" class="panel-empty">
       <svg class="panel-empty-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M2.5 6.5v11A1.5 1.5 0 0 0 4 19h16a1.5 1.5 0 0 0 1.5-1.5V9A1.5 1.5 0 0 0 20 7.5h-7.5l-2.2-2.2H4A1.5 1.5 0 0 0 2.5 6.5z" />
       </svg>
@@ -426,7 +429,8 @@ onBeforeUnmount(() => {
 .tree-context-menu {
   position: fixed;
   z-index: 100;
-  min-width: 160px;
+  /* CR-86 / UI-W08：与编辑器右键菜单同一宽度档位 token。 */
+  min-width: var(--ui-menu-min-w);
   padding: var(--sp-row-pad-y) 0;
   background: var(--bg-menu);
   border: var(--border-w) solid var(--border);
@@ -437,8 +441,12 @@ onBeforeUnmount(() => {
   color: var(--fg-primary);
 }
 .ctx-item {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-btn-gap);
   width: 100%;
+  min-height: var(--ui-menu-row-h);
   padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
   border: 0;
   background: transparent;

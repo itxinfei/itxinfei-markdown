@@ -19,8 +19,9 @@ const PASS_IDS = ["UI-T01","UI-T09","UI-W10","UI-K01","UI-F01","UI-L01","UI-H05"
    历史批次 ui-s01-batch2.json 里 S08 的 fail 记录保留（append-only），不改写。 */
 const FAIL_IDS = [];
 /* CR-80：W02/C06/C07 已由 verify-cr80.mjs 实测打勾，从留白名单移除；
-   W03 默认态 UQ-06 属人工判据，整条继续留白（机器可判部分证据在 ui-cr80-verification.json）。 */
-const BLANK_IDS = ["UI-L02","UI-L06","UI-L08","UI-H03","UI-T04","UI-F02","UI-F03","UI-F08","UI-K03","UI-K10","UI-W03"];
+   W03 默认态 UQ-06 属人工判据，整条继续留白（机器可判部分证据在 ui-cr80-verification.json）。
+   CR-86：W08/K10/F09 已由 verify-cr86.mjs 实测打勾（3/3 pass），从留白名单移除。 */
+const BLANK_IDS = ["UI-L02","UI-L06","UI-L08","UI-H03","UI-T04","UI-F02","UI-F03","UI-F08","UI-K03","UI-W03"];
 
 const row = (rid) => (ui.match(new RegExp("^\\| " + rid + " \\|.*$", "m")) || [""])[0];
 const checked = (rid) => row(rid).includes("☑");
@@ -46,17 +47,17 @@ ck("verdict=fail 的条目未勾（S08 已由 CR-85 关闭）",
 ck("脚本声明不覆盖不可判项（CR-80 后 W02/C06/C07 移交 verify-cr80）", /CR-80 已实现/.test(script) && /F08/.test(script) && /IME/.test(script));
 
 // 5. 文档版本登记
-ck("PRD 版本登记 + CR-78/79/80 行（CR-80 后允许版本前进）", ui.includes("v1.17") && /v1\.67（CR-80/.test(prd) && /\| CR-78 \|/.test(prd) && /\| CR-79 \|/.test(prd) && /\| CR-80 \|/.test(prd));
+ck("PRD 版本登记 + CR-78/79/80/85/86 行（允许版本前进）", /v1\.20/.test(ui) && /v1\.67（CR-80/.test(prd) && /\| CR-78 \|/.test(prd) && /\| CR-79 \|/.test(prd) && /\| CR-80 \|/.test(prd) && /\| CR-85 \|/.test(prd) && /\| CR-86 \|/.test(prd));
 ck("PRD 0.4 v1.65 变更行", /\| \*\*v1\.65\*\* \|/.test(prd));
 /* CR-53 惯例：历史版本登记仍在即允许版本前进，不写死文首当前版本号。 */
-ck("UI 规范 v1.17 历史行在（允许版本前进）", /\| \*\*v1\.17\*\* \|/.test(ui));
-ck("契约 v1.29 历史行 + v1.28 保留（允许前进）", /\| \*\*v1\.29\*\* \|/.test(contract) && /\| \*\*v1\.28\*\* \|/.test(contract));
-ck("CLAUDE v1.29 历史登记在（允许版本前进）", /v1\.29\*\*|v1\.29（/.test(claude));
+ck("UI 规范 v1.17 历史行在（允许版本前进）", /\| \*\*v1\.17\*\* \|/.test(ui) && /\| \*\*v1\.20\*\* \|/.test(ui));
+ck("契约 v1.29 历史行 + v1.28 保留（允许前进）", /\| \*\*v1\.29\*\* \|/.test(contract) && /\| \*\*v1\.28\*\* \|/.test(contract) && /\| \*\*v1\.31\*\* \|/.test(contract));
+ck("CLAUDE v1.29 历史登记在（允许版本前进）", /v1\.29\*\*|v1\.29（/.test(claude) && /v1\.31/.test(claude));
 
 // 6. 打勾总数
 const total = (ui.match(/^\| UI-[LHTSCWFK]\d{2} \|.*☑/gm) || []).length;
-/* CR-85：S08 打勾 58→59，允许打勾前进但不得达 73（G-08 仍 BLOCK）。 */
-ck("全文档打勾 ≥58/73（CR-80 后，CR-85 S08 +1）", total >= 58 && total < 73, String(total));
+/* CR-85：S08 打勾 58→59；CR-86：W08/K10/F09 +3 → 62。允许前进但不得达 73（G-08 仍 BLOCK）。 */
+ck("全文档打勾 ≥62/73（CR-86 W08/K10/F09 +3）", total >= 62 && total < 73, String(total));
 ck("G-08 仍 BLOCK（未达 73）", total < 73);
 
 console.log(`\nverify-cr78: ${pass}/${pass + fail} PASS`);

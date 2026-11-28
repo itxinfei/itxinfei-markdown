@@ -14,7 +14,12 @@ import {
   setUserCss,
   type CssPreset,
 } from "../composables/useEditorCss";
-import { setSidebarDefaultView, useSidebar } from "../composables/useSidebar";
+import {
+  setSidebarDefaultView,
+  setSidebarVisible,
+  setSidebarWidth,
+  useSidebar,
+} from "../composables/useSidebar";
 import {
   readCustomExports,
   writeCustomExports,
@@ -32,6 +37,8 @@ const emit = defineEmits<{
   (e: "close"): void;
   (e: "readonly-change", value: boolean): void;
   (e: "toolbar-change", value: boolean): void;
+  /* CR-86 / UI-K10：恢复出厂值——zoom 由 App.vue 持有，故上抛事件重置。 */
+  (e: "restore-defaults"): void;
 }>();
 
 const { activeView } = useSidebar();
@@ -160,6 +167,53 @@ function onKeydown(event: KeyboardEvent): void {
 function pickTheme(value: Theme): void {
   theme.value = value;
   setTheme(value);
+}
+
+/* CR-86 / UI-K10：恢复出厂值。5 项核心状态——主题、侧栏宽、侧栏可见、
+   缩放、默认视图——回到定义处默认值；其余偏好键清回「无记录即默认」。
+   所有写回走既有 setter，避免绕过模块单例状态。 */
+function restoreDefaults(): void {
+  setTheme("light");
+  setSidebarWidth(270);
+  setSidebarVisible(true);
+  setSidebarDefaultView("outline");
+  emit("restore-defaults");
+  /* 同步本弹窗内的响应式镜像，使界面即时回到默认态。 */
+  theme.value = "light";
+  selectionToolbar.value = false;
+  cssPreset.value = "default";
+  userCss.value = "";
+  autosave.value = true;
+  crashDraft.value = true;
+  wheelZoom.value = true;
+  defaultView.value = "outline";
+  exportDirMode.value = "last";
+  customExportDir.value = "";
+  exportAfter.value = "none";
+  frontmatterExport.value = false;
+  imageRoot.value = "assets";
+  imageWidth.value = 0;
+  imageUpload.value = "off";
+  imageUploadCommand.value = "";
+  imageUploadArgs.value = "upload {file}";
+  trustEmbeds.value = false;
+  readOnly.value = false;
+  headingNumber.value = false;
+  customExports.value = [];
+  /* 无记录即默认的键：直接删记录，让读侧回到定义处默认值。 */
+  for (const key of [
+    "xinfeimd-selection-toolbar", "xinfeimd-autosave", DRAFT_ENABLED_KEY,
+    "xinfeimd-ctrl-wheel-zoom", "xinfeimd-export-dir", "xinfeimd-export-custom-dir",
+    "xinfeimd-export-after", "xinfeimd-frontmatter-export", "xinfeimd-image-root",
+    "xinfeimd-image-width", "xinfeimd-image-upload", "xinfeimd-image-upload-cmd",
+    "xinfeimd-image-upload-args", "xinfeimd-trust-embeds", "xinfeimd-readonly",
+    "xinfeimd-heading-number",
+  ]) localStorage.removeItem(key);
+  setCssPreset("default");
+  setUserCss("");
+  writeCustomExports([]);
+  emit("readonly-change", false);
+  emit("toolbar-change", false);
 }
 
 function toggleSelectionToolbar(): void {
@@ -612,6 +666,11 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           </div>
         </section>
       </div>
+
+      <!-- CR-86 / UI-K10：唯一「恢复默认」入口，置于弹窗页脚，作用于全部偏好。 -->
+      <footer class="prefs-footer">
+        <button class="prefs-restore" data-pref="restore-defaults" type="button" @click="restoreDefaults">恢复默认</button>
+      </footer>
     </div>
   </div>
 </template>
@@ -632,7 +691,8 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 .prefs-dialog {
   display: grid;
   grid-template-columns: var(--ui-prefs-nav-w) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  /* CR-86 / UI-K10：末行留给「恢复默认」页脚。 */
+  grid-template-rows: auto minmax(0, 1fr) auto;
   width: var(--ui-prefs-w);
   max-width: calc(100vw - 64px);
   height: min(var(--ui-prefs-h), calc(100vh - 64px));
@@ -799,6 +859,30 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   font-size: var(--fs-statusbar);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* CR-86 / UI-K10：页脚「恢复默认」——单一入口，视觉次级（不抢主操作）。 */
+.prefs-footer {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--sp-modal-item-pad) var(--sp-modal-gap);
+  border-top: var(--border-w) solid var(--divider-soft);
+}
+.prefs-restore {
+  min-height: var(--ui-control-h);
+  padding: 0 var(--sp-btn-pad-x);
+  border: var(--border-w) solid var(--divider-soft);
+  border-radius: var(--radius-modal-btn);
+  background: var(--bg-app);
+  color: var(--fg-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sidebar);
+  cursor: pointer;
+}
+.prefs-restore:hover {
+  color: var(--fg-primary);
+  border-color: var(--border);
 }
 /* CR-53：说明型提示需完整可读，允许换行；路径回显仍走上面的单行截断。
    CR-84：原先误用段落间距 token 当行高（0.8em），12px 文字行高只有 9.6px 导致多行互相压字。 */

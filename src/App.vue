@@ -1263,13 +1263,13 @@ const zoomStyle = computed(() => String(zoom.value));
       role="menu"
       @contextmenu.prevent
     >
-      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-cut')">剪切</button>
-      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy')">复制</button>
-      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-paste')">粘贴</button>
-      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-paste-plain')">粘贴为纯文本</button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-cut')"><span>剪切</span><span class="ctx-shortcut">Ctrl+X</span></button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy')"><span>复制</span><span class="ctx-shortcut">Ctrl+C</span></button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-paste')"><span>粘贴</span><span class="ctx-shortcut">Ctrl+V</span></button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-paste-plain')"><span>粘贴为纯文本</span><span class="ctx-shortcut">Ctrl+Shift+V</span></button>
       <div class="ctx-sep"></div>
-      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-plain')">复制为纯文本</button>
-      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-markdown')">复制为 Markdown</button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-plain')"><span>复制为纯文本</span><span class="ctx-shortcut">Ctrl+Shift+C</span></button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-markdown')"><span>复制为 Markdown</span><span class="ctx-shortcut">Ctrl+Shift+C</span></button>
       <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-html')">复制为 HTML</button>
       <div class="ctx-sep"></div>
       <!-- CR-48（用户反馈「右键菜单你要完成一下」）：补「段落」二级子菜单与全选，
@@ -1313,7 +1313,7 @@ const zoomStyle = computed(() => String(zoom.value));
           <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('insert-link')">链接</button>
         </div>
       </div>
-      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-select-all')">全选</button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-select-all')"><span>全选</span><span class="ctx-shortcut">Ctrl+A</span></button>
     </div>
     <!-- CR-49：插入图片的隐藏文件选择器，display:none 不占布局。 -->
     <input
@@ -1329,6 +1329,7 @@ const zoomStyle = computed(() => String(zoom.value));
       @close="prefsOpen = false"
       @readonly-change="readOnly = $event"
       @toolbar-change="onToolbarChange"
+      @restore-defaults="view.zoomReset()"
     />
     <AboutModal :open="aboutOpen" @close="aboutOpen = false" />
     <div class="status-hotzone" aria-hidden="true"></div>

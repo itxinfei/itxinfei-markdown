@@ -147,7 +147,8 @@ body.sidebar-resizing * {
 .editor-context-menu {
   position: fixed;
   z-index: 100;
-  min-width: 160px;
+  /* CR-86 / UI-W08：宽度与行高统一走 token（0.9.98 原生右键菜单度量目标）。 */
+  min-width: var(--ui-menu-min-w);
   padding: var(--sp-row-pad-y) 0;
   background: var(--bg-menu);
   border: var(--border-w) solid var(--border);
@@ -158,8 +159,12 @@ body.sidebar-resizing * {
   color: var(--fg-primary);
 }
 .editor-context-menu .ctx-item {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-btn-gap);
   width: 100%;
+  min-height: var(--ui-menu-row-h);
   padding: var(--sp-row-pad-y) var(--sp-btn-pad-x);
   border: 0;
   background: transparent;
@@ -167,6 +172,14 @@ body.sidebar-resizing * {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+/* CR-86 / UI-W08：快捷键文本右对齐、--fg-muted，无彩色图标。 */
+.editor-context-menu .ctx-shortcut {
+  margin-left: auto;
+  color: var(--fg-muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-statusbar);
+  white-space: nowrap;
 }
 .editor-context-menu .ctx-item:hover {
   background: var(--bg-menu-hover);

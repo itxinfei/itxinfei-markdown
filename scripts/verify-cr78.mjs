@@ -15,7 +15,9 @@ const ev = JSON.parse(read("docs/benchmarks/ui-contrast/ui-s01-batch2.json") || 
 const script = read("scripts/calibrate-ui-s02.mjs");
 
 const PASS_IDS = ["UI-T01","UI-T09","UI-W10","UI-K01","UI-F01","UI-L01","UI-H05","UI-H06","UI-T03","UI-S05","UI-S07","UI-W06","UI-L05","UI-L07","UI-C05","UI-F04","UI-F05","UI-F06","UI-F07","UI-F10","UI-C08","UI-K08","UI-S01","UI-H02","UI-S04","UI-T10"];
-const FAIL_IDS = ["UI-S08"];
+/* CR-85：S08 窄窗折叠已实现并由 verify-cr85.mjs 实测打勾，从 fail 名单移出。
+   历史批次 ui-s01-batch2.json 里 S08 的 fail 记录保留（append-only），不改写。 */
+const FAIL_IDS = [];
 /* CR-80：W02/C06/C07 已由 verify-cr80.mjs 实测打勾，从留白名单移除；
    W03 默认态 UQ-06 属人工判据，整条继续留白（机器可判部分证据在 ui-cr80-verification.json）。 */
 const BLANK_IDS = ["UI-L02","UI-L06","UI-L08","UI-H03","UI-T04","UI-F02","UI-F03","UI-F08","UI-K03","UI-K10","UI-W03"];
@@ -36,19 +38,25 @@ const FIELDS = ["gate_id","requirement_id","verdict","measured","threshold","env
 ck("证据记录数 27", (ev.records ?? []).length === 27, String((ev.records ?? []).length));
 ck("每条十字段齐备", (ev.records ?? []).every((r) => FIELDS.every((f) => Object.prototype.hasOwnProperty.call(r, f))));
 ck("verdict 与打勾一致（pass↔☑）", (ev.records ?? []).every((r) => r.verdict !== "pass" || checked(r.requirement_id)));
-ck("verdict=fail 的条目未勾", (ev.records ?? []).filter((r) => r.verdict === "fail").every((r) => unchecked(r.requirement_id)));
+/* CR-85：历史批次里 S08 的 fail 记录已由新证据 ui-cr85-verification.json 关闭（D-45），
+   允许该条打勾；其余 fail 条目仍须未勾。 */
+ck("verdict=fail 的条目未勾（S08 已由 CR-85 关闭）",
+  (ev.records ?? []).filter((r) => r.verdict === "fail" && r.requirement_id !== "UI-S08")
+    .every((r) => unchecked(r.requirement_id)));
 ck("脚本声明不覆盖不可判项（CR-80 后 W02/C06/C07 移交 verify-cr80）", /CR-80 已实现/.test(script) && /F08/.test(script) && /IME/.test(script));
 
 // 5. 文档版本登记
 ck("PRD 版本登记 + CR-78/79/80 行（CR-80 后允许版本前进）", ui.includes("v1.17") && /v1\.67（CR-80/.test(prd) && /\| CR-78 \|/.test(prd) && /\| CR-79 \|/.test(prd) && /\| CR-80 \|/.test(prd));
 ck("PRD 0.4 v1.65 变更行", /\| \*\*v1\.65\*\* \|/.test(prd));
-ck("UI 规范 v1.17 + 9 章行", /文档版本 \| \*\*v1\.17/.test(ui) && /\| \*\*v1\.17\*\* \|/.test(ui));
-ck("契约 v1.29 + 保留 v1.28", /v1\.29\*\*/.test(contract) && /\| \*\*v1\.28\*\* \|/.test(contract));
-ck("CLAUDE v1.29", /v1\.29\*\*/.test(claude));
+/* CR-53 惯例：历史版本登记仍在即允许版本前进，不写死文首当前版本号。 */
+ck("UI 规范 v1.17 历史行在（允许版本前进）", /\| \*\*v1\.17\*\* \|/.test(ui));
+ck("契约 v1.29 历史行 + v1.28 保留（允许前进）", /\| \*\*v1\.29\*\* \|/.test(contract) && /\| \*\*v1\.28\*\* \|/.test(contract));
+ck("CLAUDE v1.29 历史登记在（允许版本前进）", /v1\.29\*\*|v1\.29（/.test(claude));
 
 // 6. 打勾总数
 const total = (ui.match(/^\| UI-[LHTSCWFK]\d{2} \|.*☑/gm) || []).length;
-ck("全文档打勾 58/73（CR-80 后）", total === 58, String(total));
+/* CR-85：S08 打勾 58→59，允许打勾前进但不得达 73（G-08 仍 BLOCK）。 */
+ck("全文档打勾 ≥58/73（CR-80 后，CR-85 S08 +1）", total >= 58 && total < 73, String(total));
 ck("G-08 仍 BLOCK（未达 73）", total < 73);
 
 console.log(`\nverify-cr78: ${pass}/${pass + fail} PASS`);

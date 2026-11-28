@@ -90,7 +90,12 @@ const currentDoc = ref<string>(initial);
    上述条目尚未采集真实窗口证据，保持未打勾状态。 */
 const view = useViewMode();
 const { source, focus, typewriter, fullscreen, zoom } = view;
-const { visible: sidebarVisible, activeView: sidebarView } = useSidebar();
+const {
+  visible: sidebarVisible,
+  activeView: sidebarView,
+  isNarrow: sidebarNarrow,
+  effectiveVisible: sidebarEffectiveVisible,
+} = useSidebar();
 
 /* CR-19：底栏默认隐藏，鼠标进入窗口底部 30px 区域时浮现（对齐 Typora footer）。
    用 mousemove 监听 clientY，避免与 grid 定位的 hotzone 争抢事件。 */
@@ -318,10 +323,12 @@ function setMenuCheck(id: string, checked: boolean): void {
   });
 }
 function syncViewMenuChecks(): void {
-  setMenuCheck("view-sidebar", sidebarVisible.value);
+  /* CR-85 / UI-S08：菜单勾选跟随「有效可见性」——窄窗自动折叠时不勾，
+     与用户看到的实际状态一致；localStorage 里的用户开合意图不动。 */
+  setMenuCheck("view-sidebar", sidebarEffectiveVisible.value);
   /* 大纲/文件树互斥：侧栏收起时两项都不勾，避免“看不见的当前视图”。 */
-  setMenuCheck("view-outline", sidebarVisible.value && sidebarView.value === "outline");
-  setMenuCheck("view-files", sidebarVisible.value && sidebarView.value === "files");
+  setMenuCheck("view-outline", sidebarEffectiveVisible.value && sidebarView.value === "outline");
+  setMenuCheck("view-files", sidebarEffectiveVisible.value && sidebarView.value === "files");
   setMenuCheck("view-git-diff", gitPopupOpen.value);
   setMenuCheck("view-focus", focus.value);
   setMenuCheck("view-typewriter", typewriter.value);
@@ -348,7 +355,7 @@ function syncMenuChecks(): void {
   syncThemeMenuChecks();
 }
 watch(
-  [sidebarVisible, sidebarView, gitPopupOpen, focus, typewriter, fullscreen, source],
+  [sidebarVisible, sidebarNarrow, sidebarView, gitPopupOpen, focus, typewriter, fullscreen, source],
   syncViewMenuChecks
 );
 watch(currentTheme, syncThemeMenuChecks);

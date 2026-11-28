@@ -14,7 +14,7 @@ const emit = defineEmits<{
   (e: "command", id: string): void;
 }>();
 
-const { visible, activeView, width, setSidebarView, setSidebarWidth } = useSidebar();
+const { effectiveVisible, activeView, width, setSidebarView, setSidebarWidth } = useSidebar();
 
 /* CR-33：头部只留「文件 / 大纲」两个 tab。侧栏开合走原生「视图」菜单，
    打开文件夹走「文件」菜单与面板空状态按钮，头部不放任何图标。 */
@@ -47,8 +47,8 @@ function onResizeEnd(): void {
 <template>
   <aside
     class="sidebar"
-    :class="{ 'is-collapsed': !visible, 'is-resizing': resizing }"
-    :style="{ width: visible ? `${width}px` : '0px' }"
+    :class="{ 'is-collapsed': !effectiveVisible, 'is-resizing': resizing }"
+    :style="{ width: effectiveVisible ? `${width}px` : '0px' }"
   >
     <div class="sidebar-inner">
       <header class="sidebar-header">
@@ -127,6 +127,8 @@ function onResizeEnd(): void {
 }
 .sidebar.is-collapsed {
   background: transparent;
+  /* CR-85 / UI-S08：折叠态连 1px 分界线一并去掉，实测侧栏宽度真正归 0。 */
+  border-right-width: 0;
 }
 
 .sidebar-inner {

@@ -4,7 +4,7 @@
  * 原生「视图」菜单经 Rust emit 事件，由 bindSidebarMenu 接到此模块。
  * 布局口径（UQ-01 暂定）：左侧单栏 + 大纲 / 文件树两视图切换。
  */
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { listen } from "@tauri-apps/api/event";
 
 export type SidebarView = "outline" | "files" | "ai";
@@ -40,6 +40,20 @@ function loadWidth(): number {
 const visible = ref<boolean>(loadVisible());
 const activeView = ref<SidebarView>(loadView());
 const width = ref<number>(loadWidth());
+
+/* CR-85 / UI-S08：窗口 <1200px 时自动折叠侧栏，正文不被压缩。
+   关键：只读 window 宽度做「派生可见性」，不写 localStorage——用户显式开合意图
+   原样保留，窗口拉宽后自动回到原来的状态。避免窄窗自动折叠把用户偏好改掉。 */
+const NARROW_BREAKPOINT = 1200;
+const windowWidth = ref<number>(typeof window === "undefined" ? NARROW_BREAKPOINT : window.innerWidth);
+const isNarrow = computed(() => windowWidth.value < NARROW_BREAKPOINT);
+const effectiveVisible = computed(() => visible.value && !isNarrow.value);
+
+if (typeof window !== "undefined") {
+  window.addEventListener("resize", () => {
+    windowWidth.value = window.innerWidth;
+  });
+}
 
 function persist(): void {
   localStorage.setItem(VISIBLE_KEY, visible.value ? "1" : "0");
@@ -79,6 +93,8 @@ export function useSidebar() {
     visible,
     activeView,
     width,
+    isNarrow,
+    effectiveVisible,
     minWidth: MIN_WIDTH,
     maxWidth: MAX_WIDTH,
     toggleSidebar,

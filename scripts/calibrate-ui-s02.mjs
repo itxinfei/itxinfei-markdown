@@ -285,6 +285,8 @@ rec("UI-L07", tokenSame ? "pass" : "fail",
 for (const mode of ["view-focus", "view-typewriter"]) { await ev(`window.dispatchEvent(new CustomEvent('xinfeimd:command',{detail:'${mode}'}))`); await sleep(150); }
 
 // UI-S08 窄窗口折叠：1200/1024/800 三档（先复位侧栏宽，再改 viewport）
+// CR-85 起 S08 已实现并由 scripts/verify-cr85.mjs 单独取证（ui-cr85-verification.json，pass）。
+// 本处为 CR-78 历史批次的既定输出，保持原样不改写（append-only 证据链），不在此重复判 S08。
 await ev(`localStorage.setItem('xinfeimd-sidebar-width','270')`); await sleep(200);
 const s08 = [];
 for (const w of [1200, 1024, 800]) {

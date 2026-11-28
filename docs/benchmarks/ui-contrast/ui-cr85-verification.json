@@ -1,0 +1,30 @@
+{
+  "schema": "xinfeimd.ui-verification/1",
+  "requirement": "UI-S08",
+  "cr": "CR-85",
+  "produced_at": "2026-11-28T12:28:43.580Z",
+  "summary": {
+    "pass": 18,
+    "fail": 0,
+    "total": 18
+  },
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "UI-S08",
+      "verdict": "pass",
+      "measured": "{\"samples\":[{\"w\":1200,\"sidebar\":270,\"sidebarBorder\":\"1px\",\"content\":800,\"host\":860,\"editorWrap\":930,\"visibleStored\":\"1\",\"collapsedClass\":false},{\"w\":1024,\"sidebar\":0,\"sidebarBorder\":\"0px\",\"content\":800,\"host\":860,\"editorWrap\":1024,\"visibleStored\":\"1\",\"collapsedClass\":true},{\"w\":800,\"sidebar\":0,\"sidebarBorder\":\"0px\",\"content\":720,\"host\":780,\"editorWrap\":800,\"visibleStored\":\"1\",\"collapsedClass\":true}],\"compare1024\":{\"w\":1024,\"sidebar\":270,\"sidebarBorder\":\"0px\",\"content\":674,\"host\":734,\"editorWrap\":754,\"visibleStored\":\"1\",\"collapsedClass\":true},\"restored\":{\"w\":1200,\"sidebar\":270,\"sidebarBorder\":\"1px\",\"content\":800,\"host\":860,\"editorWrap\":930,\"visibleStored\":\"1\",\"collapsedClass\":false},\"static\":7,\"runtime\":12}",
+      "threshold": "1200/1024/800 三档：<1200 侧栏宽 0（含边框）、正文宽 ≤860 且 1200→1024 不变、强制展开会挤压正文、用户开合意图保留、拉宽自动恢复",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, window.innerWidth 经 Emulation 三档",
+      "command": "node scripts/verify-cr85.mjs",
+      "produced_at": "2026-11-28T12:28:43.580Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr85-verification.json",
+        "docs/benchmarks/ui-contrast/ui-cr85-800.png",
+        "docs/benchmarks/ui-contrast/ui-cr85-1024.png",
+        "docs/benchmarks/ui-contrast/ui-cr85-1200.png"
+      ]
+    }
+  ]
+}

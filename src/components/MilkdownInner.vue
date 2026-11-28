@@ -16,6 +16,8 @@ import { customMarksPlugin, registerStringifyHandlers } from "../plugins/customM
 import { embedSafetyPlugin, EMBED_TRUST_EVENT } from "../plugins/embedSafety";
 /* CR-81 / P0：公式渲染（KaTeX 视图层装饰，源码仍是标准 Markdown）。 */
 import { mathRenderPlugin } from "../plugins/mathRender";
+/* CR-87：代码块语言选择与语法高亮（视图层 Decoration，不改 Markdown 数据）。 */
+import { codeBlockLanguagePlugin } from "../plugins/codeBlockLanguage";
 import {
   insertImageBlob,
   IMAGE_UPLOAD_NOTICE_EVENT,
@@ -58,6 +60,7 @@ const { get, loading } = useEditor(
       .use(customMarksPlugin)
       .use(embedSafetyPlugin)
       .use(mathRenderPlugin)
+      .use(codeBlockLanguagePlugin)
 );
 
 function readMarkdown(): string {

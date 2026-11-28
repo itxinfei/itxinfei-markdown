@@ -147,6 +147,89 @@
   border-radius: 0;
 }
 
+/* CR-87：代码块语言选择器。选择器绝对定位在预留的头部，不覆盖代码正文；
+   pre 的 has-code-lang 类由 codeBlockLanguage 插件的 node decoration 注入。 */
+.milkdown-host .ProseMirror pre.has-code-lang {
+  position: relative;
+  padding-top: 32px;
+}
+.code-lang-picker {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  z-index: 2;
+  display: inline-flex;
+}
+.code-lang-select {
+  height: 22px;
+  max-width: 132px;
+  padding: 0 8px;
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-menu);
+  color: var(--fg-secondary);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 20px;
+  cursor: pointer;
+}
+.code-lang-select:hover {
+  color: var(--fg-primary);
+  border-color: var(--accent);
+}
+.code-lang-select:focus-visible {
+  outline: var(--focus-ring-w, 2px) solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* CR-87：highlight.js token 颜色统一走已有 code-hl tokens，浅/深主题自动切换。 */
+.milkdown-host .ProseMirror pre .hljs-keyword,
+.milkdown-host .ProseMirror pre .hljs-built_in,
+.milkdown-host .ProseMirror pre .hljs-type,
+.milkdown-host .ProseMirror pre .hljs-literal,
+.milkdown-host .ProseMirror pre .hljs-selector-tag,
+.milkdown-host .ProseMirror pre .hljs-name {
+  color: var(--code-hl-keyword);
+}
+.milkdown-host .ProseMirror pre .hljs-string,
+.milkdown-host .ProseMirror pre .hljs-regexp,
+.milkdown-host .ProseMirror pre .hljs-attribute,
+.milkdown-host .ProseMirror pre .hljs-template-tag,
+.milkdown-host .ProseMirror pre .hljs-template-variable {
+  color: var(--code-hl-string);
+}
+.milkdown-host .ProseMirror pre .hljs-comment,
+.milkdown-host .ProseMirror pre .hljs-quote,
+.milkdown-host .ProseMirror pre .hljs-meta,
+.milkdown-host .ProseMirror pre .hljs-doctag {
+  color: var(--code-hl-comment);
+}
+.milkdown-host .ProseMirror pre .hljs-number,
+.milkdown-host .ProseMirror pre .hljs-symbol {
+  color: var(--code-hl-number);
+}
+.milkdown-host .ProseMirror pre .hljs-title,
+.milkdown-host .ProseMirror pre .hljs-section,
+.milkdown-host .ProseMirror pre .hljs-function,
+.milkdown-host .ProseMirror pre .hljs-attr,
+.milkdown-host .ProseMirror pre .hljs-variable {
+  color: var(--code-hl-func);
+}
+.milkdown-host .ProseMirror pre .hljs-params,
+.milkdown-host .ProseMirror pre .hljs-subst {
+  color: var(--fg-primary);
+}
+.milkdown-host .ProseMirror pre .hljs-operator,
+.milkdown-host .ProseMirror pre .hljs-punctuation {
+  color: var(--fg-secondary);
+}
+.milkdown-host .ProseMirror pre .hljs-addition {
+  color: var(--code-hl-string);
+}
+.milkdown-host .ProseMirror pre .hljs-deletion {
+  color: var(--code-hl-number);
+}
+
 /* 引用：github 为 4px 左边框 + 次级文字色 */
 .milkdown-host .ProseMirror blockquote {
   margin: 0 0 var(--sp-block);

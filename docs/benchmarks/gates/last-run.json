@@ -1,14 +1,14 @@
 {
   "schema": "xinfeimd.gate-run/1",
-  "stage": "ui-evidence",
-  "produced_at": "2026-11-27T13:39:26.905Z",
+  "stage": "ui",
+  "produced_at": "2026-11-28T13:25:01.378Z",
   "producer": "agent",
   "exit_code": 0,
   "summary": {
-    "PASS": 5,
+    "PASS": 4,
     "FAIL": 0,
     "BLOCK": 0,
-    "SKIP": 10
+    "SKIP": 11
   },
   "baseline_drift": [],
   "numbering": {
@@ -129,9 +129,9 @@
     {
       "id": "G-07",
       "name": "UI 证据链完整性",
-      "status": "PASS",
-      "detail": "样张与度量 JSON 字段齐全",
-      "evidence": "docs/benchmarks/ui-contrast",
+      "status": "SKIP",
+      "detail": "未到适用阶段",
+      "evidence": null,
       "gate": "G-07"
     },
     {

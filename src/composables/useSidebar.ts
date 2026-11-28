@@ -18,7 +18,8 @@ const SIDEBAR_EVENT = "sidebar-command";
    默认 270 对齐 Typora --sidebar-width（宽屏），窄屏 Typora 降为 240。 */
 const MIN_WIDTH = 180;
 const MAX_WIDTH = 400;
-const DEFAULT_WIDTH = 270;
+/* CR-86 / UI-K10：导出供「恢复默认」引用，避免偏好面板硬编码宽度默认值导致漂移。 */
+export const DEFAULT_WIDTH = 270;
 
 function loadVisible(): boolean {
   /* CR-18：产品决策为「侧栏常驻」（对齐用户既有定制，不采用 Typora 的默认隐藏）。

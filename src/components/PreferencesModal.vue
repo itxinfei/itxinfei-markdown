@@ -15,6 +15,7 @@ import {
   type CssPreset,
 } from "../composables/useEditorCss";
 import {
+  DEFAULT_WIDTH,
   setSidebarDefaultView,
   setSidebarVisible,
   setSidebarWidth,
@@ -174,7 +175,7 @@ function pickTheme(value: Theme): void {
    所有写回走既有 setter，避免绕过模块单例状态。 */
 function restoreDefaults(): void {
   setTheme("light");
-  setSidebarWidth(270);
+  setSidebarWidth(DEFAULT_WIDTH);
   setSidebarVisible(true);
   setSidebarDefaultView("outline");
   emit("restore-defaults");

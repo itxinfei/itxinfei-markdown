@@ -173,6 +173,7 @@
   --dur-panel: 150ms;
   --dur-fade: 100ms;
   --dur-max: 200ms;
+  --dur-spin: 800ms;                                      /* CR-86：加载 spinner 循环周期，独立于门控阈值 200ms */
   --icon-size: 16px;
   --focus-ring: 1px solid var(--accent);
   --z-base: 0;

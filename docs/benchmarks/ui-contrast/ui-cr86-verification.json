@@ -1,21 +1,21 @@
 {
-  "produced_at": "2026-11-28T12:55:26.946Z",
+  "produced_at": "2026-11-28T13:17:45.682Z",
   "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
   "command": "node scripts/verify-cr86.mjs",
   "sha256": {
-    "docs/benchmarks/ui-contrast/ui-cr86-context-menu.png": "740a754e8c9cf2b1a0aa7a0758b8a0fea3857a9dc9ab3eb985732649ffa41b2e",
-    "docs/benchmarks/ui-contrast/ui-cr86-restore.png": "a099fb9072e362588c7de78c112524c262ab8419d319cb831f4b95e714e3c820"
+    "docs/benchmarks/ui-contrast/ui-cr86-context-menu.png": "ab864c1698133f0322efc631e32ef157b0c29891a8d288201d991052e39799cb",
+    "docs/benchmarks/ui-contrast/ui-cr86-restore.png": "55a6006232a45ad4c009e9b8986b8495f61080dee8d7e58444c34e8e22495ef2"
   },
   "records": [
     {
       "gate_id": "G-08",
       "requirement_id": "UI-W08",
       "verdict": "pass",
-      "measured": "{\"minWidth\":\"180px\",\"width\":195.9375,\"rowH\":28,\"itemCount\":10,\"shortcutCount\":7,\"rightEdgeSpread\":0,\"shortcutColor\":\"rgb(107, 107, 107)\",\"sepHeight\":\"1px\",\"sepCount\":2,\"arrowColor\":\"rgb(95, 95, 95)\",\"coloredIcons\":0}",
+      "measured": "{\"minWidth\":\"180px\",\"width\":180,\"rowH\":28,\"itemCount\":10,\"shortcutCount\":5,\"rightEdgeSpread\":0,\"shortcutColor\":\"rgb(107, 107, 107)\",\"sepHeight\":\"1px\",\"sepCount\":2,\"arrowColor\":\"rgb(95, 95, 95)\",\"coloredIcons\":0}",
       "threshold": "宽≥180px；行高28px；1px分隔线；快捷键右对齐偏差≤1px且--fg-muted；无彩色图标",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/verify-cr86.mjs",
-      "produced_at": "2026-11-28T12:55:26.946Z",
+      "produced_at": "2026-11-28T13:17:45.682Z",
       "producer": "ci",
       "evidence_files": [
         "ui-cr86-verification.json",
@@ -30,7 +30,7 @@
       "threshold": "主题=light、侧栏宽=270、可见=1、缩放=1、默认视图=outline 逐项回到出厂值",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/verify-cr86.mjs",
-      "produced_at": "2026-11-28T12:55:26.946Z",
+      "produced_at": "2026-11-28T13:17:45.682Z",
       "producer": "ci",
       "evidence_files": [
         "ui-cr86-verification.json",
@@ -45,7 +45,7 @@
       "threshold": "加载指示器≤1；无进度条元素；短任务(<200ms)无进度反馈（200ms 门控）",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/verify-cr86.mjs",
-      "produced_at": "2026-11-28T12:55:26.946Z",
+      "produced_at": "2026-11-28T13:17:45.682Z",
       "producer": "ci",
       "evidence_files": [
         "ui-cr86-verification.json"

@@ -99,7 +99,10 @@ const mutedOk = menu && menu.shortcutColor === "rgb(107, 107, 107)";
 const wOk = menu && parseFloat(menu.minWidth) >= 180 && menu.width >= 180;
 const hOk = menu && Math.abs(menu.rowH - 28) <= 1;
 const sepOk = menu && menu.sepCount > 0 && Math.abs(parseFloat(menu.sepHeight) - 1) <= 0.2;
-const alignOk = menu && menu.shortcutCount >= 7 && menu.rightEdgeSpread !== null && menu.rightEdgeSpread <= 1;
+/* 判据是「快捷键文本右对齐偏差 ≤1px」，数量只需 ≥2 即可验证列对齐。
+   旧断言写死 ≥7（含两项从未注册的 Ctrl+Shift+C），修掉假标注后自然不成立；
+   按 CR-53 惯例同步断言语义，不放宽对齐阈值。 */
+const alignOk = menu && menu.shortcutCount >= 2 && menu.rightEdgeSpread !== null && menu.rightEdgeSpread <= 1;
 const noColorIcon = menu && menu.coloredIcons === 0;
 rec("UI-W08",
   wOk && hOk && sepOk && alignOk && noColorIcon && mutedOk ? "pass" : "fail",

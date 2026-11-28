@@ -1,11 +1,11 @@
 {
-  "produced_at": "2026-11-26T15:21:27.446Z",
+  "produced_at": "2026-11-28T12:56:30.290Z",
   "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
   "command": "node scripts/verify-cr80.mjs",
   "sha256": {
-    "docs/benchmarks/ui-contrast/ui-cr80-toolbar-on.png": "b82e4711bdcd4aae5a84fa17303a9b3af43d607f853e2b3de91f03676941ecd7",
-    "docs/benchmarks/ui-contrast/ui-cr80-toolbar-off.png": "d8dfc08be0d251a837e5d0fdb43791f5417bf2ecf98f832a10878abe4c0ceaa9",
-    "docs/benchmarks/ui-contrast/ui-cr80-user-css.png": "1cac1dfe4c6d3bfedd3c1baf804bb3794d15f0c62b889e414d434b7b4feef28b"
+    "docs/benchmarks/ui-contrast/ui-cr80-toolbar-on.png": "f1f5b30faaa2be1e243e6d435cef20c0de6b96a769c374244773803ac5e00925",
+    "docs/benchmarks/ui-contrast/ui-cr80-toolbar-off.png": "be2db2897999d1d4548046a4fef32fec085b196cb050989ce653fc054f2beb34",
+    "docs/benchmarks/ui-contrast/ui-cr80-user-css.png": "e23eced0c64db7446c999bf878abd5b2179f0d363bc45ff11838537e5b777c94"
   },
   "records": [
     {
@@ -16,7 +16,7 @@
       "threshold": "无选区 DOM 中不存在；选区上方 8px±2；高 32px±1；图标 16px 线性 1.5；bg-chrome+1px border+shadow-float；animation ≤100ms",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/verify-cr80.mjs",
-      "produced_at": "2026-11-26T15:21:27.446Z",
+      "produced_at": "2026-11-28T12:56:30.290Z",
       "producer": "ci",
       "evidence_files": [
         "ui-cr80-verification.json",
@@ -32,7 +32,7 @@
       "threshold": "开关生效；按钮逐项映射键表；单行不遮挡正文（首行遮挡 = 0，本脚本以选区定位 + 不改正文 rect 佐证）；默认态人工未签",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/verify-cr80.mjs",
-      "produced_at": "2026-11-26T15:21:27.446Z",
+      "produced_at": "2026-11-28T12:56:30.290Z",
       "producer": "ci",
       "evidence_files": [
         "ui-cr80-verification.json",
@@ -47,7 +47,7 @@
       "threshold": "选中前后正文块 rect 差 = 0；不选区时 toolbar 不存在",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/verify-cr80.mjs",
-      "produced_at": "2026-11-26T15:21:27.446Z",
+      "produced_at": "2026-11-28T12:56:30.290Z",
       "producer": "ci",
       "evidence_files": [
         "ui-cr80-verification.json",
@@ -62,7 +62,7 @@
       "threshold": "编辑区正文变红生效；chrome 区域红色像素数 = 0（计算样式逐项差 = 0）",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/verify-cr80.mjs",
-      "produced_at": "2026-11-26T15:21:27.446Z",
+      "produced_at": "2026-11-28T12:56:30.290Z",
       "producer": "ci",
       "evidence_files": [
         "ui-cr80-verification.json",
@@ -77,7 +77,7 @@
       "threshold": "三类预设切换前后 chrome 计算样式差异项 = 0；预设仅作用编辑区",
       "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev",
       "command": "node scripts/verify-cr80.mjs",
-      "produced_at": "2026-11-26T15:21:27.446Z",
+      "produced_at": "2026-11-28T12:56:30.290Z",
       "producer": "ci",
       "evidence_files": [
         "ui-cr80-verification.json",

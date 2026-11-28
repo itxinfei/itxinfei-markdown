@@ -138,13 +138,15 @@ function onResizeEnd(): void {
   flex-direction: column;
 }
 
-/* CR-81（对齐 Typora .info-panel-tab 实测）：tab 左对齐固定宽、纯文字，
-   选中只加粗 + 底部当前色细横线；不铺底色块、不用圆角。 */
+/* tab 固定宽、纯文字，选中只加粗 + 底部当前色细横线；不铺底色块、不用圆角。
+   CR-86（用户「文件和大纲靠左了，我要求的居中」）：tab 组在侧栏头部水平居中，
+   不再左对齐；每枚 tab 内文字仍各自居中，按光学居中验收（UI 规范 8.2 规则 7）。 */
 .sidebar-header {
   flex: 0 0 auto;
   height: 36px;
   display: flex;
   align-items: stretch;
+  justify-content: center;
   padding: 0 8px;
   border-bottom: var(--border-w) solid var(--divider-soft);
 }

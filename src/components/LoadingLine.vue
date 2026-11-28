@@ -71,7 +71,7 @@ const visible = computed(() => props.loading && show.value);
   border: var(--border-w) solid var(--divider-soft);
   border-top-color: var(--fg-secondary);
   border-radius: 50%;
-  animation: loading-line-spin var(--dur-max) linear infinite;
+  animation: loading-line-spin var(--dur-spin) linear infinite;
 }
 .loading-text {
   line-height: var(--lh-sidebar);

@@ -1,6 +1,6 @@
 {
   "cr": "CR-76",
-  "produced_at": "2026-11-26T15:19:55.959Z",
+  "produced_at": "2026-11-28T12:56:28.299Z",
   "results": [
     {
       "name": "静态：Sidebar.vue 16px 图标 3 处且无残留 14/15px",
@@ -65,12 +65,12 @@
     {
       "name": "运行时：探测容器 svg 非豁免项全 16px、异常 0",
       "status": "PASS",
-      "detail": "count=13, bad=[]"
+      "detail": "count=9, bad=[]"
     },
     {
       "name": "运行时：豁免项 kind 合法且尺寸符合语义（空态插画 28px / 树标记 10px，不强求面板处于空态）",
       "status": "PASS",
-      "detail": "[{\"w\":\"10\",\"kind\":\"tree-tick\"},{\"w\":\"10\",\"kind\":\"tree-tick\"},{\"w\":\"28\",\"kind\":\"empty-art\"},{\"w\":\"20\",\"kind\":\"modal-icon\"}]"
+      "detail": "[{\"w\":\"28\",\"kind\":\"empty-art\"},{\"w\":\"20\",\"kind\":\"modal-icon\"}]"
     },
     {
       "name": "运行时：彩色图标 0（fill 仅 none/currentColor）",

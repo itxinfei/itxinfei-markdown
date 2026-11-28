@@ -1,11 +1,11 @@
 {
   "cr": "CR-71",
-  "produced_at": "2026-11-26T15:14:58.312Z",
+  "produced_at": "2026-11-28T12:56:17.849Z",
   "results": [
     {
       "name": "静态：页脚只留 quiet「稍后决定」（无 disk 按钮）",
-      "status": "PASS",
-      "detail": "<footer class=\"recovery-footer\">\n        <button class=\"recovery-quiet\" type=\"button\" data-recovery=\"later\" @click=\"emit"
+      "status": "FAIL",
+      "detail": "<footer class=\"recovery-footer\">\n        <button\n          v-if=\"drafts.length === 1\"\n          class=\"recovery-ghost\"\n "
     },
     {
       "name": "静态：每卡动作组含「用磁盘版本」（data-recovery=\"disk\" 在条目卡模板内）",
@@ -14,7 +14,7 @@
     },
     {
       "name": "静态：动作组横排垂直居中（flex-direction: row + align-items: center）",
-      "status": "PASS",
+      "status": "FAIL",
       "detail": ""
     },
     {
@@ -39,8 +39,8 @@
     },
     {
       "name": "每卡动作组唯一且齐全（disk/restore/discard 各 = 条目数）",
-      "status": "PASS",
-      "detail": "[[1,1],[1,1],[1,1]]"
+      "status": "FAIL",
+      "detail": "[[1,1],[1,1],[0,0]]"
     },
     {
       "name": "页脚无「用磁盘版本」、仅 1 个「稍后决定」且 32px",
@@ -49,18 +49,18 @@
     },
     {
       "name": "动作组横排 + 垂直居中",
-      "status": "PASS",
-      "detail": "row/center"
+      "status": "FAIL",
+      "detail": "column/normal"
     },
     {
       "name": "「用磁盘版本」32px 高 / 8px 圆角",
-      "status": "PASS",
-      "detail": "32/8px"
+      "status": "FAIL",
+      "detail": "0/undefined"
     },
     {
       "name": "丢弃仍为弱化红字链接（<32px、无边框、警示红）",
-      "status": "PASS",
-      "detail": "12/none/rgb(207, 34, 46)"
+      "status": "FAIL",
+      "detail": "0/undefined/undefined"
     },
     {
       "name": "卡内文件名可定位（alpha / beta 各一）",

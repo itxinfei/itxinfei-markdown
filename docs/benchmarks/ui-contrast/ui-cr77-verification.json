@@ -1,6 +1,6 @@
 {
   "cr": "CR-77",
-  "produced_at": "2026-11-26T15:20:25.226Z",
+  "produced_at": "2026-11-28T12:56:29.536Z",
   "results": [
     {
       "name": "静态：关于改自定义 id（系统预定义 about 已移除）",
@@ -85,7 +85,7 @@
     {
       "name": "运行时：关于弹窗打开且标题中文、版本已取到",
       "status": "PASS",
-      "detail": "{\"title\":\"关于 xinfeimd\",\"version\":\"版本 0.1.0\"}"
+      "detail": "{\"title\":\"关于 xinfeimd\",\"version\":\"版本 0.2.0\"}"
     },
     {
       "name": "运行时：关于弹窗几何居中 |ΔX|/|ΔY| ≤ 0.5px",
@@ -100,7 +100,7 @@
     {
       "name": "运行时：Esc 关闭关于弹窗",
       "status": "PASS",
-      "detail": "CDP 原生按键=生效；DOM KeyboardEvent=生效"
+      "detail": "CDP 原生按键=未送达（WebView2 焦点环境限制）；DOM KeyboardEvent=生效"
     },
     {
       "name": "运行时：无「未接线菜单项」告警（C-02 不静默吞、不误报）",

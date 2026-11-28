@@ -1268,8 +1268,8 @@ const zoomStyle = computed(() => String(zoom.value));
       <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-paste')"><span>粘贴</span><span class="ctx-shortcut">Ctrl+V</span></button>
       <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-paste-plain')"><span>粘贴为纯文本</span><span class="ctx-shortcut">Ctrl+Shift+V</span></button>
       <div class="ctx-sep"></div>
-      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-plain')"><span>复制为纯文本</span><span class="ctx-shortcut">Ctrl+Shift+C</span></button>
-      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-markdown')"><span>复制为 Markdown</span><span class="ctx-shortcut">Ctrl+Shift+C</span></button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-plain')">复制为纯文本</button>
+      <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-markdown')">复制为 Markdown</button>
       <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('edit-copy-html')">复制为 HTML</button>
       <div class="ctx-sep"></div>
       <!-- CR-48（用户反馈「右键菜单你要完成一下」）：补「段落」二级子菜单与全选，

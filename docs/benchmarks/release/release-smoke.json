@@ -1,6 +1,6 @@
 {
   "schema": "release-smoke-v1",
-  "generated_at": "2026-11-27T13:53:03.384Z",
+  "generated_at": "2026-11-27T14:31:45.308Z",
   "platform": "win32 node",
   "target": {
     "title": "xinfeimd",
@@ -23,7 +23,7 @@
     "bodyLength": 366
   },
   "input": {
-    "marker": "RELEASE-SMOKE-1795787582659",
+    "marker": "RELEASE-SMOKE-1795789904560",
     "insertResult": {},
     "markerInDom": true
   },

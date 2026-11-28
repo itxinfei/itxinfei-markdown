@@ -41,6 +41,8 @@
   --ui-prefs-nav-w: 176px;
   --ui-prefs-label-w: 160px;
   --ui-prefs-h: 540px;
+  --ui-prefs-pad: 16px;            /* [目标] CR-88：偏好面板内容区与页眉/页脚内边距（24 → 16，紧凑化） */
+  --ui-prefs-chrome-pad-y: 8px;    /* [目标] CR-88：偏好页眉/页脚纵向内边距（12 → 8，紧凑化） */
   --ui-modal-icon: 40px;           /* [目标] CR-67 模态标题图标容器 */
   --icon-modal: 20px;              /* [目标] CR-67 模态图标线宽 20px（重于 --icon-size 16px） */
   --ui-filelist-item-pad: 12px 8px 12px 24px;  /* [已校准 0.9.98] .file-list-item */

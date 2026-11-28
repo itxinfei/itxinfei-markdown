@@ -6,6 +6,7 @@
  */
 import fs from "node:fs";
 
+const PORT = Number(process.env.TAURI_CDP_PORT || 9222);
 const OUT = "docs/benchmarks/ui-contrast/ui-cr84-verification.json";
 const SHOT = {
   light: "ui-cr84-prefs-light.png",
@@ -14,7 +15,7 @@ const SHOT = {
   dark: "ui-cr84-prefs-dark.png",
 };
 const NOW = new Date().toISOString();
-const ENV = "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780";
+const ENV = `Tauri 2 桌面窗口 Windows WebView2, CDP :${PORT}, dev, 1200×780`;
 const CMD = "node scripts/verify-cr84.mjs";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const records = [];
@@ -28,7 +29,7 @@ const rec = (id, verdict, measured, threshold) =>
 async function connect() {
   for (let i = 0; i < 60; i += 1) {
     try {
-      const targets = await (await fetch("http://127.0.0.1:9222/json")).json();
+      const targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
       const page = targets.find((t) => t.type === "page" && t.url.includes("1420"));
       if (page) {
         const ws = new WebSocket(page.webSocketDebuggerUrl);
@@ -53,7 +54,7 @@ async function connect() {
     } catch { /* retry */ }
     await sleep(500);
   }
-  throw new Error("CDP 9222 连接失败");
+  throw new Error(`CDP ${PORT} 连接失败`);
 }
 
 const ctx = await connect();

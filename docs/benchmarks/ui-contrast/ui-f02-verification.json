@@ -1,0 +1,1230 @@
+{
+  "meta": {
+    "cr": "UI-F02",
+    "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+    "command": "node scripts/capture-f02.mjs",
+    "produced_at": "2026-11-28T14:12:25.178Z",
+    "cell_crops_cleaned": true,
+    "cell_crops_note": "41 张单元格单图已清理，矩阵 PNG 保留"
+  },
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "UI-F02",
+      "verdict": "pending-human",
+      "measured": "{\"controls\":7,\"cells\":42,\"defined\":27,\"per_control\":[{\"name\":\"侧栏分段标签\",\"states\":{\"default\":\"defined\",\"hover\":\"defined\",\"active\":\"missing\",\"focus\":\"defined\",\"disabled\":\"missing\",\"selected\":\"defined\"}},{\"name\":\"侧栏底部入口\",\"states\":{\"default\":\"defined\",\"hover\":\"defined\",\"active\":\"missing\",\"focus\":\"defined\",\"disabled\":\"missing\",\"selected\":\"defined\"}},{\"name\":\"设置导航项\",\"states\":{\"default\":\"defined\",\"hover\":\"defined\",\"active\":\"missing\",\"focus\":\"defined\",\"disabled\":\"missing\",\"selected\":\"defined\"}},{\"name\":\"设置单选块\",\"states\":{\"default\":\"defined\",\"hover\":\"defined\",\"active\":\"missing\",\"focus\":\"defined\",\"disabled\":\"missing\",\"selected\":\"defined\"}},{\"name\":\"设置开关\",\"states\":{\"default\":\"defined\",\"hover\":\"defined\",\"active\":\"missing\",\"focus\":\"defined\",\"disabled\":\"missing\",\"selected\":\"defined\"}},{\"name\":\"设置输入框\",\"states\":{\"default\":\"defined\",\"hover\":\"missing\",\"active\":\"missing\",\"focus\":\"defined\",\"disabled\":\"missing\",\"selected\":\"defined\"}},{\"name\":\"导出小按钮\",\"states\":{\"default\":\"defined\",\"hover\":\"defined\",\"active\":\"missing\",\"focus\":\"defined\",\"disabled\":\"defined\",\"selected\":\"missing\"}}]}",
+      "threshold": "控件清单 × 6 态截图矩阵，覆盖率 100%，人类目检签字",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/capture-f02.mjs",
+      "produced_at": "2026-11-28T14:12:25.178Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-f02-verification.json",
+        "docs/benchmarks/ui-contrast/ui-f02-six-state-matrix.png",
+        "docs/benchmarks/ui-contrast/ui-f02-prefs-context.png",
+        "f02-six-state-matrix.md"
+      ],
+      "human_signature": null,
+      "rows": [
+        {
+          "name": "侧栏分段标签",
+          "slug": "seg-tab",
+          "states": [
+            {
+              "state": "default",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(95, 95, 95)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 135.5,
+                "y": 0,
+                "width": 84,
+                "height": 35,
+                "top": 0,
+                "right": 219.5,
+                "bottom": 35,
+                "left": 135.5
+              }
+            },
+            {
+              "state": "hover",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(51, 51, 51)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 135.5,
+                "y": 0,
+                "width": 84,
+                "height": 35,
+                "top": 0,
+                "right": 219.5,
+                "bottom": 35,
+                "left": 135.5
+              }
+            },
+            {
+              "state": "active",
+              "png": null,
+              "defined": false,
+              "note": "与默认态无视觉差异",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(95, 95, 95)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 135.5,
+                "y": 0,
+                "width": 84,
+                "height": 35,
+                "top": 0,
+                "right": 219.5,
+                "bottom": 35,
+                "left": 135.5
+              }
+            },
+            {
+              "state": "focus",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(95, 95, 95)",
+                "fontWeight": "400",
+                "outlineStyle": "auto",
+                "outlineWidth": "1px",
+                "outlineColor": "rgb(16, 16, 16)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 135.5,
+                "y": 0,
+                "width": 84,
+                "height": 35,
+                "top": 0,
+                "right": 219.5,
+                "bottom": 35,
+                "left": 135.5
+              }
+            },
+            {
+              "state": "disabled",
+              "png": null,
+              "defined": false,
+              "note": "与默认态无视觉差异",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(95, 95, 95)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 135.5,
+                "y": 0,
+                "width": 84,
+                "height": 35,
+                "top": 0,
+                "right": 219.5,
+                "bottom": 35,
+                "left": 135.5
+              }
+            },
+            {
+              "state": "selected",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(51, 51, 51)",
+                "fontWeight": "700",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 49.5,
+                "y": 0,
+                "width": 84,
+                "height": 35,
+                "top": 0,
+                "right": 133.5,
+                "bottom": 35,
+                "left": 49.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "侧栏底部入口",
+          "slug": "footer-entry",
+          "states": [
+            {
+              "state": "default",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(95, 95, 95)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 6,
+                "y": 748,
+                "width": 84.328125,
+                "height": 28,
+                "top": 748,
+                "right": 90.328125,
+                "bottom": 776,
+                "left": 6
+              }
+            },
+            {
+              "state": "hover",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgba(229, 229, 229, 0.59)",
+                "borderColor": "rgb(51, 51, 51)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 6,
+                "y": 748,
+                "width": 84.328125,
+                "height": 28,
+                "top": 748,
+                "right": 90.328125,
+                "bottom": 776,
+                "left": 6
+              }
+            },
+            {
+              "state": "active",
+              "png": null,
+              "defined": false,
+              "note": "与默认态无视觉差异",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(95, 95, 95)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 6,
+                "y": 748,
+                "width": 84.328125,
+                "height": 28,
+                "top": 748,
+                "right": 90.328125,
+                "bottom": 776,
+                "left": 6
+              }
+            },
+            {
+              "state": "focus",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgba(229, 229, 229, 0.59)",
+                "borderColor": "rgb(51, 51, 51)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 6,
+                "y": 748,
+                "width": 84.328125,
+                "height": 28,
+                "top": 748,
+                "right": 90.328125,
+                "bottom": 776,
+                "left": 6
+              }
+            },
+            {
+              "state": "disabled",
+              "png": null,
+              "defined": false,
+              "note": "与默认态无视觉差异",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(95, 95, 95)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 6,
+                "y": 748,
+                "width": 84.328125,
+                "height": 28,
+                "top": 748,
+                "right": 90.328125,
+                "bottom": 776,
+                "left": 6
+              }
+            },
+            {
+              "state": "selected",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgba(229, 229, 229, 0.59)",
+                "borderColor": "rgb(51, 51, 51)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 178.671875,
+                "y": 748,
+                "width": 84.328125,
+                "height": 28,
+                "top": 748,
+                "right": 263,
+                "bottom": 776,
+                "left": 178.671875
+              }
+            }
+          ]
+        },
+        {
+          "name": "设置导航项",
+          "slug": "prefs-nav",
+          "states": [
+            {
+              "state": "default",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(95, 95, 95)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 229,
+                "y": 224,
+                "width": 159,
+                "height": 32,
+                "top": 224,
+                "right": 388,
+                "bottom": 256,
+                "left": 229
+              }
+            },
+            {
+              "state": "hover",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgba(229, 229, 229, 0.59)",
+                "borderColor": "rgb(51, 51, 51)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 229,
+                "y": 224,
+                "width": 159,
+                "height": 32,
+                "top": 224,
+                "right": 388,
+                "bottom": 256,
+                "left": 229
+              }
+            },
+            {
+              "state": "active",
+              "png": null,
+              "defined": false,
+              "note": "与默认态无视觉差异",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(95, 95, 95)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 229,
+                "y": 224,
+                "width": 159,
+                "height": 32,
+                "top": 224,
+                "right": 388,
+                "bottom": 256,
+                "left": 229
+              }
+            },
+            {
+              "state": "focus",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(95, 95, 95)",
+                "fontWeight": "400",
+                "outlineStyle": "solid",
+                "outlineWidth": "1px",
+                "outlineColor": "rgb(58, 118, 179)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 229,
+                "y": 224,
+                "width": 159,
+                "height": 32,
+                "top": 224,
+                "right": 388,
+                "bottom": 256,
+                "left": 229
+              }
+            },
+            {
+              "state": "disabled",
+              "png": null,
+              "defined": false,
+              "note": "与默认态无视觉差异",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(95, 95, 95)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 229,
+                "y": 224,
+                "width": 159,
+                "height": 32,
+                "top": 224,
+                "right": 388,
+                "bottom": 256,
+                "left": 229
+              }
+            },
+            {
+              "state": "selected",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(43, 107, 168)",
+                "background": "rgb(232, 238, 245)",
+                "borderColor": "rgb(43, 107, 168)",
+                "fontWeight": "600",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(43, 107, 168)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 229,
+                "y": 186,
+                "width": 159,
+                "height": 32,
+                "top": 186,
+                "right": 388,
+                "bottom": 218,
+                "left": 229
+              }
+            }
+          ]
+        },
+        {
+          "name": "设置单选块",
+          "slug": "prefs-option",
+          "states": [
+            {
+              "state": "default",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgb(250, 250, 250)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 657,
+                "y": 250,
+                "width": 66.46875,
+                "height": 28,
+                "top": 250,
+                "right": 723.46875,
+                "bottom": 278,
+                "left": 657
+              }
+            },
+            {
+              "state": "hover",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgba(229, 229, 229, 0.59)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 657,
+                "y": 250,
+                "width": 66.46875,
+                "height": 28,
+                "top": 250,
+                "right": 723.46875,
+                "bottom": 278,
+                "left": 657
+              }
+            },
+            {
+              "state": "active",
+              "png": null,
+              "defined": false,
+              "note": "与默认态无视觉差异",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgb(250, 250, 250)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 657,
+                "y": 250,
+                "width": 66.46875,
+                "height": 28,
+                "top": 250,
+                "right": 723.46875,
+                "bottom": 278,
+                "left": 657
+              }
+            },
+            {
+              "state": "focus",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgb(250, 250, 250)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "solid",
+                "outlineWidth": "1px",
+                "outlineColor": "rgb(58, 118, 179)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 657,
+                "y": 250,
+                "width": 66.46875,
+                "height": 28,
+                "top": 250,
+                "right": 723.46875,
+                "bottom": 278,
+                "left": 657
+              }
+            },
+            {
+              "state": "disabled",
+              "png": null,
+              "defined": false,
+              "note": "与默认态无视觉差异",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgb(250, 250, 250)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 657,
+                "y": 250,
+                "width": 66.46875,
+                "height": 28,
+                "top": 250,
+                "right": 723.46875,
+                "bottom": 278,
+                "left": 657
+              }
+            },
+            {
+              "state": "selected",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(43, 107, 168)",
+                "background": "rgb(232, 238, 245)",
+                "borderColor": "rgba(0, 0, 0, 0)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(43, 107, 168)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 597,
+                "y": 250,
+                "width": 52,
+                "height": 28,
+                "top": 250,
+                "right": 649,
+                "bottom": 278,
+                "left": 597
+              }
+            }
+          ]
+        },
+        {
+          "name": "设置开关",
+          "slug": "prefs-switch",
+          "states": [
+            {
+              "state": "default",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(51, 51, 51)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": "rgb(231, 231, 231)",
+                "knobTransform": "none"
+              },
+              "rect": {
+                "x": 597,
+                "y": 403,
+                "width": 358,
+                "height": 28,
+                "top": 403,
+                "right": 955,
+                "bottom": 431,
+                "left": 597
+              }
+            },
+            {
+              "state": "hover",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgba(229, 229, 229, 0.59)",
+                "borderColor": "rgb(51, 51, 51)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": "rgb(231, 231, 231)",
+                "knobTransform": "none"
+              },
+              "rect": {
+                "x": 597,
+                "y": 403,
+                "width": 358,
+                "height": 28,
+                "top": 403,
+                "right": 955,
+                "bottom": 431,
+                "left": 597
+              }
+            },
+            {
+              "state": "active",
+              "png": null,
+              "defined": false,
+              "note": "与默认态无视觉差异",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(51, 51, 51)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": "rgb(231, 231, 231)",
+                "knobTransform": "none"
+              },
+              "rect": {
+                "x": 597,
+                "y": 403,
+                "width": 358,
+                "height": 28,
+                "top": 403,
+                "right": 955,
+                "bottom": 431,
+                "left": 597
+              }
+            },
+            {
+              "state": "focus",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(51, 51, 51)",
+                "fontWeight": "400",
+                "outlineStyle": "solid",
+                "outlineWidth": "1px",
+                "outlineColor": "rgb(58, 118, 179)",
+                "opacity": "1",
+                "knobBackground": "rgb(231, 231, 231)",
+                "knobTransform": "none"
+              },
+              "rect": {
+                "x": 597,
+                "y": 403,
+                "width": 358,
+                "height": 28,
+                "top": 403,
+                "right": 955,
+                "bottom": 431,
+                "left": 597
+              }
+            },
+            {
+              "state": "disabled",
+              "png": null,
+              "defined": false,
+              "note": "与默认态无视觉差异",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(51, 51, 51)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": "rgb(231, 231, 231)",
+                "knobTransform": "none"
+              },
+              "rect": {
+                "x": 597,
+                "y": 403,
+                "width": 358,
+                "height": 28,
+                "top": 403,
+                "right": 955,
+                "bottom": 431,
+                "left": 597
+              }
+            },
+            {
+              "state": "selected",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(51, 51, 51)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": "rgb(58, 118, 179)",
+                "knobTransform": "matrix(1, 0, 0, 1, 14, 0)"
+              },
+              "rect": {
+                "x": 597,
+                "y": 403,
+                "width": 358,
+                "height": 28,
+                "top": 403,
+                "right": 955,
+                "bottom": 431,
+                "left": 597
+              }
+            }
+          ]
+        },
+        {
+          "name": "设置输入框",
+          "slug": "prefs-input",
+          "states": [
+            {
+              "state": "default",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgb(255, 255, 255)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 597,
+                "y": 223,
+                "width": 358,
+                "height": 28,
+                "top": 223,
+                "right": 955,
+                "bottom": 251,
+                "left": 597
+              }
+            },
+            {
+              "state": "hover",
+              "png": null,
+              "defined": false,
+              "note": "与默认态无视觉差异",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgb(255, 255, 255)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 597,
+                "y": 223,
+                "width": 358,
+                "height": 28,
+                "top": 223,
+                "right": 955,
+                "bottom": 251,
+                "left": 597
+              }
+            },
+            {
+              "state": "active",
+              "png": null,
+              "defined": false,
+              "note": "与默认态无视觉差异",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgb(255, 255, 255)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 597,
+                "y": 223,
+                "width": 358,
+                "height": 28,
+                "top": 223,
+                "right": 955,
+                "bottom": 251,
+                "left": 597
+              }
+            },
+            {
+              "state": "focus",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgb(255, 255, 255)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "solid",
+                "outlineWidth": "1px",
+                "outlineColor": "rgb(58, 118, 179)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 597,
+                "y": 223,
+                "width": 358,
+                "height": 28,
+                "top": 223,
+                "right": 955,
+                "bottom": 251,
+                "left": 597
+              }
+            },
+            {
+              "state": "disabled",
+              "png": null,
+              "defined": false,
+              "note": "与默认态无视觉差异",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgb(255, 255, 255)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 597,
+                "y": 223,
+                "width": 358,
+                "height": 28,
+                "top": 223,
+                "right": 955,
+                "bottom": 251,
+                "left": 597
+              }
+            },
+            {
+              "state": "selected",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgb(255, 255, 255)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "solid",
+                "outlineWidth": "1px",
+                "outlineColor": "rgb(58, 118, 179)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 597,
+                "y": 223,
+                "width": 358,
+                "height": 28,
+                "top": 223,
+                "right": 955,
+                "bottom": 251,
+                "left": 597
+              }
+            }
+          ]
+        },
+        {
+          "name": "导出小按钮",
+          "slug": "export-mini",
+          "states": [
+            {
+              "state": "default",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgb(250, 250, 250)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 874,
+                "y": 376,
+                "width": 28,
+                "height": 28,
+                "top": 376,
+                "right": 902,
+                "bottom": 404,
+                "left": 874
+              }
+            },
+            {
+              "state": "hover",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(51, 51, 51)",
+                "background": "rgba(229, 229, 229, 0.59)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(51, 51, 51)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 874,
+                "y": 376,
+                "width": 28,
+                "height": 28,
+                "top": 376,
+                "right": 902,
+                "bottom": 404,
+                "left": 874
+              }
+            },
+            {
+              "state": "active",
+              "png": null,
+              "defined": false,
+              "note": "与默认态无视觉差异",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgb(250, 250, 250)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 874,
+                "y": 376,
+                "width": 28,
+                "height": 28,
+                "top": 376,
+                "right": 902,
+                "bottom": 404,
+                "left": 874
+              }
+            },
+            {
+              "state": "focus",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgb(250, 250, 250)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "solid",
+                "outlineWidth": "1px",
+                "outlineColor": "rgb(58, 118, 179)",
+                "opacity": "1",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 874,
+                "y": 376,
+                "width": 28,
+                "height": 28,
+                "top": 376,
+                "right": 902,
+                "bottom": 404,
+                "left": 874
+              }
+            },
+            {
+              "state": "disabled",
+              "png": null,
+              "defined": true,
+              "note": "",
+              "style": {
+                "color": "rgb(95, 95, 95)",
+                "background": "rgb(250, 250, 250)",
+                "borderColor": "rgb(231, 231, 231)",
+                "fontWeight": "400",
+                "outlineStyle": "none",
+                "outlineWidth": "3px",
+                "outlineColor": "rgb(95, 95, 95)",
+                "opacity": "0.4",
+                "knobBackground": null,
+                "knobTransform": null
+              },
+              "rect": {
+                "x": 844,
+                "y": 376,
+                "width": 28,
+                "height": 28,
+                "top": 376,
+                "right": 872,
+                "bottom": 404,
+                "left": 844
+              }
+            },
+            {
+              "state": "selected",
+              "png": null,
+              "defined": false,
+              "note": "无选中语义",
+              "style": null,
+              "rect": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

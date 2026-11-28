@@ -1,9 +1,9 @@
 {
   "meta": {
     "cr": "CR-84",
-    "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+    "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
     "command": "node scripts/verify-cr84.mjs",
-    "produced_at": "2026-11-27T13:38:29.412Z"
+    "produced_at": "2026-11-28T14:55:37.368Z"
   },
   "records": [
     {
@@ -12,9 +12,9 @@
       "verdict": "pass",
       "measured": "{\"open\":true,\"w\":760,\"h\":540,\"dx\":0,\"dy\":0,\"tabs\":5}",
       "threshold": "760×540；水平/垂直居中偏差 ≤1px；5 个分类",
-      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
       "command": "node scripts/verify-cr84.mjs",
-      "produced_at": "2026-11-27T13:38:29.412Z",
+      "produced_at": "2026-11-28T14:55:37.368Z",
       "producer": "ci",
       "evidence_files": [
         "docs/benchmarks/ui-contrast/ui-cr84-verification.json",
@@ -29,11 +29,11 @@
       "gate_id": "G-08",
       "requirement_id": "CR-84-LABEL-160",
       "verdict": "pass",
-      "measured": "rows=12 widths=[\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\"]",
+      "measured": "rows=40 widths=[\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\",\"160px\"]",
       "threshold": "每个行式分组 / 输入行的首列 = 160px（±1px）",
-      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
       "command": "node scripts/verify-cr84.mjs",
-      "produced_at": "2026-11-27T13:38:29.412Z",
+      "produced_at": "2026-11-28T14:55:37.368Z",
       "producer": "ci",
       "evidence_files": [
         "docs/benchmarks/ui-contrast/ui-cr84-verification.json",
@@ -48,11 +48,11 @@
       "gate_id": "G-08",
       "requirement_id": "CR-84-ALIGN",
       "verdict": "pass",
-      "measured": "rows=11 spread=0px xs=[597,597,597,597,597,597,597,597,597,597,597]",
+      "measured": "rows=11 spread=0px xs=[585,585,585,585,585,585,585,585,585,585,585]",
       "threshold": "至少 10 行控件左边界，最大偏差 ≤1px",
-      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
       "command": "node scripts/verify-cr84.mjs",
-      "produced_at": "2026-11-27T13:38:29.412Z",
+      "produced_at": "2026-11-28T14:55:37.368Z",
       "producer": "ci",
       "evidence_files": [
         "docs/benchmarks/ui-contrast/ui-cr84-verification.json",
@@ -67,11 +67,11 @@
       "gate_id": "G-08",
       "requirement_id": "CR-84-FIT",
       "verdict": "pass",
-      "measured": "{\"clientH\":485,\"scrollH\":485}",
+      "measured": "{\"clientH\":448,\"scrollH\":448}",
       "threshold": "外观页 scrollHeight ≤ clientHeight + 1（首屏无滚动）",
-      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
       "command": "node scripts/verify-cr84.mjs",
-      "produced_at": "2026-11-27T13:38:29.412Z",
+      "produced_at": "2026-11-28T14:55:37.368Z",
       "producer": "ci",
       "evidence_files": [
         "docs/benchmarks/ui-contrast/ui-cr84-verification.json",
@@ -86,11 +86,11 @@
       "gate_id": "G-08",
       "requirement_id": "CR-84-SCROLL-RESET",
       "verdict": "pass",
-      "measured": "{\"before\":74,\"after\":0}",
+      "measured": "{\"before\":95,\"after\":0}",
       "threshold": "长页滚到底后切页，scrollTop 归 0",
-      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
       "command": "node scripts/verify-cr84.mjs",
-      "produced_at": "2026-11-27T13:38:29.412Z",
+      "produced_at": "2026-11-28T14:55:37.368Z",
       "producer": "ci",
       "evidence_files": [
         "docs/benchmarks/ui-contrast/ui-cr84-verification.json",
@@ -107,9 +107,9 @@
       "verdict": "pass",
       "measured": "{\"lineHeight\":\"18px\",\"fontSize\":\"12px\",\"text\":\"停止输入 30 秒后写入\"}",
       "threshold": "说明文字行高 ≥ 字号 +2px，多行不重叠",
-      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
       "command": "node scripts/verify-cr84.mjs",
-      "produced_at": "2026-11-27T13:38:29.412Z",
+      "produced_at": "2026-11-28T14:55:37.368Z",
       "producer": "ci",
       "evidence_files": [
         "docs/benchmarks/ui-contrast/ui-cr84-verification.json",
@@ -126,9 +126,9 @@
       "verdict": "pass",
       "measured": "theme=dark",
       "threshold": "深色主题切换生效且偏好面板四页可读",
-      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
       "command": "node scripts/verify-cr84.mjs",
-      "produced_at": "2026-11-27T13:38:29.412Z",
+      "produced_at": "2026-11-28T14:55:37.368Z",
       "producer": "ci",
       "evidence_files": [
         "docs/benchmarks/ui-contrast/ui-cr84-verification.json",

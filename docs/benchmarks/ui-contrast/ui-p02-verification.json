@@ -1,0 +1,97 @@
+{
+  "meta": {
+    "cr": "P-02",
+    "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+    "command": "node scripts/verify-p02.mjs",
+    "produced_at": "2026-11-28T15:42:27.500Z",
+    "passed": 5,
+    "total": 5
+  },
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "P-02-CMD",
+      "verdict": "pass",
+      "measured": "{\"indexed\":66,\"changed\":0,\"removed\":0,\"tookMs\":47,\"first\":{\"path\":\"E:\\\\MyCode\\\\xinfeimd\\\\docs\\\\PRD.md\",\"name\":\"PRD.md\",\"line\":406,\"column\":3,\"snippet\":\"| 工作区全文检索（倒排索引） | **纳入 V1.0**，官方插件 P-02 | V1.0 | F-26 | | Git 轻量面板 | **纳入 V1.0**，官方插件 P-03 | V1.0 | F-26 | | AI 侧边栏 | **纳入 V1.0 基础集**；RAG 问答 V1.1、Agent V1.2 | V1.0 / V1.1 / V1.2 |\",\"score\":91}}",
+      "threshold": "真实 docs 根目录返回正文命中；命中含 PRD.md；索引篇数与耗时字段可读",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-p02.mjs",
+      "produced_at": "2026-11-28T15:42:27.500Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-p02-verification.json",
+        "docs/benchmarks/ui-contrast/ui-p02-workspace-search.png",
+        "p02-workspace-search.md"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "P-02-INCREMENTAL",
+      "verdict": "pass",
+      "measured": "{\"first\":{\"indexed\":2,\"changed\":2,\"hits\":1},\"second\":{\"indexed\":2,\"changed\":1,\"hits\":1},\"staleHits\":0}",
+      "threshold": "修改一个文件后 changed=1；新词命中 1 条；旧词不再命中",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-p02.mjs",
+      "produced_at": "2026-11-28T15:42:27.500Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-p02-verification.json",
+        "docs/benchmarks/ui-contrast/ui-p02-workspace-search.png",
+        "p02-workspace-search.md"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "P-02-DELETE",
+      "verdict": "pass",
+      "measured": "{\"indexed\":1,\"removed\":1,\"hits\":0}",
+      "threshold": "删除文件后 removed=1；被删正文不再命中",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-p02.mjs",
+      "produced_at": "2026-11-28T15:42:27.500Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-p02-verification.json",
+        "docs/benchmarks/ui-contrast/ui-p02-workspace-search.png",
+        "p02-workspace-search.md"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "P-02-UI",
+      "verdict": "pass",
+      "measured": "{\"tabs\":{\"visible\":true,\"tabs\":[\"文件\",\"正文\"]},\"first\":\"PRD.md 第 406 行| 工作区全文检索（倒排索引） | **纳入 V1.0**，官方插件 P-02 | V1.0 | F-26 | | Git 轻量面板 | **纳入 V1.0**，官方插件 P-03 | V1.0 | F-26 | | AI 侧边栏 | **纳入 V1.0 基础集**；RAG 问答 V1.1、Agent V1.2 | V1.0 / V1.1 / V1.2 |\",\"count\":2,\"meta\":\"索引 66 篇 · 47 ms\",\"notice\":\"\",\"activeTab\":\"正文\",\"inputValue\":\"工作区全文检索\"}",
+      "threshold": "快速打开显示「文件/正文」；正文页命中 PRD.md；显示索引篇数与耗时",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-p02.mjs",
+      "produced_at": "2026-11-28T15:42:27.500Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-p02-verification.json",
+        "docs/benchmarks/ui-contrast/ui-p02-workspace-search.png",
+        "p02-workspace-search.md"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "P-02-OPEN",
+      "verdict": "pass",
+      "measured": "{\"active\":\"\",\"selected\":\"工作区全文检索\"}",
+      "threshold": "点击命中后编辑器选区包含查询词；单标签时标签栏按 UI-L06 隐藏，活动标签路径可为空",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-p02.mjs",
+      "produced_at": "2026-11-28T15:42:27.500Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-p02-verification.json",
+        "docs/benchmarks/ui-contrast/ui-p02-workspace-search.png",
+        "p02-workspace-search.md"
+      ],
+      "human_signature": null
+    }
+  ]
+}

@@ -47,10 +47,21 @@ body {
   min-width: 0;
 }
 
-/* 编辑区占据右侧主列（CR-46：顶行即编辑区），自身滚动 */
-.editor-wrap {
+/* UI-L06：右侧工作区 = 可选标签栏 + 编辑区。标签栏只在 ≥2 文档时挂载，
+   单行 32px 由 --ui-tabbar-h 固定；编辑区在其下滚动，不改变正文排版 token。 */
+.workspace {
   grid-column: 2;
   grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 编辑区占据工作区剩余高度，自身滚动 */
+.editor-wrap {
+  flex: 1;
+  min-height: 0;
   min-width: 0;
   overflow: auto;
   /* CR-55：细滚动条占宽 10px，会让居中内容整体左偏 10px（实测 45/55）。
@@ -344,7 +355,69 @@ body.sidebar-resizing * {
   color: var(--fg-muted);
 }
 
-/* ============ 快速打开浮层（T-004） ============ */
+/* ============ 快速打开浮层（T-004 / P-02） ============ */
+.quick-open-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-btn-gap);
+  padding: 0 var(--sp-btn-gap);
+}
+
+.quick-open-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-actions-gap);
+}
+
+.quick-open-tab {
+  height: var(--ui-control-h);
+  padding: 0 var(--sp-btn-gap);
+  border: var(--border-w) solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--fg-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sidebar);
+  cursor: pointer;
+}
+
+.quick-open-tab:hover {
+  background: var(--bg-sidebar-hover);
+  color: var(--fg-primary);
+}
+
+.quick-open-tab.active {
+  background: var(--bg-sidebar-active);
+  color: var(--accent);
+}
+
+.quick-open-tab:focus-visible {
+  outline: var(--border-w) solid var(--accent);
+  outline-offset: var(--sp-btn-gap);
+}
+
+.quick-open-meta {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-size: var(--fs-sidebar);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-open-line {
+  margin-left: var(--sp-btn-gap);
+  color: var(--fg-muted);
+}
+
+.quick-open-snippet {
+  overflow: hidden;
+  color: var(--fg-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .quick-open-mask {
   position: fixed;
   inset: 0;
@@ -432,6 +505,7 @@ body.sidebar-resizing * {
   }
 
   .sidebar,
+  .tabbar,
   .status-bar,
   .status-hotzone,
   .editor-context-menu,

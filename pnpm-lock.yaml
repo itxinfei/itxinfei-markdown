@@ -29,6 +29,9 @@ importers:
       katex:
         specifier: ^0.19.1
         version: 0.19.1
+      prosemirror-tables:
+        specifier: 1.8.5
+        version: 1.8.5
       vue:
         specifier: ^3.5.45
         version: 3.5.45(typescript@5.9.3)

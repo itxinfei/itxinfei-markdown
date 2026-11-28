@@ -1,4 +1,6 @@
 mod stability;
+/* P-02 工作区全文检索：Rust 侧索引，磁盘持久化。 */
+mod search;
 /* CR-62：S-06 崩溃恢复草稿区与渲染进程崩溃守卫。 */
 mod drafts;
 #[cfg(windows)]
@@ -146,6 +148,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             open_folder_tree,
             quick_open_scan,
+            search::workspace_search,
+            search::rebuild_workspace_index,
             rescan_folder_tree,
             create_file_entry,
             rename_file_entry,
@@ -201,6 +205,7 @@ pub fn run() {
                 });
             let report = stability::recover(&app_data);
             app.manage(RecoveryState(Mutex::new(report)));
+            app.manage(search::SearchState::default());
             /* 注入演练入口：不设环境变量时立即返回，正常运行零影响。 */
             stability::run_drill(&app_data);
             /* CR-62 / D-34：过期草稿清理（7 天）在崩溃守卫之前跑完，

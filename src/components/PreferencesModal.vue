@@ -696,6 +696,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: var(--ui-prefs-w);
   max-width: calc(100vw - 64px);
+  /* CR-88：保留内部密度优化，但按用户要求回到统一 540px，避免切页时面板高度跳动。 */
   height: min(var(--ui-prefs-h), calc(100vh - 64px));
   overflow: hidden;
   background: var(--bg-menu);
@@ -712,7 +713,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--sp-modal-item-pad) var(--sp-modal-gap) var(--sp-modal-item-pad) var(--sp-modal-pad);
+  padding: var(--ui-prefs-chrome-pad-y) var(--ui-prefs-pad);
   border-bottom: var(--border-w) solid var(--divider-soft);
 }
 .prefs-nav {
@@ -721,12 +722,12 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   display: flex;
   flex-direction: column;
   gap: var(--sp-btn-gap);
-  padding: var(--sp-modal-item-pad) 8px;
+  padding: var(--ui-prefs-chrome-pad-y);
   border-right: var(--border-w) solid var(--divider-soft);
   background: var(--bg-chrome);
 }
 .prefs-nav-item {
-  height: 32px;
+  height: var(--ui-control-h);
   padding: 0 var(--sp-modal-item-pad);
   border: none;
   border-radius: var(--radius-control);
@@ -773,10 +774,10 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   grid-row: 2;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--sp-modal-pad);
+  padding: var(--ui-prefs-pad);
   display: flex;
   flex-direction: column;
-  gap: var(--sp-modal-pad);
+  gap: var(--ui-prefs-pad);
   /* UI-W07：细滚动条 ≤10px、灰阶；轨道透明，避免浅色面板右侧出现一条亮槽。 */
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
@@ -803,7 +804,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   display: grid;
   grid-template-columns: var(--ui-prefs-label-w) minmax(0, 1fr);
   align-items: center;
-  column-gap: var(--sp-modal-gap);
+  column-gap: var(--sp-modal-item-pad);
   row-gap: 8px;
 }
 .prefs-group--row > :not(.prefs-label) {
@@ -829,11 +830,11 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 }
 /* 堆叠分组里的子级控件仍与输入列对齐（图片页的图床三选一）。 */
 .prefs-options--indent {
-  margin-left: calc(var(--ui-prefs-label-w) + var(--sp-modal-gap));
+  margin-left: calc(var(--ui-prefs-label-w) + var(--sp-modal-item-pad));
 }
 .prefs-option {
   min-height: var(--ui-control-h);
-  padding: 0 12px;
+  padding: 0 var(--sp-btn-pad-x);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius-control);
   background: var(--bg-chrome);
@@ -867,7 +868,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   grid-row: 3;
   display: flex;
   justify-content: flex-end;
-  padding: var(--sp-modal-item-pad) var(--sp-modal-gap);
+  padding: var(--ui-prefs-chrome-pad-y) var(--ui-prefs-pad);
   border-top: var(--border-w) solid var(--divider-soft);
 }
 .prefs-restore {
@@ -894,7 +895,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 }
 /* 与输入行同列的说明文字，跟在输入框下方而不是回到标签列（需写在 .prefs-hint 之后覆盖 margin 简写）。 */
 .prefs-hint--field {
-  margin-left: calc(var(--ui-prefs-label-w) + var(--sp-modal-gap));
+  margin-left: calc(var(--ui-prefs-label-w) + var(--sp-modal-item-pad));
 }
 /* CR-51：偏好输入行（沿用控件 token，无裸值）。 */
 /* CR-56：输入行改为「固定标签列 + 自适应输入列」，宽面板下不再把标签挤成竖排。 */
@@ -903,7 +904,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   display: grid;
   grid-template-columns: var(--ui-prefs-label-w) minmax(0, 1fr);
   align-items: center;
-  gap: var(--sp-modal-gap);
+  gap: var(--sp-modal-item-pad);
   color: var(--fg-primary);
   font-size: var(--fs-sidebar);
 }
@@ -931,7 +932,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 /* CR-80 / UI-C06：用户 CSS 文本框（多行，沿用控件 token；高度取 6 倍刻度） */
 .prefs-css-input {
   width: 100%;
-  min-height: 96px;
+  min-height: calc(var(--ui-prefs-pad) * 5);
   padding: 8px;
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius-control);

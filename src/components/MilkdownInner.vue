@@ -3,6 +3,7 @@ import { onBeforeUnmount, watch } from "vue";
 import { Milkdown, useEditor } from "@milkdown/vue";
 import { Editor, rootCtx, defaultValueCtx, editorViewCtx } from "@milkdown/kit/core";
 import type { EditorView } from "@milkdown/kit/prose/view";
+import { TextSelection } from "@milkdown/kit/prose/state";
 import { commonmark, imageAttr } from "@milkdown/kit/preset/commonmark";
 import { gfm } from "@milkdown/kit/preset/gfm";
 import { getMarkdown, replaceAll } from "@milkdown/kit/utils";
@@ -18,6 +19,8 @@ import { embedSafetyPlugin, EMBED_TRUST_EVENT } from "../plugins/embedSafety";
 import { mathRenderPlugin } from "../plugins/mathRender";
 /* CR-87：代码块语言选择与语法高亮（视图层 Decoration，不改 Markdown 数据）。 */
 import { codeBlockLanguagePlugin } from "../plugins/codeBlockLanguage";
+/* UI-F08：表格列宽拖拽；与 GFM tableEditing 共用 prosemirror-tables 状态。 */
+import { tableColumnResizePlugin } from "../plugins/tableColumnResize";
 import {
   insertImageBlob,
   IMAGE_UPLOAD_NOTICE_EVENT,
@@ -61,6 +64,7 @@ const { get, loading } = useEditor(
       .use(embedSafetyPlugin)
       .use(mathRenderPlugin)
       .use(codeBlockLanguagePlugin)
+      .use(tableColumnResizePlugin)
 );
 
 function readMarkdown(): string {
@@ -73,19 +77,25 @@ function readMarkdown(): string {
 
 function writeMarkdown(markdown: string): void {
   /* CR-44：程序性写入期间的 DOM 变更不视为用户编辑（抑制 emit，防「打开即脏」）。
-     MutationObserver 回调在微任务期送达，80ms 后解除抑制足够覆盖。 */
+     大文档 replaceAll 的 MutationObserver 回调可能晚于 80ms，故延长到 500ms；
+     真实 input 事件单独放行，用户在这段时间内键入仍会正常置脏。 */
   suppressContentEmit = true;
+  if (contentEmitTimer) {
+    clearTimeout(contentEmitTimer);
+    contentEmitTimer = null;
+  }
   get()?.action(replaceAll(markdown));
-  setTimeout(() => { suppressContentEmit = false; }, 80);
+  setTimeout(() => { suppressContentEmit = false; }, 500);
 }
 
 /* CR-44：内容变化向上 emit 的统一通道。此前只挂 view.dom 的 input 事件——
    ProseMirror 在部分键入路径（beforeinput 被 PM preventDefault）下不再派发
-   input 事件，导致 emit 丢失；补 MutationObserver 双通道兜底，80ms 合并。 */
+   input 事件，导致 emit 丢失；补 MutationObserver 双通道兜底，80ms 合并。
+   `fromInput=true` 的输入事件不受程序性写入抑制，避免吞掉用户键入。 */
 let contentEmitTimer: ReturnType<typeof setTimeout> | null = null;
 let suppressContentEmit = false;
-function emitContentChanged(): void {
-  if (suppressContentEmit) return;
+function emitContentChanged(fromInput = false): void {
+  if (suppressContentEmit && !fromInput) return;
   if (contentEmitTimer) clearTimeout(contentEmitTimer);
   contentEmitTimer = setTimeout(() => {
     contentEmitTimer = null;
@@ -101,10 +111,102 @@ function emitContentChanged(): void {
    部分 Milkdown 版本下 editor.action 回调非同步，直接 action 取 view 会拿到 null。 */
 let cachedView: EditorView | null = null;
 let contentObserver: MutationObserver | null = null;
+
+/* UI-F08：文件/图片拖入正文时的插入线。固定定位在视口，1px --accent，
+   同一时刻只保留一条；drop 后立即隐藏。 */
+let dropLine: HTMLDivElement | null = null;
+function ensureDropLine(): HTMLDivElement {
+  if (!dropLine) {
+    dropLine = document.createElement("div");
+    dropLine.className = "drop-insert-line";
+    dropLine.setAttribute("aria-hidden", "true");
+    document.body.appendChild(dropLine);
+  }
+  return dropLine;
+}
+function hideDropLine(): void {
+  if (dropLine) dropLine.style.display = "none";
+}
+function dropPos(view: EditorView, event: DragEvent): number | null {
+  const coords = view.posAtCoords({ left: event.clientX, top: event.clientY });
+  if (!coords) return null;
+  return Math.max(1, Math.min(coords.pos, view.state.doc.content.size));
+}
+function positionDropLine(view: EditorView, event: DragEvent): number | null {
+  const pos = dropPos(view, event);
+  if (pos == null) {
+    hideDropLine();
+    return null;
+  }
+  const line = ensureDropLine();
+  const caret = view.coordsAtPos(pos);
+  const dom = view.dom.getBoundingClientRect();
+  const style = getComputedStyle(view.dom);
+  const padLeft = Number.parseFloat(style.paddingLeft) || 0;
+  const padRight = Number.parseFloat(style.paddingRight) || 0;
+  line.style.left = `${Math.round(dom.left + padLeft)}px`;
+  line.style.width = `${Math.max(1, Math.round(dom.width - padLeft - padRight))}px`;
+  line.style.top = `${Math.round(caret.top - 1)}px`;
+  line.style.display = "block";
+  return pos;
+}
+function setDropCaret(view: EditorView, pos: number): void {
+  const selection = TextSelection.near(view.state.doc.resolve(pos));
+  view.dispatch(view.state.tr.setSelection(selection));
+}
+
+/* UI-F08：表格列宽拖拽只用一条自绘 1px 竖线。
+   prosemirror-tables 会在每个单元格内各放一个 handle，视觉重复且 DOM 目标 >1；
+   这里隐藏它的 handle，只保留插件负责的拖拽逻辑与 resize-cursor。 */
+let tableResizeLine: HTMLDivElement | null = null;
+function ensureTableResizeLine(): HTMLDivElement {
+  if (!tableResizeLine) {
+    tableResizeLine = document.createElement("div");
+    tableResizeLine.className = "table-resize-line";
+    tableResizeLine.setAttribute("aria-hidden", "true");
+    document.body.appendChild(tableResizeLine);
+  }
+  return tableResizeLine;
+}
+function hideTableResizeLine(): void {
+  if (tableResizeLine) tableResizeLine.style.display = "none";
+}
+function positionTableResizeLine(view: EditorView, event: MouseEvent): void {
+  const target = event.target as HTMLElement | null;
+  const cell = target?.closest("th, td") as HTMLElement | null;
+  const resizing = view.dom.classList.contains("resize-cursor") && event.buttons > 0;
+  const table = (cell?.closest("table") ?? view.dom.querySelector("table")) as HTMLElement | null;
+  if (!table) {
+    hideTableResizeLine();
+    return;
+  }
+  const tableRect = table.getBoundingClientRect();
+  if (!resizing) {
+    if (!cell) {
+      hideTableResizeLine();
+      return;
+    }
+    const cellRect = cell.getBoundingClientRect();
+    if (Math.abs(event.clientX - cellRect.right) > 5) {
+      hideTableResizeLine();
+      return;
+    }
+  }
+  const line = ensureTableResizeLine();
+  line.style.left = `${Math.round(resizing ? event.clientX : (cell?.getBoundingClientRect().right ?? event.clientX) - 1)}px`;
+  line.style.top = `${Math.round(tableRect.top)}px`;
+  line.style.height = `${Math.max(1, Math.round(tableRect.height))}px`;
+  line.style.display = "block";
+}
+
 onBeforeUnmount(() => {
   window.removeEventListener(EMBED_TRUST_EVENT, onEmbedTrustChange);
   contentObserver?.disconnect();
   contentObserver = null;
+  dropLine?.remove();
+  dropLine = null;
+  tableResizeLine?.remove();
+  tableResizeLine = null;
   if (contentEmitTimer) { clearTimeout(contentEmitTimer); contentEmitTimer = null; }
 });
 watch(
@@ -121,9 +223,9 @@ watch(
         if (props.editable === false) setEditable(false);
         if (!view.dom.dataset.xinfeiContentBound) {
           view.dom.dataset.xinfeiContentBound = "1";
-          view.dom.addEventListener("input", emitContentChanged);
+          view.dom.addEventListener("input", () => emitContentChanged(true));
           /* CR-44：DOM 变更观察兜底（覆盖 input 事件被 PM 拦截的场景） */
-          contentObserver = new MutationObserver(emitContentChanged);
+          contentObserver = new MutationObserver(() => emitContentChanged(false));
           contentObserver.observe(view.dom, { childList: true, characterData: true, subtree: true });
           /* CR-43：粘贴图片落盘。clipboardData 含图片时拦截，经后端
              save_image_file 存「文档同目录/assets」，插入 image 节点相对链接；
@@ -138,25 +240,63 @@ watch(
             event.preventDefault();
             void handleImagePaste(view, blob, item.type);
           });
-          /* CR-51 / T-069+T-070：拖入本地图片/视频落盘；拖入 http(s) URL 下载为本地图片。 */
+          /* CR-51 / T-069+T-070 + UI-F08：拖入本地文件/图片/视频时显示 1px 插入线；
+             仅线本身，不做整块高亮。drop 时把光标落到落点，图片/视频插到该处。 */
           view.dom.addEventListener("dragover", (event: DragEvent) => {
-            if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+            const dt = event.dataTransfer;
+            if (!dt) return;
+            const hasFiles = dt.types.includes("Files");
+            const url = dt.getData("text/uri-list") || dt.getData("text/plain");
+            if (!hasFiles && !/^https?:\/\//i.test(url.trim())) return;
+            event.preventDefault();
+            positionDropLine(view, event);
+          });
+          view.dom.addEventListener("dragleave", (event: DragEvent) => {
+            const next = event.relatedTarget as Node | null;
+            if (!next || !view.dom.contains(next)) hideDropLine();
           });
           view.dom.addEventListener("drop", (event: DragEvent) => {
             const dt = event.dataTransfer;
             if (!dt) return;
             const file = [...(dt.files ?? [])][0];
             const url = dt.getData("text/uri-list") || dt.getData("text/plain");
+            const pos = positionDropLine(view, event);
+            if (pos == null) {
+              hideDropLine();
+              return;
+            }
+            setDropCaret(view, pos);
+            const isTextFile = file && /\.(md|markdown)$/i.test(file.name);
             if (file?.type.startsWith("image/")) {
               event.preventDefault();
+              hideDropLine();
               void handleImagePaste(view, file, file.type);
             } else if (file?.type.startsWith("video/")) {
               event.preventDefault();
+              hideDropLine();
               void handleVideoDrop(view, file);
+            } else if (isTextFile) {
+              event.preventDefault();
+              hideDropLine();
+              void file.text().then((text) => {
+                window.dispatchEvent(new CustomEvent("xinfeimd:drop-markdown", {
+                  detail: { name: file.name, text },
+                }));
+              });
             } else if (/^https?:\/\//i.test(url.trim())) {
               event.preventDefault();
+              hideDropLine();
               void handleNetworkImage(view, url.trim());
+            } else {
+              hideDropLine();
             }
+          });
+          view.dom.addEventListener("mousemove", (event: MouseEvent) => {
+            positionTableResizeLine(view, event);
+          });
+          view.dom.addEventListener("mouseleave", hideTableResizeLine);
+          view.dom.addEventListener("mouseup", () => {
+            setTimeout(hideTableResizeLine, 0);
           });
           /* CR-51 / T-070：信任切换广播——重绘装饰，不改变文档内容。 */
           window.addEventListener(EMBED_TRUST_EVENT, onEmbedTrustChange);

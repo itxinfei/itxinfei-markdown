@@ -2,6 +2,17 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)，版本号遵循语义化版本。
 
+## 未发布
+
+### 新增
+
+- P-02 工作区全文检索：Rust 倒排索引（CJK 二元组、ASCII 词、路径）、磁盘持久化、按 `mtime + size` 增量刷新与删除摘除；快速打开增加「文件 / 正文」双模式，命中显示行号、单行片段并可定位选区。
+- 打开大文档时延长程序性写入抑制窗口，避免编辑器序列化回写触发自动保存、重排源文件。
+
+### 验证
+
+- 真实窗口 `node scripts/verify-p02.mjs` 5/5；Rust `cargo test --lib` 4/4；`pnpm build` 与 `pnpm gates:ui` 通过。
+
 ## 0.2.0 - 2026-11-27
 
 ### 新增

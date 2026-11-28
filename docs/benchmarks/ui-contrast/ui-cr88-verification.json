@@ -1,0 +1,95 @@
+{
+  "meta": {
+    "cr": "CR-88",
+    "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+    "command": "node scripts/verify-cr88.mjs",
+    "produced_at": "2026-11-28T14:55:34.377Z"
+  },
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR-88-DENSITY",
+      "verdict": "pass",
+      "measured": "{\"bodyPad\":\"16px\",\"bodyGap\":\"16px\",\"navH\":\"28px\",\"fieldGap\":\"12px\",\"rowGap\":\"12px\",\"cssMinH\":\"80px\",\"headPad\":[\"8px\",\"16px\"],\"footPad\":[\"8px\",\"16px\"]}",
+      "threshold": "body padding/gap=16，nav 行高=28，标签列距=12，CSS 框 min-height=80，页眉/页脚 8/16",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-cr88.mjs",
+      "produced_at": "2026-11-28T14:55:34.377Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr88-verification.json",
+        "ui-cr88-prefs-compact.png",
+        "ui-cr88-prefs-assets-compact.png",
+        "cr88-prefs-density.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR-88-HEIGHT",
+      "verdict": "pass",
+      "measured": "heights=[540,540,540,540,540]",
+      "threshold": "5 页均固定 540px 高、宽 760 且居中；切页不跳高",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-cr88.mjs",
+      "produced_at": "2026-11-28T14:55:34.377Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr88-verification.json",
+        "ui-cr88-prefs-compact.png",
+        "ui-cr88-prefs-assets-compact.png",
+        "cr88-prefs-density.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR-88-SHORT-FIT",
+      "verdict": "pass",
+      "measured": "appearance=448/448 edit=448/448 assets=448/448",
+      "threshold": "外观/编辑/图片短页 scrollHeight ≤ clientHeight+1",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-cr88.mjs",
+      "produced_at": "2026-11-28T14:55:34.377Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr88-verification.json",
+        "ui-cr88-prefs-compact.png",
+        "ui-cr88-prefs-assets-compact.png",
+        "cr88-prefs-density.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR-88-LONG-SCROLL",
+      "verdict": "pass",
+      "measured": "export=2302/448 plugins=543/448",
+      "threshold": "导出/插件长页仍可滚动，不被自适应高度裁切",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-cr88.mjs",
+      "produced_at": "2026-11-28T14:55:34.377Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr88-verification.json",
+        "ui-cr88-prefs-compact.png",
+        "ui-cr88-prefs-assets-compact.png",
+        "cr88-prefs-density.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR-88-LABEL",
+      "verdict": "pass",
+      "measured": "rows=40 widths=[160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160]",
+      "threshold": "标签列仍为 160px",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-cr88.mjs",
+      "produced_at": "2026-11-28T14:55:34.377Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr88-verification.json",
+        "ui-cr88-prefs-compact.png",
+        "ui-cr88-prefs-assets-compact.png",
+        "cr88-prefs-density.md"
+      ]
+    }
+  ]
+}

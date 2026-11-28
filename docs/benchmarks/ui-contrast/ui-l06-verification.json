@@ -1,0 +1,208 @@
+{
+  "meta": {
+    "cr": "UI-L06",
+    "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+    "command": "node scripts/verify-l06.mjs",
+    "produced_at": "2026-11-28T14:55:01.241Z"
+  },
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L06-ONE",
+      "verdict": "pass",
+      "measured": "{\"tabCount\":1,\"hasBar\":false,\"editorTop\":0,\"tokens\":{\"width\":800,\"fontSize\":\"16px\",\"lineHeight\":\"25.6px\",\"paragraphMarginTop\":\"0px\",\"contentPadTop\":\"0px\"}}",
+      "threshold": "单文档时 tabCount=1、DOM 无 .tabbar",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-l06.mjs",
+      "produced_at": "2026-11-28T14:55:01.241Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l06-verification.json",
+        "ui-l06-two-tabs.png",
+        "ui-l06-ten-tabs.png",
+        "ui-l06-overflow-menu.png",
+        "l06-tabs.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L06-TWO",
+      "verdict": "pass",
+      "measured": "{\"tabCount\":2,\"hasBar\":true,\"barHeight\":32,\"editorTop\":32,\"tabs\":2,\"closeButtons\":2,\"activeCount\":1,\"labels\":[\"alpha.md\",\"beta.md\"],\"iconCount\":0,\"activeBg\":\"rgb(238, 238, 238)\",\"activeFg\":\"rgb(51, 51, 51)\",\"tokens\":{\"width\":800,\"fontSize\":\"16px\",\"lineHeight\":\"25.6px\",\"paragraphMarginTop\":\"0px\",\"contentPadTop\":\"0px\"}}",
+      "threshold": "2 文档时出现 32px 标签栏、2 个文字标签 + 2 个关闭按钮、1 个 active",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-l06.mjs",
+      "produced_at": "2026-11-28T14:55:01.241Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l06-verification.json",
+        "ui-l06-two-tabs.png",
+        "ui-l06-ten-tabs.png",
+        "ui-l06-overflow-menu.png",
+        "l06-tabs.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L06-TOP",
+      "verdict": "pass",
+      "measured": "{\"one\":0,\"two\":32,\"delta\":32}",
+      "threshold": "编辑区顶部差 32±1px",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-l06.mjs",
+      "produced_at": "2026-11-28T14:55:01.241Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l06-verification.json",
+        "ui-l06-two-tabs.png",
+        "ui-l06-ten-tabs.png",
+        "ui-l06-overflow-menu.png",
+        "l06-tabs.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L06-TOKENS",
+      "verdict": "pass",
+      "measured": "{\"one\":{\"width\":800,\"fontSize\":\"16px\",\"lineHeight\":\"25.6px\",\"paragraphMarginTop\":\"0px\",\"contentPadTop\":\"0px\"},\"two\":{\"width\":800,\"fontSize\":\"16px\",\"lineHeight\":\"25.6px\",\"paragraphMarginTop\":\"0px\",\"contentPadTop\":\"0px\"}}",
+      "threshold": "内容宽/字号/行高/段距/顶部留白 5 项差值 0",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-l06.mjs",
+      "produced_at": "2026-11-28T14:55:01.241Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l06-verification.json",
+        "ui-l06-two-tabs.png",
+        "ui-l06-ten-tabs.png",
+        "ui-l06-overflow-menu.png",
+        "l06-tabs.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L06-SWITCH",
+      "verdict": "pass",
+      "measured": "{\"activeId\":1,\"firstId\":1,\"status\":\"alpha.md\",\"text\":\"Alpha\\n\\nAlpha body\"}",
+      "threshold": "点第 1 标签后 activeId 正确、状态栏 alpha.md、正文 Alpha body",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-l06.mjs",
+      "produced_at": "2026-11-28T14:55:01.241Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l06-verification.json",
+        "ui-l06-two-tabs.png",
+        "ui-l06-ten-tabs.png",
+        "ui-l06-overflow-menu.png",
+        "l06-tabs.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L06-TEN",
+      "verdict": "pass",
+      "measured": "{\"tabCount\":10,\"tabs\":6,\"hidden\":\"更多 4\",\"barHeight\":32,\"rowHeight\":31,\"rowScrollHeight\":31,\"rowClientHeight\":31,\"tops\":[4],\"labels\":[\"alpha.md\",\"beta.md\",\"doc-3.md\",\"doc-4.md\",\"doc-5.md\",\"doc-10.md\"],\"activeVisible\":true}",
+      "threshold": "10 文档时标签栏 32px、6 枚可见标签同排单行、4 枚进「更多 4」，active 始终可见",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-l06.mjs",
+      "produced_at": "2026-11-28T14:55:01.241Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l06-verification.json",
+        "ui-l06-two-tabs.png",
+        "ui-l06-ten-tabs.png",
+        "ui-l06-overflow-menu.png",
+        "l06-tabs.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L06-STYLE",
+      "verdict": "pass",
+      "measured": "{\"iconCount\":0,\"activeBg\":\"rgb(238, 238, 238)\",\"activeFg\":\"rgb(51, 51, 51)\"}",
+      "threshold": "标签内无 svg/img；active 底 #eee、字 #333，无彩色高亮",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-l06.mjs",
+      "produced_at": "2026-11-28T14:55:01.241Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l06-verification.json",
+        "ui-l06-two-tabs.png",
+        "ui-l06-ten-tabs.png",
+        "ui-l06-overflow-menu.png",
+        "l06-tabs.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L06-OVERFLOW",
+      "verdict": "pass",
+      "measured": "{\"openCount\":4,\"firstId\":6,\"firstLabel\":\"doc-6.md\",\"activeId\":6,\"menuClosed\":true,\"activeVisible\":true,\"visibleTabs\":6,\"hiddenLabel\":\"更多 4\"}",
+      "threshold": "「更多」菜单 4 项；点隐藏文档后 active 正确、菜单收起、仍只铺 6 枚",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-l06.mjs",
+      "produced_at": "2026-11-28T14:55:01.241Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l06-verification.json",
+        "ui-l06-two-tabs.png",
+        "ui-l06-ten-tabs.png",
+        "ui-l06-overflow-menu.png",
+        "l06-tabs.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L06-CLOSE",
+      "verdict": "pass",
+      "measured": "{\"before\":10,\"after\":9,\"beforeActive\":6,\"afterActive\":6,\"targetId\":1,\"tabs\":9,\"activeIndex\":5,\"activeTabCount\":1}",
+      "threshold": "关闭一个可见的非活动干净标签后 10→9、活动标签不变",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-l06.mjs",
+      "produced_at": "2026-11-28T14:55:01.241Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l06-verification.json",
+        "ui-l06-two-tabs.png",
+        "ui-l06-ten-tabs.png",
+        "ui-l06-overflow-menu.png",
+        "l06-tabs.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L06-CLOSE-ALL",
+      "verdict": "pass",
+      "measured": "{\"tabCount\":1,\"hasBar\":false,\"editorTop\":0,\"status\":\"beta.md\"}",
+      "threshold": "连续关闭活动标签至 1 个后标签栏收起、编辑区顶部回 0",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-l06.mjs",
+      "produced_at": "2026-11-28T14:55:01.241Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l06-verification.json",
+        "ui-l06-two-tabs.png",
+        "ui-l06-ten-tabs.png",
+        "ui-l06-overflow-menu.png",
+        "l06-tabs.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L06-ERRORS",
+      "verdict": "pass",
+      "measured": "{\"exceptions\":[],\"consoleErrors\":[]}",
+      "threshold": "标签创建/切换/关闭期间无未捕获异常与 console error",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-l06.mjs",
+      "produced_at": "2026-11-28T14:55:01.241Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l06-verification.json",
+        "ui-l06-two-tabs.png",
+        "ui-l06-ten-tabs.png",
+        "ui-l06-overflow-menu.png",
+        "l06-tabs.md"
+      ]
+    }
+  ]
+}

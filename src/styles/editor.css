@@ -314,6 +314,7 @@
 }
 .milkdown-host .ProseMirror th,
 .milkdown-host .ProseMirror td {
+  position: relative;
   padding: var(--sp-table-cell-pad-y) var(--sp-table-cell-pad-x);
   border: var(--border-w) solid var(--border-table);
   text-align: left;
@@ -385,4 +386,28 @@ html[data-trust-embeds="1"] .milkdown-host .ProseMirror .md-embed-recognized {
 }
 .milkdown-host .ProseMirror .math-source-hidden {
   display: none;
+}
+
+/* UI-F08：拖拽只用 1px --accent 插入线，不加大色块、阴影或第二种高亮。 */
+.drop-insert-line {
+  position: fixed;
+  z-index: 8;
+  height: 1px;
+  background: var(--accent);
+  pointer-events: none;
+  box-shadow: none;
+}
+.milkdown-host .ProseMirror .column-resize-handle {
+  display: none;
+}
+.table-resize-line {
+  position: fixed;
+  z-index: 9;
+  width: 1px;
+  background: var(--accent);
+  pointer-events: none;
+  box-shadow: none;
+}
+.milkdown-host .ProseMirror.resize-cursor {
+  cursor: col-resize;
 }

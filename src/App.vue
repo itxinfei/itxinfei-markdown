@@ -3,7 +3,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
+import { TextSelection } from "@milkdown/kit/prose/state";
 import MilkdownEditor from "./components/MilkdownEditor.vue";
+import TabBar from "./components/TabBar.vue";
 import StatusBar from "./components/StatusBar.vue";
 import Sidebar from "./components/Sidebar.vue";
 import FindReplaceBar from "./components/FindReplaceBar.vue";
@@ -130,6 +132,17 @@ function onExportEvent(event: Event): void {
 }
 window.addEventListener(EXPORT_EVENT, onExportEvent);
 
+/* UI-F08：把 .md 文件拖进正文时，以拖入内容新建未保存标签（不触碰源文件）。 */
+function onDropMarkdown(event: Event): void {
+  const detail = (event as CustomEvent<{ name: string; text: string }>).detail;
+  if (!detail?.text) return;
+  void draftKeeper.flush();
+  documentManager.loadImported(detail.text, detail.name || "拖入文档.md");
+  draftKeeper.syncBaseline();
+  showNotice(`已从拖入文件新建「${detail.name || "文档"}」，记得另存`);
+}
+window.addEventListener("xinfeimd:drop-markdown", onDropMarkdown);
+
 /* CR-53 / T-011：Pandoc 导入（结果作为新文档，不覆盖源文件）。 */
 const { importDocument } = useImport(showNotice);
 /* CR-53 / T-015：自定义导出条目（偏好变更时 sync 到原生菜单）。 */
@@ -177,7 +190,7 @@ const documentManager = useDocument(
     editorRef.value?.writeMarkdown(markdown);
   }
 );
-const { fileName, dirty, externalChanged } = documentManager;
+const { fileName, dirty, externalChanged, tabs, tabCount, activeTabId } = documentManager;
 
 /* ===== CR-62 / S-06：崩溃恢复草稿 =====
    写入策略在 useDraft（30 s 或 500 字取先到 + 三类补写点），这里只负责接线：
@@ -371,7 +384,47 @@ const commands = useEditorCommands(getEditorView);
    截图与度量证据，保持未打勾状态。 */
 const findReplace = useFindReplace(getEditorView, () => source.value);
 
-function onOpenFile(path: string, content: string): void {
+/* P-02：正文命中定位。把 Markdown 源查询映射到 ProseMirror 文档里的第一处文本，
+   不依赖源码行号与渲染行号的一一对应；重复词只定位首次命中。 */
+function locateMatch(view: NonNullable<ReturnType<typeof getEditorView>>, needle: string): number | null {
+  const lower = needle.toLowerCase();
+  if (!lower) return null;
+  let found: number | null = null;
+  view.state.doc.descendants((node, pos) => {
+    if (found !== null) return false;
+    if (!node.isTextblock) return;
+    const text = node.textContent;
+    const index = text.toLowerCase().indexOf(lower);
+    if (index < 0) return;
+    let remaining = index;
+    node.forEach((child, offset) => {
+      if (found !== null || !child.isText) return;
+      const length = child.textContent.length;
+      if (remaining <= length) found = pos + 1 + offset + remaining;
+      else remaining -= length;
+    });
+    if (found !== null) return false;
+  });
+  return found;
+}
+
+function revealMatch(needle: string, attempt = 0): void {
+  const view = getEditorView();
+  if (!view) {
+    if (attempt < 4) window.setTimeout(() => revealMatch(needle, attempt + 1), 60);
+    return;
+  }
+  const pos = locateMatch(view, needle);
+  if (pos === null) return;
+  view.dispatch(
+    view.state.tr
+      .setSelection(TextSelection.create(view.state.doc, pos, pos + needle.length))
+      .scrollIntoView()
+  );
+  view.focus();
+}
+
+async function onOpenFile(path: string, content: string, match?: string): Promise<void> {
   /* CR-62：切文档前补写草稿（D-34 第 2 条的补写点之一）。 */
   void draftKeeper.flush();
   documentManager.openPath(path, content);
@@ -379,8 +432,28 @@ function onOpenFile(path: string, content: string): void {
   draftKeeper.syncBaseline();
   /* 快速打开的候选目录跟随当前文件所在文件夹。 */
   quickOpen.setRootFromPath(path);
+  /* P-02：正文搜索命中后等编辑器切到新文档，再把选区落到匹配文本。 */
+  if (match) {
+    await nextTick();
+    revealMatch(match);
+  }
 }
-const quickOpen = useQuickOpen((path, content) => onOpenFile(path, content));
+const quickOpen = useQuickOpen((path, content, match) => onOpenFile(path, content, match));
+
+/* UI-L06：标签切换与关闭。切换前补写草稿；关闭只释放当前标签状态，
+   脏标签由 documentManager 拒绝并提示，不静默丢内容。 */
+function onTabActivate(id: number): void {
+  if (id === activeTabId.value) return;
+  void draftKeeper.flush();
+  if (documentManager.activateTab(id)) {
+    draftKeeper.syncBaseline();
+    if (documentManager.filePath.value) quickOpen.setRootFromPath(documentManager.filePath.value);
+  }
+}
+function onTabClose(id: number): void {
+  if (id === activeTabId.value) void draftKeeper.flush();
+  if (documentManager.closeTab(id)) draftKeeper.syncBaseline();
+}
 
 /* UI-W10 / UI-F05：非阻塞提示只落在状态栏，4 秒后自动清除；定时器随卸载释放。 */
 const statusNotice = ref("");
@@ -453,7 +526,7 @@ async function onConflictSaveAs(): Promise<void> {
 
 function onContentChange(markdown: string): void {
   currentDoc.value = markdown;
-  documentManager.markDirty();
+  documentManager.markDirty(markdown);
   /* CR-62：草稿写入策略（30 s / 500 字取先到）。 */
   draftKeeper.noteChange(markdown);
 }
@@ -1219,27 +1292,36 @@ const zoomStyle = computed(() => String(zoom.value));
       @open-file="onOpenFile"
       @command="dispatchMenu"
     />
-    <div
-      ref="editorWrapRef"
-      class="editor-wrap"
-      :class="{ 'is-source': source }"
-      :style="{ zoom: zoomStyle }"
-      @contextmenu="onEditorContextmenu"
-    >
-      <MilkdownEditor
-        ref="editorRef"
-        :model-value="currentDoc"
-        :editable="editable"
-        :doc-dir="docDir"
-        @update:model-value="onContentChange"
+    <div class="workspace">
+      <TabBar
+        v-if="tabCount > 1"
+        :tabs="tabs"
+        :active-id="activeTabId"
+        @activate="onTabActivate"
+        @close="onTabClose"
       />
-      <textarea
-        v-if="source"
-        class="source-editor"
-        :value="sourceText"
-        spellcheck="false"
-        @input="onSourceInputEvent"
-      ></textarea>
+      <div
+        ref="editorWrapRef"
+        class="editor-wrap"
+        :class="{ 'is-source': source }"
+        :style="{ zoom: zoomStyle }"
+        @contextmenu="onEditorContextmenu"
+      >
+        <MilkdownEditor
+          ref="editorRef"
+          :model-value="currentDoc"
+          :editable="editable"
+          :doc-dir="docDir"
+          @update:model-value="onContentChange"
+        />
+        <textarea
+          v-if="source"
+          class="source-editor"
+          :value="sourceText"
+          spellcheck="false"
+          @input="onSourceInputEvent"
+        ></textarea>
+      </div>
     </div>
 
     <!-- CR-80 / UI-W02：仅选区出现的一行浮动格式栏；不选区时 DOM 无该节点 -->

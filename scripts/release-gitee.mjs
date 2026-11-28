@@ -128,7 +128,7 @@ async function main() {
   /* ---------- 3) 暂存 + 便携包 ---------- */
   step(`暂存 ${staging} 并打包`);
   fs.mkdirSync(staging, { recursive: true });
-  const exeHash = sh("sha256sum", [exePath]).trim().split(/\s+/)[0].toUpperCase();
+  const exeHash = sh("sha256sum", [exePath]).trim().split(/\s+/)[0].replace(/^\\/, "").toUpperCase();
 
   // 生成 README-PREVIEW.md（模板占位符替换；只取 TEMPLATE-DOCS-END 标记前的正文，
   // 标记后的「模板维护说明」不进入发布物）

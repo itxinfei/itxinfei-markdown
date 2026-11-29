@@ -39,6 +39,9 @@ docs/benchmarks/tree-fixture/cr51-images/
 # CR-62：S-06 崩溃恢复演练的逐事件流水（gen 脚本合并进 evidence/recovery.log）
 !docs/benchmarks/stability/recovery-s06.log
 
+# CR-92：F02 六态逐格截图属采集中间产物，矩阵与 JSON 入库，单格不入库
+docs/benchmarks/ui-f02/
+
 # Local AI tool work logs
 .workbuddy
 

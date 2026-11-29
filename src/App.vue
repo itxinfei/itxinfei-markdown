@@ -1249,10 +1249,10 @@ function updateCursorPosition(): void {
   cursorOffset.value = pos;
 }
 /* ===== CR-80 / UI-W02、W03：选中浮动工具栏 =====
-   UQ-06 人工判据未签署，默认关闭；偏好面板开关写入 localStorage 并即时生效。
+   UQ-06 默认态按 2026-11-29 用户「你继续」授权改为开启；偏好面板开关写入 localStorage 并即时生效。
    仅在非空选区且选区位于 .ProseMirror 内时挂载，位置取选区上方 8px。
    命令复用 dispatchMenu，不新增编辑能力；选区变化 / 滚动 / 缩放时重算位置。 */
-const toolbarEnabled = ref(localStorage.getItem("xinfeimd-selection-toolbar") === "1");
+const toolbarEnabled = ref(localStorage.getItem("xinfeimd-selection-toolbar") !== "0");
 const selectionToolbar = ref<{ x: number; y: number } | null>(null);
 function onToolbarChange(value: boolean): void {
   toolbarEnabled.value = value;

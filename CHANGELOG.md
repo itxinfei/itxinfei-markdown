@@ -10,6 +10,8 @@
 - P-03 Git 面板写操作：状态 / 分支 / upstream / ahead-behind、逐文件与全部暂存、只提交已暂存、`pull --ff-only`、push 与中文失败提示；分叉时不覆盖工作区。
 - P-04 双链：Rust 纯文件扫描 `[[...]]`（忽略 code、唯一文件名/相对路径解析），侧栏「链接」视图展示反链/出链/未解析与 SVG 关系图；`.md` 改名后旧引用进入未解析并明确告警。
 - P-05 模板：模板以普通 `.md` 存应用配置目录，首次写会议纪要/周报/技术方案；保存/导入/导出/插入均保持 Markdown；`编辑 → 插入模板…` 打开 540px 管理面板。
+- UI-W03 浮动格式栏默认开启：无记录时选中文字即出现 6 个格式按钮，偏好关闭即时生效，恢复默认回到开启。
+- UI-F02 六态补齐：7 类代表控件补 active / disabled / 输入 hover / 导出行选中，矩阵由 27/42 提升到 42/42。
 - 打开大文档时延长程序性写入抑制窗口，避免编辑器序列化回写触发自动保存、重排源文件。
 
 ### 验证
@@ -18,6 +20,7 @@
 - 真实窗口 `node scripts/verify-p03.mjs` 12/12（临时仓库 + bare 远端）；`pnpm build` 通过；G-06 PASS，G-02 待按 CR 重取基线。
 - Rust `cargo test --lib links` 3/3；真实窗口 `node scripts/verify-p04.mjs` 6/6；`pnpm build` 与 G-06 通过。
 - Rust `cargo test --lib templates` 2/2；真实窗口 `node scripts/verify-p05.mjs` 5/5；`pnpm build` 与 G-06 通过。
+- 真实窗口 `node scripts/verify-w03.mjs` 6/6；`node scripts/capture-f02.mjs` 42/42；`pnpm build` 与 G-06 通过。
 
 ## 0.2.0 - 2026-11-27
 

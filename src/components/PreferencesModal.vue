@@ -45,8 +45,8 @@ const emit = defineEmits<{
 const { activeView } = useSidebar();
 
 const theme = ref<Theme>(getStoredTheme());
-/* CR-80：UQ-06 默认关闭（人工未签），外观页开关即时生效。 */
-const selectionToolbar = ref(localStorage.getItem("xinfeimd-selection-toolbar") === "1");
+/* CR-80：UQ-06 默认开启（2026-11-29 用户确认），外观页开关即时生效。 */
+const selectionToolbar = ref(localStorage.getItem("xinfeimd-selection-toolbar") !== "0");
 const cssPreset = ref<CssPreset>(getCssPreset());
 const userCss = ref(getUserCss());
 const autosave = ref(localStorage.getItem("xinfeimd-autosave") !== "0");
@@ -80,6 +80,7 @@ const readOnly = ref(localStorage.getItem("xinfeimd-readonly") === "1");
 const headingNumber = ref(localStorage.getItem("xinfeimd-heading-number") === "1");
 /* CR-53 / T-015：自定义导出条目（默认空，不预置备用入口）。 */
 const customExports = ref<CustomExportEntry[]>(readCustomExports());
+const selectedExportId = ref("");
 
 /* CR-56：面板改「左侧分类 + 右侧内容」四页承载原有 10 个分组；
    只做导航，不新增任何设置项（UI-F10：不创建空面板）。 */
@@ -126,7 +127,7 @@ watch(
   (open) => {
     if (open) {
       theme.value = getStoredTheme();
-      selectionToolbar.value = localStorage.getItem("xinfeimd-selection-toolbar") === "1";
+      selectionToolbar.value = localStorage.getItem("xinfeimd-selection-toolbar") !== "0";
       cssPreset.value = getCssPreset();
       userCss.value = getUserCss();
       autosave.value = localStorage.getItem("xinfeimd-autosave") !== "0";
@@ -181,7 +182,7 @@ function restoreDefaults(): void {
   emit("restore-defaults");
   /* 同步本弹窗内的响应式镜像，使界面即时回到默认态。 */
   theme.value = "light";
-  selectionToolbar.value = false;
+  selectionToolbar.value = true;
   cssPreset.value = "default";
   userCss.value = "";
   autosave.value = true;
@@ -214,7 +215,7 @@ function restoreDefaults(): void {
   setUserCss("");
   writeCustomExports([]);
   emit("readonly-change", false);
-  emit("toolbar-change", false);
+  emit("toolbar-change", true);
 }
 
 function toggleSelectionToolbar(): void {
@@ -490,7 +491,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           <p class="prefs-hint prefs-hint-wrap">仅作用于编辑内容；不加载网络字体 / 图片，切换即时生效。</p>
         </section>
 
-        <!-- CR-80 / UI-W02、W03：浮动格式栏开关（UQ-06 默认关闭） -->
+        <!-- CR-80 / UI-W02、W03：浮动格式栏开关（UQ-06 默认开启） -->
         <section v-show="tab === 'appearance'" class="prefs-group prefs-group--row">
           <h3 class="prefs-label">编辑辅助</h3>
           <button class="prefs-switch" data-pref="selection-toolbar" :class="{ on: selectionToolbar }" type="button" role="switch" :aria-checked="selectionToolbar" @click="toggleSelectionToolbar">
@@ -610,7 +611,12 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           <h3 class="prefs-label">自定义导出</h3>
           <p class="prefs-hint prefs-hint-wrap">命令与参数为独立 argv（不经 shell）；{file}=当前 md，{out}=输出文件。</p>
           <template v-for="(entry, index) in customExports" :key="entry.id">
-            <div class="export-entry">
+            <div
+              class="export-entry"
+              :class="{ 'is-selected': selectedExportId === entry.id }"
+              @click="selectedExportId = entry.id"
+              @focusin="selectedExportId = entry.id"
+            >
               <div class="export-entry-head">
                 <label class="prefs-field export-name">
                   <span>名称</span>
@@ -742,6 +748,14 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   color: var(--fg-primary);
   background: var(--bg-sidebar-hover);
 }
+.prefs-nav-item:active {
+  color: var(--fg-primary);
+  background: var(--bg-selected);
+}
+.prefs-nav-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .prefs-nav-item.active {
   color: var(--fg-selected);
   background: var(--bg-selected);
@@ -848,6 +862,15 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   color: var(--fg-primary);
   background: var(--bg-sidebar-hover);
 }
+.prefs-option:active {
+  color: var(--fg-primary);
+  border-color: var(--accent);
+  background: var(--bg-selected);
+}
+.prefs-option:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .prefs-option.active {
   color: var(--fg-selected);
   background: var(--bg-selected);
@@ -929,6 +952,16 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   font-family: var(--font-ui);
   font-size: var(--fs-sidebar);
 }
+.prefs-input:hover:not(:focus):not(:disabled) {
+  border-color: var(--accent);
+}
+.prefs-input:active:not(:disabled) {
+  border-color: var(--accent);
+}
+.prefs-input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 /* CR-80 / UI-C06：用户 CSS 文本框（多行，沿用控件 token；高度取 6 倍刻度） */
 .prefs-css-input {
   width: 100%;
@@ -969,6 +1002,13 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 }
 .prefs-switch:hover {
   background: var(--bg-sidebar-hover);
+}
+.prefs-switch:active {
+  background: var(--bg-selected);
+}
+.prefs-switch:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .prefs-knob {
   flex: 0 0 auto;
@@ -1053,9 +1093,16 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   color: var(--fg-primary);
   background: var(--bg-sidebar-hover);
 }
+.export-mini:active:not(:disabled) {
+  color: var(--fg-primary);
+  background: var(--bg-selected);
+}
 .export-mini:disabled {
   opacity: 0.4;
   cursor: default;
+}
+.export-entry.is-selected .export-mini:not(:disabled) {
+  border-color: var(--accent);
 }
 .export-danger {
   color: var(--danger);

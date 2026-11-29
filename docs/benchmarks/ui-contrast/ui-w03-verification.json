@@ -1,0 +1,107 @@
+{
+  "requirement": "UI-W03",
+  "verdict": "machine-pass",
+  "pass": 6,
+  "total": 6,
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "W03-DEFAULT-ON",
+      "verdict": "pass",
+      "measured": "{\"enabled\":true,\"pref\":null}",
+      "threshold": "无 localStorage 记录时 toolbarEnabled=true",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1272×760",
+      "command": "node scripts/verify-w03.mjs",
+      "produced_at": "2026-11-29T12:14:01.139Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-w03-verification.json",
+        "docs/benchmarks/ui-contrast/ui-w03-float-toolbar.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "W03-APPEAR",
+      "verdict": "pass",
+      "measured": "{\"buttons\":6,\"height\":32,\"above\":true,\"gap\":8,\"label\":\"选中格式\"}",
+      "threshold": "选区上方 8px、32px 高、6 个格式按钮",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1272×760",
+      "command": "node scripts/verify-w03.mjs",
+      "produced_at": "2026-11-29T12:14:01.139Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-w03-verification.json",
+        "docs/benchmarks/ui-contrast/ui-w03-float-toolbar.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "W03-BOLD",
+      "verdict": "pass",
+      "measured": "{\"text\":\"SELECT-ME\",\"toolbar\":true}",
+      "threshold": "点击加粗后选区文本进入 strong",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1272×760",
+      "command": "node scripts/verify-w03.mjs",
+      "produced_at": "2026-11-29T12:14:01.139Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-w03-verification.json",
+        "docs/benchmarks/ui-contrast/ui-w03-float-toolbar.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "W03-PREF-OFF",
+      "verdict": "pass",
+      "measured": "{\"enabled\":false,\"pref\":\"0\",\"toolbar\":false}",
+      "threshold": "偏好关闭后 toolbarEnabled=false、记录=0、工具栏消失",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1272×760",
+      "command": "node scripts/verify-w03.mjs",
+      "produced_at": "2026-11-29T12:14:01.139Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-w03-verification.json",
+        "docs/benchmarks/ui-contrast/ui-w03-float-toolbar.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "W03-RESTORE",
+      "verdict": "pass",
+      "measured": "{\"toolbar\":true}",
+      "threshold": "清除记录后默认再次开启",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1272×760",
+      "command": "node scripts/verify-w03.mjs",
+      "produced_at": "2026-11-29T12:14:01.139Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-w03-verification.json",
+        "docs/benchmarks/ui-contrast/ui-w03-float-toolbar.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "W03-NO-SELECTION",
+      "verdict": "pass",
+      "measured": "{\"toolbarAbsent\":true}",
+      "threshold": "折叠选区时 DOM 中无工具栏",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1272×760",
+      "command": "node scripts/verify-w03.mjs",
+      "produced_at": "2026-11-29T12:14:01.139Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-w03-verification.json",
+        "docs/benchmarks/ui-contrast/ui-w03-float-toolbar.png"
+      ],
+      "human_signature": null
+    }
+  ],
+  "screenshot": "docs/benchmarks/ui-contrast/ui-w03-float-toolbar.png",
+  "human_signature": null,
+  "authorization": "2026-11-29 用户本轮「你继续」确认默认开启；不替代 UQ-06 手写签字"
+}

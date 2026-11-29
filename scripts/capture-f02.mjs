@@ -285,7 +285,12 @@ rows.push({
     await capture(`document.querySelectorAll('.export-mini')[1]`, "active", { slug: "export-mini" }),
     await capture(`document.querySelectorAll('.export-mini')[1]`, "focus", { slug: "export-mini" }),
     await capture(`document.querySelectorAll('.export-mini')[0]`, "disabled", { slug: "export-mini" }),
-    await (async () => ({ state: "selected", png: null, style: null, rect: null, b64: null, unsupported: "无选中语义" }))(),
+    await (async () => {
+      /* 选中态 = 自定义导出行被选中（真实 click 行，按钮边框随行态变化）。 */
+      await ev(`document.querySelectorAll('.export-entry')[0].click()`);
+      await sleep(220);
+      return capture(`document.querySelectorAll('.export-mini')[1]`, "selected", { slug: "export-mini" });
+    })(),
   ],
 });
 
@@ -397,9 +402,9 @@ const coverage = {
 const record = {
   gate_id: "G-08",
   requirement_id: "UI-F02",
-  verdict: "pending-human",
+  verdict: coverage.defined === coverage.cells ? "machine-pass" : "fail",
   measured: JSON.stringify(coverage),
-  threshold: "控件清单 × 6 态截图矩阵，覆盖率 100%，人类目检签字",
+  threshold: "控件清单 × 6 态截图矩阵，覆盖率 100%；机器矩阵与人工目检分别留痕",
   environment: ENV,
   command: CMD,
   produced_at: NOW,

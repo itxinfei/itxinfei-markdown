@@ -192,6 +192,14 @@ function onResizeEnd(): void {
   color: var(--fg-primary);
   background: transparent;
 }
+.seg-tab:active {
+  color: var(--fg-primary);
+  background: var(--bg-selected);
+}
+.seg-tab:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .seg-tab.active {
   color: var(--fg-primary);
   background: transparent;
@@ -249,11 +257,16 @@ function onResizeEnd(): void {
   flex: 0 0 auto;
 }
 .footer-entry:hover,
+.footer-entry:active,
 .footer-entry:focus-visible,
 .footer-entry.active {
   color: var(--fg-primary);
   background: var(--bg-sidebar-hover);
   outline: none;
+}
+.footer-entry:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .files-view {

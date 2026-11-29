@@ -12,6 +12,7 @@ import FindReplaceBar from "./components/FindReplaceBar.vue";
 import QuickOpen from "./components/QuickOpen.vue";
 import PreferencesModal from "./components/PreferencesModal.vue";
 import AboutModal from "./components/AboutModal.vue";
+import TemplatePicker from "./components/TemplatePicker.vue";
 import GitDiffPopup from "./components/GitDiffPopup.vue";
 import ConflictDialog from "./components/ConflictDialog.vue";
 import RecoveryPanel from "./components/RecoveryPanel.vue";
@@ -115,6 +116,7 @@ const sourceText = ref(initial);
 const prefsOpen = ref(false);
 /* CR-77：帮助 → 关于，自研中文弹窗替代无反应的系统预定义项。 */
 const aboutOpen = ref(false);
+const templateOpen = ref(false);
 
 /* CR-37 导出：HTML 落盘 + 覆盖上次导出（T-014 / T-017）。 */
 const { exportHtml, exportOverwrite } = useExport({
@@ -621,6 +623,15 @@ function moveSourceLine(delta: -1 | 1): void {
 /* ===== 原生菜单分发 =====
    Rust 把除主题/侧边栏/文件外的所有菜单 id 以 menu-command 原始 id 转发；
    file-command 是上一版为文件菜单建立的短命令，映射到同一分发器。 */
+/* P-05：模板插入当前文档末尾；写入仍是标准 Markdown，由编辑器正常序列化。 */
+function insertTemplate(body: string): void {
+  const current = editorRef.value?.readMarkdown() ?? currentDoc.value;
+  const merged = current.trimEnd().length > 0 ? `${current.trimEnd()}\n\n${body}` : body;
+  editorRef.value?.writeMarkdown(merged.endsWith("\n") ? merged : `${merged}\n`);
+  templateOpen.value = false;
+  showNotice("已插入模板");
+}
+
 function dispatchMenu(id: string): void {
   switch (id) {
     /* 文件 */
@@ -692,6 +703,9 @@ function dispatchMenu(id: string): void {
       break;
     case "edit-copy-html":
       void commands.copyAsHtml();
+      break;
+    case "edit-insert-template":
+      templateOpen.value = true;
       break;
     case "edit-select-line":
       commands.selectLine();
@@ -1415,6 +1429,11 @@ const zoomStyle = computed(() => String(zoom.value));
       @restore-defaults="view.zoomReset()"
     />
     <AboutModal :open="aboutOpen" @close="aboutOpen = false" />
+    <TemplatePicker
+      :open="templateOpen"
+      @close="templateOpen = false"
+      @insert="insertTemplate"
+    />
     <div class="status-hotzone" aria-hidden="true"></div>
     <StatusBar
       :word-count="wordCount"

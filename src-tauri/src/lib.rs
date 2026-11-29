@@ -3,6 +3,8 @@ mod stability;
 mod search;
 /* P-04 双链：纯文件扫描 `[[...]]`，反链 / 出链 / 关系图。 */
 mod links;
+/* P-05 模板系统：普通 .md 存应用配置目录，可导入导出。 */
+mod templates;
 /* CR-62：S-06 崩溃恢复草稿区与渲染进程崩溃守卫。 */
 mod drafts;
 #[cfg(windows)]
@@ -153,6 +155,10 @@ pub fn run() {
             search::workspace_search,
             search::rebuild_workspace_index,
             links::workspace_links,
+            templates::list_templates,
+            templates::save_template,
+            templates::import_template,
+            templates::export_template,
             rescan_folder_tree,
             create_file_entry,
             rename_file_entry,
@@ -1656,6 +1662,7 @@ fn build_menu<R: tauri::Runtime>(
     let e_paste_plain = MenuItem::with_id(app, "edit-paste-plain", "粘贴为纯文本", true, None::<&str>)?;
     let e_copy_md = MenuItem::with_id(app, "edit-copy-markdown", "复制为 Markdown", true, None::<&str>)?;
     let e_copy_html = MenuItem::with_id(app, "edit-copy-html", "复制为 HTML", true, None::<&str>)?;
+    let e_template = MenuItem::with_id(app, "edit-insert-template", "插入模板…", true, None::<&str>)?;
     let e_sel_line = MenuItem::with_id(app, "edit-select-line", "选择当前行", true, None::<&str>)?;
     let e_sel_word = MenuItem::with_id(app, "edit-select-word", "选择当前词", true, None::<&str>)?;
     let e_sel_mark = MenuItem::with_id(app, "edit-select-mark-range", "选择样式范围", true, None::<&str>)?;
@@ -1679,6 +1686,8 @@ fn build_menu<R: tauri::Runtime>(
             &e_paste_plain,
             &e_copy_md,
             &e_copy_html,
+            &PredefinedMenuItem::separator(app)?,
+            &e_template,
             &e_del,
             &PredefinedMenuItem::separator(app)?,
             &e_all,

@@ -1,0 +1,97 @@
+{
+  "meta": {
+    "cr": "P-05",
+    "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+    "command": "node scripts/verify-p05.mjs",
+    "produced_at": "2026-11-29T12:03:01.126Z",
+    "passed": 5,
+    "total": 5
+  },
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "P-05-DEFAULTS",
+      "verdict": "pass",
+      "measured": "{\"templates\":[\"会议纪要\",\"周报\",\"技术方案\"],\"configFiles\":[true,true,true],\"dir\":\"C:\\\\Users\\\\demo\\\\AppData\\\\Roaming\\\\com.xinfeimd.app\\\\templates\"}",
+      "threshold": "首次访问写入 3 个默认 .md 模板到应用配置目录",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-p05.mjs",
+      "produced_at": "2026-11-29T12:03:01.126Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-p05-verification.json",
+        "docs/benchmarks/ui-contrast/ui-p05-templates.png",
+        "p05-templates.md"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "P-05-SAVE",
+      "verdict": "pass",
+      "measured": "{\"id\":\"P05 验证模板.md\",\"bodyExact\":true,\"diskExact\":true}",
+      "threshold": "save_template 返回与磁盘内容均与输入逐字一致",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-p05.mjs",
+      "produced_at": "2026-11-29T12:03:01.126Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-p05-verification.json",
+        "docs/benchmarks/ui-contrast/ui-p05-templates.png",
+        "p05-templates.md"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "P-05-EXPORT",
+      "verdict": "pass",
+      "measured": "{\"path\":\"C:\\\\Users\\\\demo\\\\AppData\\\\Local\\\\Temp\\\\xinfeimd-p05-1795953781190\\\\export.md\",\"exact\":true}",
+      "threshold": "export_template 写出的 .md 与模板正文逐字一致",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-p05.mjs",
+      "produced_at": "2026-11-29T12:03:01.126Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-p05-verification.json",
+        "docs/benchmarks/ui-contrast/ui-p05-templates.png",
+        "p05-templates.md"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "P-05-IMPORT",
+      "verdict": "pass",
+      "measured": "{\"imported\":\"import\",\"listed\":true,\"roundTrip\":true}",
+      "threshold": "import_template 读入 .md；列表可见；再导出内容不变",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-p05.mjs",
+      "produced_at": "2026-11-29T12:03:01.126Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-p05-verification.json",
+        "docs/benchmarks/ui-contrast/ui-p05-templates.png",
+        "p05-templates.md"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "P-05-INSERT",
+      "verdict": "pass",
+      "measured": "{\"rows\":5,\"loadedExact\":true,\"inserted\":true}",
+      "threshold": "面板列出 ≥4 模板；选中后正文逐字载入；点击插入后编辑器含模板内容",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-p05.mjs",
+      "produced_at": "2026-11-29T12:03:01.126Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-p05-verification.json",
+        "docs/benchmarks/ui-contrast/ui-p05-templates.png",
+        "p05-templates.md"
+      ],
+      "human_signature": null
+    }
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "schema": "xinfeimd.gate-run/1",
+  "stage": "ui",
+  "produced_at": "2026-11-29T12:04:12.199Z",
+  "producer": "agent",
+  "exit_code": 0,
+  "summary": {
+    "PASS": 4,
+    "FAIL": 0,
+    "BLOCK": 0,
+    "SKIP": 11
+  },
+  "baseline_drift": [],
+  "numbering": {
+    "F 卡": {
+      "count": 31,
+      "expected": 31,
+      "check": "连续 1-31"
+    },
+    "M 机制": {
+      "count": 10,
+      "expected": 10,
+      "check": "连续 1-10"
+    },
+    "C 约束": {
+      "count": 22,
+      "expected": 22,
+      "check": "连续 1-22"
+    },
+    "G 门禁": {
+      "count": 15,
+      "expected": 15,
+      "check": "连续 1-15"
+    },
+    "UI-K 硬约束": {
+      "count": 12,
+      "expected": 12,
+      "check": "连续 1-12"
+    },
+    "AP 反模式": {
+      "count": 16,
+      "expected": 16,
+      "check": "连续 1-16"
+    },
+    "UI 要求": {
+      "count": 61,
+      "expected": 61,
+      "groups": {
+        "L": 8,
+        "H": 6,
+        "T": 10,
+        "S": 8,
+        "C": 9,
+        "W": 10,
+        "F": 10
+      }
+    },
+    "全局验收": {
+      "count": 11,
+      "expected": 11
+    }
+  },
+  "wording": {
+    "hits": [],
+    "exempted": 0
+  },
+  "ui_tokens": {
+    "nakedColors": [],
+    "offScale": [],
+    "specMissing": [],
+    "extra": [
+      "--code-hl-keyword",
+      "--code-hl-string",
+      "--code-hl-comment",
+      "--code-hl-number",
+      "--code-hl-func",
+      "--radius-code"
+    ]
+  },
+  "results": [
+    {
+      "id": "G-01",
+      "name": "文档加载完整性",
+      "status": "PASS",
+      "detail": "5 份基线文档齐全，入口引用有效",
+      "evidence": "docs/benchmarks/gates/last-run.json",
+      "gate": "G-01"
+    },
+    {
+      "id": "G-02",
+      "name": "需求基线未漂移",
+      "status": "PASS",
+      "detail": "10 个基线文件 hash 全部一致，重取审计可追溯",
+      "evidence": "docs/.gate-baseline.json",
+      "gate": "G-02"
+    },
+    {
+      "id": "G-03",
+      "name": "编号连续性与条目数",
+      "status": "PASS",
+      "detail": "31 F / 10 M / 61 UI(8-6-10-8-9-10-10) / 12 UI-K / 16 AP / 22 C / 15 G / 11 验收",
+      "evidence": "docs/benchmarks/gates/last-run.json",
+      "gate": "G-03"
+    },
+    {
+      "id": "G-04",
+      "name": "表述合规（禁用词 / 四态标记）",
+      "status": "SKIP",
+      "detail": "未到适用阶段",
+      "evidence": null,
+      "gate": "G-04"
+    },
+    {
+      "id": "G-05",
+      "name": "阶段 0 退出闸门（D-4）",
+      "status": "SKIP",
+      "detail": "未到适用阶段（本 stage 不校验阶段 0 闸门）",
+      "evidence": null,
+      "gate": "G-05"
+    },
+    {
+      "id": "G-06",
+      "name": "UI token 单一事实源",
+      "status": "PASS",
+      "detail": "裸值 0、非刻度间距 0、token 名一致",
+      "evidence": "docs/benchmarks/gates/last-run.json",
+      "gate": "G-06"
+    },
+    {
+      "id": "G-07",
+      "name": "UI 证据链完整性",
+      "status": "SKIP",
+      "detail": "未到适用阶段",
+      "evidence": null,
+      "gate": "G-07"
+    },
+    {
+      "id": "G-08",
+      "name": "UI 61 条 + 12 硬约束 + 16 反模式",
+      "status": "SKIP",
+      "detail": "未到适用阶段",
+      "evidence": null,
+      "gate": "G-08"
+    },
+    {
+      "id": "G-09",
+      "name": "Round-Trip 100+ 样本",
+      "status": "SKIP",
+      "detail": "未到适用阶段",
+      "evidence": null,
+      "gate": "G-09"
+    },
+    {
+      "id": "G-10",
+      "name": "构建与真实窗口证据",
+      "status": "SKIP",
+      "detail": "未到适用阶段",
+      "evidence": null,
+      "gate": "G-10"
+    },
+    {
+      "id": "G-11",
+      "name": "安全与 Release 基线",
+      "status": "SKIP",
+      "detail": "未到适用阶段",
+      "evidence": null,
+      "gate": "G-11"
+    },
+    {
+      "id": "G-13",
+      "name": "稳定性机制与注入演练",
+      "status": "SKIP",
+      "detail": "未到适用阶段",
+      "evidence": null,
+      "gate": "G-13"
+    },
+    {
+      "id": "G-14",
+      "name": "内存预算与生命周期台账",
+      "status": "SKIP",
+      "detail": "未到适用阶段",
+      "evidence": null,
+      "gate": "G-14"
+    },
+    {
+      "id": "G-15",
+      "name": "内存采集与性能回归",
+      "status": "SKIP",
+      "detail": "未到适用阶段",
+      "evidence": null,
+      "gate": "G-15"
+    },
+    {
+      "id": "G-12",
+      "name": "V1.0 发布总闸",
+      "status": "SKIP",
+      "detail": "未到适用阶段",
+      "evidence": null,
+      "gate": "G-12"
+    }
+  ]
+}

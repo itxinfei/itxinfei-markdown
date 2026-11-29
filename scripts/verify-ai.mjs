@@ -16,6 +16,7 @@ const OUT = "docs/benchmarks/ui-contrast/ui-cr97-ai.json";
 const SHOT_PANEL = "docs/benchmarks/ui-contrast/ui-cr97-ai-panel.png";
 const SHOT_CONFIRM = "docs/benchmarks/ui-contrast/ui-cr97-ai-confirm.png";
 const SHOT_OFFLINE = "docs/benchmarks/ui-contrast/ui-cr97-ai-offline.png";
+const SHOT_STREAM = "docs/benchmarks/ui-contrast/ui-cr97-ai-stream.png";
 const NOW = new Date().toISOString();
 const ENV = `Tauri 2 桌面窗口 Windows WebView2, CDP :${PORT}, dev, 1200×780；假模型 http://127.0.0.1:${MOCK_PORT}`;
 const CMD = "node scripts/verify-ai.mjs";
@@ -40,6 +41,40 @@ const server = http.createServer((req, res) => {
       return;
     }
     if (req.url?.endsWith("/chat/completions")) {
+      if (body?.stream) {
+        res.writeHead(200, {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache",
+          Connection: "keep-alive",
+        });
+        const chunks = ["这是", "本地假模型", "返回的", "流式改写建议。"];
+        let index = 0;
+        const timer = setInterval(() => {
+          if (index < chunks.length) {
+            const payload = {
+              id: "mock-stream",
+              object: "chat.completion.chunk",
+              model: "mock-model",
+              choices: [{ index: 0, delta: { content: chunks[index] }, finish_reason: null }],
+            };
+            res.write(`data: ${JSON.stringify(payload)}\n\n`);
+            index += 1;
+            return;
+          }
+          const usage = {
+            id: "mock-stream",
+            object: "chat.completion.chunk",
+            model: "mock-model",
+            choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+            usage: { prompt_tokens: 41, completion_tokens: 12 },
+          };
+          res.write(`data: ${JSON.stringify(usage)}\n\n`);
+          res.write("data: [DONE]\n\n");
+          res.end();
+          clearInterval(timer);
+        }, 60);
+        return;
+      }
       res.end(JSON.stringify({
         id: "mock-1",
         object: "chat.completion",
@@ -192,12 +227,42 @@ if (confirmState.visible) {
 }
 const beforeConfirm = requests.length;
 
+/* 流式探针：记录建议区文本长度的变化轨迹，证明是增量渲染而非一次性出现。 */
+await ev(`(() => {
+  window.__aiStreamProbe = { lengths: [], started: performance.now() };
+  window.__aiProbeTimer = setInterval(() => {
+    const text = [...document.querySelectorAll('.ai-diff-text')][1]?.textContent || '';
+    if (window.__aiStreamProbe.lengths.at(-1) !== text.length) window.__aiStreamProbe.lengths.push(text.length);
+  }, 10);
+  return true;
+})()`);
+
 /* 确认发送。 */
 await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '允许本次发送')?.click()`);
-for (let i = 0; i < 60; i += 1) {
-  if (await ev(`Boolean(document.querySelector('.ai-diff'))`)) break;
-  await sleep(300);
+let shotStream = false;
+let streamedChars = 0;
+for (let i = 0; i < 120; i += 1) {
+  const state = await ev(`(() => ({
+    text: [...document.querySelectorAll('.ai-diff-text')][1]?.textContent || '',
+    done: [...document.querySelectorAll('button')].some(n => n.textContent?.trim() === '应用' && !n.disabled),
+    streamingHint: [...document.querySelectorAll('.ai-hint')].some(n => n.textContent?.includes('正在流式接收')),
+  }))()`);
+  streamedChars = Math.max(streamedChars, state.text.length);
+  if (!shotStream && state.text.length > 0 && state.streamingHint) {
+    const data = await send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(SHOT_STREAM, Buffer.from(data.result.data, "base64"));
+    shotStream = true;
+  }
+  if (state.done) break;
+  await sleep(50);
 }
+const streamProbe = await ev(`(() => {
+  clearInterval(window.__aiProbeTimer);
+  return {
+    lengths: window.__aiStreamProbe?.lengths || [],
+    status: document.querySelector('.ai-status-text')?.textContent?.trim() || '',
+  };
+})()`);
 const resultState = await ev(`(() => ({
   hasDiff: Boolean(document.querySelector('.ai-diff')),
   suggestion: [...document.querySelectorAll('.ai-diff-text')][1]?.textContent?.trim() || '',
@@ -206,7 +271,6 @@ const resultState = await ev(`(() => ({
 }))()`);
 const afterConfirm = requests.length;
 const chatRequest = requests.find((item) => item.url?.endsWith("/chat/completions"));
-
 /* 应用建议：编辑区出现模型文本，原文被替换；仍不自动写盘。 */
 await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '应用')?.click()`);
 await sleep(500);
@@ -249,7 +313,7 @@ const rec = (id, ok, measured, threshold) => records.push({
   gate_id: "G-08", requirement_id: `CR97-${id}`, verdict: ok ? "pass" : "fail",
   measured: JSON.stringify(measured), threshold,
   environment: ENV, command: CMD, produced_at: NOW, producer: "ci",
-  evidence_files: [OUT, SHOT_PANEL, SHOT_CONFIRM, SHOT_OFFLINE], human_signature: null,
+  evidence_files: [OUT, SHOT_PANEL, SHOT_CONFIRM, SHOT_OFFLINE, SHOT_STREAM], human_signature: null,
 });
 
 rec("DEFAULT-OFF", initial.enabled !== "1" && initial.hasEnable && initial.inputs === 0 && atInit === 0,
@@ -264,9 +328,12 @@ rec("CONNECT", String(testStatus).includes("已连通") && afterTest === 1 && re
 rec("NO-PREAUTH", confirmState.visible && beforeConfirm === 1 && confirmState.text?.includes("允许") === false && confirmState.text?.includes(ENDPOINT),
   { confirm: confirmState, selectedText, requests: beforeConfirm },
   "生成前显示确认卡；未点确认前服务端无 chat 请求");
-rec("CHAT", resultState.hasDiff && resultState.diffBlocks === 2 && resultState.suggestion.includes("本地假模型") && afterConfirm === 2 && chatRequest?.auth,
+rec("CHAT", resultState.hasDiff && resultState.diffBlocks === 2 && resultState.suggestion.includes("本地假模型") && afterConfirm === 2 && chatRequest?.auth && chatRequest?.body?.stream === true,
   { result: resultState, requests: requests.map(r => ({ url: r.url, auth: r.auth })), selectedText },
-  "确认后仅 1 次 chat 请求，结果为并排原文/建议");
+  "确认后仅 1 次 chat 请求（stream:true），结果为并排原文/建议");
+rec("STREAM", streamProbe.lengths.filter((n) => n > 0).length >= 2 && streamProbe.status.includes("首字") && streamedChars > 0,
+  { lengths: streamProbe.lengths, status: streamProbe.status, stream: chatRequest?.body?.stream, streamedChars, shotStream },
+  "SSE 增量至少 2 次可见文本增长，中途截图，完成态报告首字延迟");
 rec("APPLY", applied.editor.includes("本地假模型") && applied.appliedLabel && applied.history >= 1,
   { applied, history: applied.history },
   "建议应用到编辑器（可撤销事务），本地记录增加");
@@ -281,8 +348,8 @@ fs.writeFileSync(OUT, JSON.stringify({
   pass, total: records.length,
   endpoint: ENDPOINT,
   mock_requests: requests.map(r => ({ url: r.url, auth: r.auth, model: r.body?.model || null, stream: r.body?.stream ?? null, message_chars: r.body?.messages?.[1]?.content?.length ?? null })),
-  initial, keyState, testStatus, selectedText, confirmState, resultState, applied, offline,
-  records, screenshots: [SHOT_PANEL, SHOT_CONFIRM, SHOT_OFFLINE], human_signature: null,
+  initial, keyState, testStatus, selectedText, confirmState, resultState, streamProbe, applied, offline,
+  records, screenshots: [SHOT_PANEL, SHOT_CONFIRM, SHOT_OFFLINE, SHOT_STREAM], human_signature: null,
 }, null, 2) + "\n");
 console.log(JSON.stringify({ pass, total: records.length, mockRequests: requests.map(r => r.url), initial, keyState, testStatus, selectedText, confirmState, resultState, applied }));
 ws.close();

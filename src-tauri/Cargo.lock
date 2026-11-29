@@ -5263,6 +5263,7 @@ dependencies = [
 name = "xinfeimd"
 version = "0.2.0"
 dependencies = [
+ "futures-util",
  "keyring",
  "reqwest",
  "rfd",

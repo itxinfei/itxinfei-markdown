@@ -3,7 +3,7 @@
  * 默认关闭；只有调用 test/chat 才出网，前端不接触密钥明文。
  */
 import { ref } from "vue";
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 
 export interface AiChatResult {
   content: string;
@@ -11,7 +11,13 @@ export interface AiChatResult {
   prompt_tokens: number;
   completion_tokens: number;
   latency_ms: number;
+  first_token_ms?: number;
+  token_estimated?: boolean;
 }
+
+type AiStreamEvent =
+  | { type: "delta"; content: string }
+  | { type: "done"; result: AiChatResult };
 
 export interface AiTestResult {
   ok: boolean;
@@ -42,6 +48,7 @@ export function useAi() {
   const model = ref(localStorage.getItem(KEY_MODEL) || DEFAULT_MODEL);
   const hasKey = ref(false);
   const busy = ref(false);
+  const streaming = ref(false);
   const status = ref("");
 
   function persist(): void {
@@ -136,12 +143,59 @@ export function useAi() {
     }
   }
 
+  /* F-29 流式：Rust SSE → Channel 增量，页面边收边渲染；Done 携带完整结果。 */
+  async function chatStream(
+    messages: AiMessage[],
+    temperature = 0.3,
+    onDelta?: (content: string, accumulated: string) => void
+  ): Promise<AiChatResult> {
+    if (!isTauri()) throw new Error("仅桌面端可调用模型");
+    if (!enabled.value) throw new Error("AI 未启用");
+    if (!endpoint.value.trim()) throw new Error("接口地址为空");
+    if (!model.value.trim()) throw new Error("模型名为空");
+    busy.value = true;
+    streaming.value = true;
+    status.value = "正在生成建议（流式）…";
+    let accumulated = "";
+    const done: { result: AiChatResult | null } = { result: null };
+    const channel = new Channel<AiStreamEvent>();
+    channel.onmessage = (message) => {
+      if (message.type === "delta") {
+        accumulated += message.content;
+        status.value = `生成中… ${accumulated.length} 字`;
+        onDelta?.(message.content, accumulated);
+      } else if (message.type === "done") {
+        done.result = message.result;
+      }
+    };
+    try {
+      await invoke("ai_chat_stream", {
+        endpoint: endpoint.value.trim(),
+        model: model.value.trim(),
+        messages,
+        temperature,
+        onEvent: channel,
+      });
+      if (!done.result) throw new Error("流式响应未收到完成事件");
+      const final = done.result;
+      status.value = `完成：${final.model}，${final.latency_ms} ms，首字 ${final.first_token_ms ?? 0} ms，token ${final.prompt_tokens}+${final.completion_tokens}${final.token_estimated ? "（估算）" : ""}`;
+      return final;
+    } catch (error) {
+      status.value = String(error);
+      throw error;
+    } finally {
+      busy.value = false;
+      streaming.value = false;
+    }
+  }
+
   return {
     enabled,
     endpoint,
     model,
     hasKey,
     busy,
+    streaming,
     status,
     persist,
     setEnabled,
@@ -150,5 +204,6 @@ export function useAi() {
     clearKey,
     testConnection,
     chat,
+    chatStream,
   };
 }

@@ -166,6 +166,7 @@ pub fn run() {
             ai::ai_clear_key,
             ai::ai_test_connection,
             ai::ai_chat,
+            ai::ai_chat_stream,
             rescan_folder_tree,
             create_file_entry,
             rename_file_entry,

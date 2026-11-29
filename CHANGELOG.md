@@ -16,7 +16,7 @@
 - Mermaid 11.13：` ```mermaid ` 块生成预览，源码折叠、点击恢复编辑；支持 flowchart / sequence / class / state / gantt / pie，错误只影响当前块并显示源码；导出保留 SVG。
 - 用户自备主题：偏好外观页导入 `.css`，自动映射 Typora `#write/body/.md-fences/.md-table` 选择器，仅作用编辑区；浅深切换不重启仍生效，可移除。
 - 英文拼写检查：内置 MIT 离线词表，Worker 查词、视图波浪线，跳过代码/公式/链接与全大写缩写，CJK 不参与；偏好默认开启、即时关闭，导出剔除装饰。
-- AI 侧栏（F-28/F-29）：默认关闭，OpenAI 兼容端点/模型可配；密钥经 Rust `keyring` 写 Windows 凭据管理器，页面只显示“已保存”、不持明文；连接测试走 `/models`；每次发送前显示字数与端点并需确认；改写/续写/翻译/摘要/大纲/解释六模板，原文与建议并排，应用为可撤销事务、不自动写盘；断网保留正文并明示失败。边界：流式、200 条评测集、RAG/Agent 未做。
+- AI 侧栏（F-28/F-29）：默认关闭，OpenAI 兼容端点/模型可配；密钥经 Rust `keyring` 写 Windows 凭据管理器，页面只显示“已保存”、不持明文；连接测试走 `/models`；每次发送前显示字数与端点并需确认；改写/续写/翻译/摘要/大纲/解释六模板，原文与建议并排，应用为可撤销事务、不自动写盘；断网保留正文并明示失败。流式输出经 SSE + Tauri Channel 逐段渲染，完成态回传首字延迟与 token（无 usage 时标注估算）；非 SSE 服务降级为一次增量。边界：200 条评测集、RAG/Agent 未做。
 - 打开大文档时延长程序性写入抑制窗口，避免编辑器序列化回写触发自动保存、重排源文件。
 
 ### 验证
@@ -26,7 +26,7 @@
 - Rust `cargo test --lib links` 3/3；真实窗口 `node scripts/verify-p04.mjs` 6/6；`pnpm build` 与 G-06 通过。
 - Rust `cargo test --lib templates` 2/2；真实窗口 `node scripts/verify-p05.mjs` 5/5；`pnpm build` 与 G-06 通过。
 - 真实窗口 `node scripts/verify-w03.mjs` 6/6；`node scripts/capture-f02.mjs` 42/42；`pnpm build` 与 G-06 通过。
-- 真实窗口 `node scripts/verify-export-rich.mjs` 9/9；`node scripts/verify-mermaid.mjs` 7/7；`node scripts/verify-theme-import.mjs` 11/11；`node scripts/verify-spellcheck.mjs` 5/5；`node scripts/verify-ai.mjs` 7/7；`pnpm build` 通过。
+- 真实窗口 `node scripts/verify-export-rich.mjs` 9/9；`node scripts/verify-mermaid.mjs` 7/7；`node scripts/verify-theme-import.mjs` 11/11；`node scripts/verify-spellcheck.mjs` 5/5；`node scripts/verify-ai.mjs` 8/8；`pnpm build` 通过。
 
 ## 0.2.0 - 2026-11-27
 

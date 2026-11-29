@@ -55,6 +55,7 @@ const endpoint = ai.endpoint;
 const model = ai.model;
 const hasKey = ai.hasKey;
 const busy = ai.busy;
+const streaming = ai.streaming;
 const status = ai.status;
 
 const isLocalEndpoint = computed(() => {
@@ -226,8 +227,19 @@ async function confirmSend(): Promise<void> {
   pending.value = null;
   errorText.value = "";
   const currentTask = task.value;
+  const taskDef = TASKS.find((item) => item.id === currentTask) ?? null;
+  resultTask.value = taskDef;
+  result.value = {
+    content: "",
+    model: model.value.trim(),
+    prompt_tokens: 0,
+    completion_tokens: 0,
+    latency_ms: 0,
+    first_token_ms: 0,
+    token_estimated: false,
+  };
   try {
-    const value = await ai.chat(
+    const value = await ai.chatStream(
       [
         {
           role: "system",
@@ -236,10 +248,12 @@ async function confirmSend(): Promise<void> {
         },
         { role: "user", content: job.body },
       ],
-      currentTask === "translate" ? 0.2 : 0.35
+      currentTask === "translate" ? 0.2 : 0.35,
+      (_chunk, accumulated) => {
+        if (result.value) result.value = { ...result.value, content: accumulated };
+      }
     );
     result.value = value;
-    resultTask.value = TASKS.find((item) => item.id === currentTask) ?? null;
     record({
       model: value.model,
       task: currentTask,
@@ -375,7 +389,7 @@ onMounted(() => {
         </div>
         <div class="ai-actions">
           <button class="ai-btn" type="button" :disabled="busy" @click="testConnection">测试连接</button>
-          <span class="ai-hint">超时 60 s，单次不重试</span>
+          <span class="ai-hint">超时 90 s，单次不重试</span>
         </div>
       </section>
 
@@ -448,14 +462,15 @@ onMounted(() => {
           </div>
         </div>
         <p class="ai-hint">
-          模型 {{ result.model }} · {{ result.latency_ms }} ms · token {{ result.prompt_tokens }}+{{ result.completion_tokens }}
+          模型 {{ result.model }} · {{ result.latency_ms }} ms · 首字 {{ result.first_token_ms ?? 0 }} ms · token {{ result.prompt_tokens }}+{{ result.completion_tokens }}{{ result.token_estimated ? "（估算）" : "" }}
         </p>
+        <p v-if="streaming" class="ai-hint">正在流式接收…</p>
         <div class="ai-actions">
-          <button class="ai-btn ai-btn-accent" type="button" :disabled="applied || resultScope === 'document'" @click="applyResult">
+          <button class="ai-btn ai-btn-accent" type="button" :disabled="applied || resultScope === 'document' || streaming" @click="applyResult">
             {{ applied ? "已应用" : "应用" }}
           </button>
           <button class="ai-btn" type="button" :disabled="busy" @click="regenerate">重新生成</button>
-          <button class="ai-btn" type="button" @click="discard">放弃</button>
+          <button class="ai-btn" type="button" :disabled="streaming" @click="discard">放弃</button>
         </div>
         <p v-if="resultScope === 'document'" class="ai-hint">整篇结果请复制使用，应用只对选中片段/段落开放。</p>
       </section>

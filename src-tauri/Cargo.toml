@@ -26,6 +26,8 @@ trash = "5.2.3"
 keyring = { version = "3", features = ["windows-native"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "native-tls", "stream"] }
 futures-util = "0.3"
+# F-29 重试退避：只取 tokio 定时器，不引入额外运行时。
+tokio = { version = "1", features = ["time"] }
 
 # CR-62：WebView2 ProcessFailed 事件（wry 未封装，经 with_webview 拿底层 controller）。
 # 版本与 wry 依赖树里的 webview2-com 保持一致（见 Cargo.lock），避免重复编译。

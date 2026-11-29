@@ -164,6 +164,7 @@ pub fn run() {
             ai::ai_set_key,
             ai::ai_key_status,
             ai::ai_clear_key,
+            ai::ai_export_log,
             ai::ai_test_connection,
             ai::ai_chat,
             ai::ai_chat_stream,

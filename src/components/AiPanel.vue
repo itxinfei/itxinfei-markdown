@@ -8,6 +8,7 @@
  */
 import { computed, onMounted, ref } from "vue";
 import type { EditorView } from "@milkdown/kit/prose/view";
+import { invoke } from "@tauri-apps/api/core";
 import { useAi, type AiChatResult } from "../composables/useAi";
 
 const props = defineProps<{ getEditorView: () => EditorView | null }>();
@@ -62,6 +63,14 @@ const outputPrice = ai.outputPrice;
 const logEnabled = ai.logEnabled;
 const requestLog = ai.requestLog;
 const knownEndpoints = ai.knownEndpoints;
+const retries = ai.retries;
+const logFilter = ref<"all" | "success" | "error">("all");
+const exportPath = ref("");
+const filteredLog = computed(() =>
+  logFilter.value === "all"
+    ? requestLog.value
+    : requestLog.value.filter((entry) => entry.status === logFilter.value)
+);
 
 const isLocalEndpoint = computed(() => {
   try {
@@ -183,7 +192,37 @@ function toggleLog(): void {
 
 function clearRequestLog(): void {
   ai.clearLog();
+  exportPath.value = "";
   status.value = "已清空请求日志";
+}
+
+function setLogFilter(value: "all" | "success" | "error"): void {
+  logFilter.value = value;
+}
+
+function onRetriesChange(event: Event): void {
+  const value = Number((event.target as HTMLSelectElement).value);
+  ai.setRetries(value);
+  status.value = value > 0 ? `失败将自动重试，最多 ${value} 次` : "失败不自动重试";
+}
+
+async function exportRequestLog(): Promise<void> {
+  errorText.value = "";
+  try {
+    exportPath.value = await ai.exportLog(filteredLog.value, logFilter.value);
+    status.value = `已导出 ${filteredLog.value.length} 条请求日志`;
+  } catch (error) {
+    errorText.value = String(error);
+  }
+}
+
+async function revealExport(): Promise<void> {
+  if (!exportPath.value) return;
+  try {
+    await invoke("reveal_path", { path: exportPath.value, reveal: true });
+  } catch (error) {
+    errorText.value = String(error);
+  }
 }
 
 function formatLogLine(entry: (typeof requestLog.value)[number]): string {
@@ -191,8 +230,12 @@ function formatLogLine(entry: (typeof requestLog.value)[number]): string {
   const stamp = Number.isNaN(time.getTime())
     ? entry.at
     : time.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+  if (entry.status === "error") {
+    return `${stamp} · ${entry.model || "未知模型"} · 失败 · ${(entry.error || "未知原因").slice(0, 60)}`;
+  }
   const cost = entry.cost === null ? "未配单价" : `¥${entry.cost.toFixed(6)}`;
-  return `${stamp} · ${entry.model || "未知模型"} · ${entry.status === "success" ? "成功" : "失败"} · token ${entry.prompt_tokens}+${entry.completion_tokens} · ${cost}`;
+  const attemptNote = (entry.attempts ?? 1) > 1 ? ` · 重试 ${(entry.attempts ?? 1) - 1}` : "";
+  return `${stamp} · ${entry.model || "未知模型"} · 成功 · token ${entry.prompt_tokens}+${entry.completion_tokens} · ${cost}${attemptNote}`;
 }
 
 function selectTask(id: TaskId): void {
@@ -298,6 +341,8 @@ async function confirmSend(): Promise<void> {
     });
   } catch (error) {
     errorText.value = String(error);
+    /* 失败且尚无增量时清掉空占位，避免把 0 字建议“应用”进正文。 */
+    if (!result.value?.content.trim()) result.value = null;
   }
 }
 
@@ -388,7 +433,7 @@ onMounted(() => {
   <div class="ai-panel">
     <div class="ai-status" role="status">
       <span class="ai-status-dot" :class="{ on: enabled, warn: enabled && !hasKey && !isLocalEndpoint }" aria-hidden="true"></span>
-      <span class="ai-status-text">{{ status || (enabled ? "已启用 · 发送前逐次确认" : "默认关闭 · 未发起网络请求") }}</span>
+      <span class="ai-status-text" :title="status || (enabled ? '已启用 · 发送前逐次确认' : '默认关闭 · 未发起网络请求')">{{ status || (enabled ? "已启用 · 发送前逐次确认" : "默认关闭 · 未发起网络请求") }}</span>
     </div>
 
     <section class="ai-section">
@@ -428,9 +473,18 @@ onMounted(() => {
           <span class="ai-config-label">输出价</span>
           <input v-model="outputPrice" class="ai-config-input" type="text" inputmode="decimal" placeholder="元/百万 token，留空不估算" @change="ai.persist" />
         </label>
+        <label class="ai-config-row">
+          <span class="ai-config-label">重试</span>
+          <select class="ai-config-input" :value="retries" data-ai-retries @change="onRetriesChange">
+            <option :value="0">不重试</option>
+            <option :value="1">1 次</option>
+            <option :value="2">2 次</option>
+            <option :value="3">3 次</option>
+          </select>
+        </label>
         <div class="ai-actions">
           <button class="ai-btn" type="button" :disabled="busy" @click="testConnection">测试连接</button>
-          <span class="ai-hint">超时 90 s，单次不重试</span>
+          <span class="ai-hint">超时 90 s；仅连接失败、429/5xx 退避重试</span>
         </div>
       </section>
 
@@ -527,9 +581,19 @@ onMounted(() => {
           <button class="ai-link" type="button" data-ai-log-clear :disabled="!requestLog.length" @click="clearRequestLog">清空</button>
         </div>
         <p class="ai-hint">默认关闭；只记模型、token、耗时、结果与费用，不记正文或密钥。</p>
-        <ul v-if="requestLog.length" class="ai-log-list">
-          <li v-for="entry in requestLog.slice(0, 3)" :key="entry.at + entry.model" class="ai-log-item">{{ formatLogLine(entry) }}</li>
+        <div v-if="logEnabled" class="ai-log-tools">
+          <button class="ai-log-filter" :class="{ active: logFilter === 'all' }" type="button" data-ai-log-filter="all" @click="setLogFilter('all')">全部 {{ requestLog.length }}</button>
+          <button class="ai-log-filter" :class="{ active: logFilter === 'success' }" type="button" data-ai-log-filter="success" @click="setLogFilter('success')">成功 {{ requestLog.filter((e) => e.status === 'success').length }}</button>
+          <button class="ai-log-filter" :class="{ active: logFilter === 'error' }" type="button" data-ai-log-filter="error" @click="setLogFilter('error')">失败 {{ requestLog.filter((e) => e.status === 'error').length }}</button>
+          <button class="ai-link" type="button" data-ai-log-export :disabled="!filteredLog.length" @click="exportRequestLog">导出</button>
+        </div>
+        <ul v-if="filteredLog.length" class="ai-log-list">
+          <li v-for="entry in filteredLog.slice(0, 3)" :key="entry.at + entry.model" class="ai-log-item">{{ formatLogLine(entry) }}</li>
         </ul>
+        <p v-if="exportPath" class="ai-hint ai-export-path" data-ai-log-export-path :data-ai-log-export-file="exportPath">
+          已导出：{{ exportPath }}
+          <button class="ai-link" type="button" @click="revealExport">打开文件夹</button>
+        </p>
       </section>
     </template>
 
@@ -557,7 +621,7 @@ onMounted(() => {
 
 .ai-status {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--sp-btn-gap);
   padding: var(--sp-row-pad-y) 8px;
   font-size: var(--fs-sidebar);
@@ -575,9 +639,9 @@ onMounted(() => {
 .ai-status-dot.warn { background: var(--alert-warning); }
 
 .ai-status-text {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: var(--lh-sidebar);
 }
 
 .ai-section {
@@ -742,6 +806,34 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--sp-row-pad-y);
+}
+
+.ai-log-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-btn-gap);
+  padding: 0 8px;
+}
+
+.ai-log-filter {
+  height: var(--ui-control-h);
+  padding: 0 var(--sp-btn-pad-x);
+  border: var(--border-w) solid var(--divider-soft);
+  border-radius: var(--radius-control);
+  background: var(--bg-chrome);
+  color: var(--fg-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--fs-statusbar);
+  cursor: pointer;
+}
+.ai-log-filter:hover { background: var(--bg-sidebar-hover); }
+.ai-log-filter.active { border-color: var(--accent); color: var(--fg-selected); background: var(--bg-selected); }
+.ai-log-filter:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+
+.ai-export-path {
+  overflow-wrap: anywhere;
+  color: var(--fg-secondary);
 }
 
 .ai-log-item {

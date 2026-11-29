@@ -114,7 +114,7 @@ if (initBaseline) {
     process.exit(3);
   }
   // CR-22 / D-22：无授权重取基线等同于官方后门，必须拒绝
-  if (!crId || !/^CR-\d{2}$/.test(crId)) {
+  if (!crId || !/^CR-\d{2,3}$/.test(crId)) {
     console.error('拒绝生成基线：必须提供 --cr=CR-xx（如 --cr=CR-22），见契约 7.3 第 5 步。');
     process.exit(3);
   }

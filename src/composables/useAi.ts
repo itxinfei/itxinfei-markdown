@@ -13,6 +13,7 @@ export interface AiChatResult {
   latency_ms: number;
   first_token_ms?: number;
   token_estimated?: boolean;
+  attempts?: number;
 }
 
 type AiStreamEvent =
@@ -40,6 +41,7 @@ export interface AiRequestLog {
   cost: number | null;
   latency_ms: number;
   first_token_ms: number;
+  attempts?: number;
   error?: string;
 }
 
@@ -51,7 +53,9 @@ const KEY_OUTPUT_PRICE = "xinfeimd-ai-output-price";
 const KEY_LOG_ENABLED = "xinfeimd-ai-log-enabled";
 const KEY_LOG = "xinfeimd-ai-request-log";
 const KEY_ENDPOINTS = "xinfeimd-ai-endpoints";
+const KEY_RETRIES = "xinfeimd-ai-retries";
 const MAX_LOG = 100;
+const MAX_RETRIES = 3;
 
 function isTauri(): boolean {
   return "__TAURI_INTERNALS__" in window;
@@ -59,6 +63,16 @@ function isTauri(): boolean {
 
 const DEFAULT_ENDPOINT = "https://api.openai.com/v1";
 const DEFAULT_MODEL = "gpt-4o-mini";
+
+function readRetries(): number {
+  const value = Number(localStorage.getItem(KEY_RETRIES) ?? "1");
+  return Number.isInteger(value) && value >= 0 && value <= MAX_RETRIES ? value : 1;
+}
+
+function attemptsFromError(error: unknown): number {
+  const match = String(error).match(/已尝试\s*(\d+)\s*次/);
+  return match ? Number(match[1]) || 1 : 1;
+}
 
 export function useAi() {
   const enabled = ref(localStorage.getItem(KEY_ENABLED) === "1");
@@ -69,6 +83,7 @@ export function useAi() {
   const logEnabled = ref(localStorage.getItem(KEY_LOG_ENABLED) === "1");
   const requestLog = ref<AiRequestLog[]>(readLog());
   const knownEndpoints = ref<string[]>(readEndpoints());
+  const retries = ref(readRetries());
   const hasKey = ref(false);
 
   function readEndpoints(): string[] {
@@ -115,6 +130,29 @@ export function useAi() {
   function clearLog(): void {
     requestLog.value = [];
     localStorage.removeItem(KEY_LOG);
+  }
+
+  function setRetries(value: number): void {
+    const next = Number.isInteger(value) ? Math.min(MAX_RETRIES, Math.max(0, value)) : 1;
+    retries.value = next;
+    localStorage.setItem(KEY_RETRIES, String(next));
+  }
+
+  /* 导出当前筛选后的日志；Rust 落盘到下载目录，前端只拿到路径，不回读文件。 */
+  async function exportLog(entries: AiRequestLog[], filter: string): Promise<string> {
+    if (!isTauri()) throw new Error("仅桌面端可导出日志");
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+    const payload = {
+      schema: "xinfeimd.ai.request-log.v1",
+      exported_at: new Date().toISOString(),
+      filter,
+      count: entries.length,
+      entries,
+    };
+    return invoke<string>("ai_export_log", {
+      content: `${JSON.stringify(payload, null, 2)}\n`,
+      fileName: `xinfeimd-ai-log-${stamp}.json`,
+    });
   }
   const busy = ref(false);
   const streaming = ref(false);
@@ -230,9 +268,11 @@ export function useAi() {
         model: model.value.trim(),
         messages,
         temperature,
+        retries: retries.value,
       });
       const cost = estimateCost(result.prompt_tokens, result.completion_tokens);
-      status.value = `完成：${result.model}，${result.latency_ms} ms，token ${result.prompt_tokens}+${result.completion_tokens}${result.token_estimated ? "（估算）" : ""}${cost !== null ? `，估算 ¥${cost.toFixed(6)}` : ""}`;
+      const retryNote = (result.attempts ?? 1) > 1 ? `，重试 ${(result.attempts ?? 1) - 1} 次` : "";
+      status.value = `完成：${result.model}，${result.latency_ms} ms${retryNote}，token ${result.prompt_tokens}+${result.completion_tokens}${result.token_estimated ? "（估算）" : ""}${cost !== null ? `，估算 ¥${cost.toFixed(6)}` : ""}`;
       logRequest({
         at: new Date().toISOString(),
         model: result.model,
@@ -242,6 +282,7 @@ export function useAi() {
         cost,
         latency_ms: result.latency_ms,
         first_token_ms: result.first_token_ms ?? 0,
+        attempts: result.attempts ?? 1,
       });
       return result;
     } catch (error) {
@@ -255,6 +296,7 @@ export function useAi() {
         cost: null,
         latency_ms: 0,
         first_token_ms: 0,
+        attempts: attemptsFromError(error),
         error: String(error).slice(0, 200),
       });
       throw error;
@@ -294,12 +336,14 @@ export function useAi() {
         model: model.value.trim(),
         messages,
         temperature,
+        retries: retries.value,
         onEvent: channel,
       });
       if (!done.result) throw new Error("流式响应未收到完成事件");
       const final = done.result;
       const cost = estimateCost(final.prompt_tokens, final.completion_tokens);
-      status.value = `完成：${final.model}，${final.latency_ms} ms，首字 ${final.first_token_ms ?? 0} ms，token ${final.prompt_tokens}+${final.completion_tokens}${final.token_estimated ? "（估算）" : ""}${cost !== null ? `，估算 ¥${cost.toFixed(6)}` : ""}`;
+      const retryNote = (final.attempts ?? 1) > 1 ? `，重试 ${(final.attempts ?? 1) - 1} 次` : "";
+      status.value = `完成${retryNote}：${final.model}，${final.latency_ms} ms，首字 ${final.first_token_ms ?? 0} ms，token ${final.prompt_tokens}+${final.completion_tokens}${final.token_estimated ? "（估算）" : ""}${cost !== null ? `，估算 ¥${cost.toFixed(6)}` : ""}`;
       logRequest({
         at: new Date().toISOString(),
         model: final.model,
@@ -309,6 +353,7 @@ export function useAi() {
         cost,
         latency_ms: final.latency_ms,
         first_token_ms: final.first_token_ms ?? 0,
+        attempts: final.attempts ?? 1,
       });
       return final;
     } catch (error) {
@@ -322,6 +367,7 @@ export function useAi() {
         cost: null,
         latency_ms: 0,
         first_token_ms: 0,
+        attempts: attemptsFromError(error),
         error: String(error).slice(0, 200),
       });
       throw error;
@@ -340,6 +386,7 @@ export function useAi() {
     logEnabled,
     requestLog,
     knownEndpoints,
+    retries,
     hasKey,
     busy,
     streaming,
@@ -348,6 +395,8 @@ export function useAi() {
     setEnabled,
     setLogEnabled,
     clearLog,
+    setRetries,
+    exportLog,
     refreshKey,
     saveKey,
     clearKey,

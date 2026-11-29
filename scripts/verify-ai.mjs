@@ -1,7 +1,7 @@
 /*
- * CR-97 F-29：AI 接入真机链路（本地假 OpenAI 兼容服务，零真实密钥、零出公网）。
+ * CR-97～CR-100 F-29：AI 接入真机链路（本地假 OpenAI 兼容服务，零真实密钥、零出公网）。
  * 覆盖：默认关闭 → 密钥进系统凭据库 → 连接测试 → 生成前确认（未确认零请求）
- * → 确认出网 → 建议并排 → 应用为可撤销编辑 → 本地记录。
+ * → 确认出网 → 流式增量 → 应用可撤销 → 费用/日志 → 重试退避 → 日志筛选/导出。
  */
 import fs from "node:fs";
 import http from "node:http";
@@ -12,37 +12,49 @@ const PORT = Number(process.env.TAURI_CDP_PORT || 9333);
 const MOCK_PORT = 18765;
 const ENDPOINT = `http://127.0.0.1:${MOCK_PORT}/v1`;
 const KEY = "sk-test-cr97-never-persist";
-const OUT = "docs/benchmarks/ui-contrast/ui-cr97-ai.json";
-const SHOT_PANEL = "docs/benchmarks/ui-contrast/ui-cr97-ai-panel.png";
-const SHOT_CONFIRM = "docs/benchmarks/ui-contrast/ui-cr97-ai-confirm.png";
-const SHOT_OFFLINE = "docs/benchmarks/ui-contrast/ui-cr97-ai-offline.png";
-const SHOT_STREAM = "docs/benchmarks/ui-contrast/ui-cr97-ai-stream.png";
-const SHOT_PRICING = "docs/benchmarks/ui-contrast/ui-cr99-ai-pricing.png";
-const SHOT_LOG = "docs/benchmarks/ui-contrast/ui-cr99-ai-log.png";
+const OUT = "docs/benchmarks/ui-contrast/ui-cr100-ai.json";
+const SHOT_PANEL = "docs/benchmarks/ui-contrast/ui-cr100-ai-panel.png";
+const SHOT_CONFIRM = "docs/benchmarks/ui-contrast/ui-cr100-ai-confirm.png";
+const SHOT_OFFLINE = "docs/benchmarks/ui-contrast/ui-cr100-ai-offline.png";
+const SHOT_STREAM = "docs/benchmarks/ui-contrast/ui-cr100-ai-stream.png";
+const SHOT_PRICING = "docs/benchmarks/ui-contrast/ui-cr100-ai-pricing.png";
+const SHOT_LOG = "docs/benchmarks/ui-contrast/ui-cr100-ai-log.png";
+const SHOT_RETRY = "docs/benchmarks/ui-contrast/ui-cr100-ai-retry.png";
+const SHOT_FILTER = "docs/benchmarks/ui-contrast/ui-cr100-ai-log-filter.png";
 const NOW = new Date().toISOString();
 const ENV = `Tauri 2 桌面窗口 Windows WebView2, CDP :${PORT}, dev, 1200×780；假模型 http://127.0.0.1:${MOCK_PORT}`;
 const CMD = "node scripts/verify-ai.mjs";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const requests = [];
+let failChatsLeft = 0;
 const server = http.createServer((req, res) => {
   let raw = "";
   req.on("data", (chunk) => { raw += chunk; });
   req.on("end", () => {
     const body = raw ? JSON.parse(raw) : null;
-    requests.push({
+    const entry = {
       method: req.method,
       url: req.url,
       auth: Boolean(req.headers.authorization),
       keyLeakedToUrl: String(req.url).includes("sk-"),
       body,
-    });
+      status: null,
+    };
+    requests.push(entry);
+    res.on("finish", () => { entry.status = res.statusCode; });
     res.setHeader("Content-Type", "application/json");
     if (req.url?.endsWith("/models")) {
       res.end(JSON.stringify({ object: "list", data: [{ id: "mock-model", object: "model" }] }));
       return;
     }
     if (req.url?.endsWith("/chat/completions")) {
+      if (failChatsLeft > 0) {
+        failChatsLeft -= 1;
+        res.statusCode = 503;
+        res.end(JSON.stringify({ error: { message: "mock transient overload" } }));
+        return;
+      }
       if (body?.stream) {
         res.writeHead(200, {
           "Content-Type": "text/event-stream",
@@ -128,9 +140,10 @@ const { ws, send, ev } = await connect();
 /* 清掉上一轮测试凭据与开关，确保默认关闭基线。 */
 await ev(`(async () => {
   localStorage.removeItem('xinfeimd-ai-enabled');
-  ['xinfeimd-ai-input-price','xinfeimd-ai-output-price','xinfeimd-ai-log-enabled','xinfeimd-ai-request-log','xinfeimd-ai-endpoints'].forEach(k => localStorage.removeItem(k));
+  ['xinfeimd-ai-input-price','xinfeimd-ai-output-price','xinfeimd-ai-log-enabled','xinfeimd-ai-request-log','xinfeimd-ai-endpoints','xinfeimd-ai-retries'].forEach(k => localStorage.removeItem(k));
   localStorage.setItem('xinfeimd-ai-endpoint', ${JSON.stringify(ENDPOINT)});
   localStorage.setItem('xinfeimd-ai-model', 'mock-model');
+  localStorage.setItem('xinfeimd-ai-retries', '1');
   localStorage.setItem('xinfeimd-sidebar-visible', '1');
   localStorage.setItem('xinfeimd-sidebar-view', 'ai');
   localStorage.setItem('xinfeimd-theme', 'light');
@@ -202,6 +215,11 @@ await ev(`(() => {
   return inputs.length;
 })()`);
 await sleep(300);
+
+const retryConfig = await ev(`(() => ({
+  value: document.querySelector('[data-ai-retries]')?.value ?? null,
+  options: [...document.querySelectorAll('[data-ai-retries] option')].map(n => n.textContent?.trim()),
+}))()`);
 
 /* 测试连接。 */
 await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '测试连接')?.click()`);
@@ -341,6 +359,38 @@ const applied = await ev(`(() => ({
   history: localStorage.getItem('xinfeimd-ai-history') ? JSON.parse(localStorage.getItem('xinfeimd-ai-history')).length : 0,
 }))()`);
 
+/* 自动重试：假服务先回 503，再成功；配置 1 次 → 恰两次请求，日志记 attempts=2。 */
+await ev(`[...document.querySelectorAll('.ai-scope')].find(n => n.textContent?.trim() === '当前段落')?.click()`);
+await sleep(200);
+failChatsLeft = 1;
+const beforeRetry = requests.length;
+await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '重新生成')?.click()`);
+for (let i = 0; i < 20; i += 1) {
+  if (await ev(`Boolean(document.querySelector('.ai-confirm'))`)) break;
+  await sleep(200);
+}
+await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '允许本次发送')?.click()`);
+for (let i = 0; i < 80; i += 1) {
+  const done = await ev(`[...document.querySelectorAll('button')].some(n => n.textContent?.trim() === '应用' && !n.disabled)`);
+  if (done) break;
+  await sleep(100);
+}
+const retryState = await ev(`(() => {
+  const raw = localStorage.getItem('xinfeimd-ai-request-log') || '[]';
+  const parsed = JSON.parse(raw);
+  return {
+    status: document.querySelector('.ai-status-text')?.textContent?.trim() || '',
+    error: document.querySelector('.ai-error')?.textContent?.trim() || '',
+    logCount: parsed.length,
+    entry: parsed[0] || null,
+  };
+})()`);
+const retryChats = requests.slice(beforeRetry).filter((r) => r.url?.endsWith("/chat/completions"));
+await ev(`(() => { const el = document.querySelector('.ai-panel'); if (el) el.scrollTop = 0; return true; })()`);
+await sleep(150);
+const dataRetry = await send("Page.captureScreenshot", { format: "png" });
+fs.writeFileSync(SHOT_RETRY, Buffer.from(dataRetry.result.data, "base64"));
+
 const dataPanel = await send("Page.captureScreenshot", { format: "png" });
 fs.writeFileSync(SHOT_PANEL, Buffer.from(dataPanel.result.data, "base64"));
 
@@ -365,9 +415,53 @@ for (let i = 0; i < 40; i += 1) {
 const offline = await ev(`(() => ({
   error: document.querySelector('.ai-error')?.textContent?.trim() || '',
   editor: document.querySelector('.ProseMirror')?.textContent || '',
+  hasDiff: Boolean(document.querySelector('.ai-diff')),
+  applyEnabled: [...document.querySelectorAll('button')].some(n => n.textContent?.trim() === '应用' && !n.disabled),
 }))()`);
 const dataOffline = await send("Page.captureScreenshot", { format: "png" });
 fs.writeFileSync(SHOT_OFFLINE, Buffer.from(dataOffline.result.data, "base64"));
+
+/* 日志筛选：3 条（两次成功 + 一次失败）；成功 2 条、失败 1 条。 */
+await ev(`document.querySelector('[data-ai-log-filter="success"]')?.click()`);
+await sleep(200);
+const successFilter = await ev(`(() => ({
+  rows: document.querySelectorAll('.ai-log-item').length,
+  labels: [...document.querySelectorAll('.ai-log-filter')].map(n => n.textContent?.replace(/\\s+/g, ' ').trim()),
+}))()`);
+await ev(`document.querySelector('[data-ai-log-filter="error"]')?.click()`);
+await sleep(200);
+const errorFilter = await ev(`(() => ({
+  rows: document.querySelectorAll('.ai-log-item').length,
+  text: document.querySelector('.ai-log-item')?.textContent?.trim() || '',
+}))()`);
+
+/* 导出当前“失败”筛选：落盘 JSON 必须只有 1 条，且不含密钥/正文。 */
+await ev(`document.querySelector('[data-ai-log-export]')?.click()`);
+for (let i = 0; i < 40; i += 1) {
+  if (await ev(`Boolean(document.querySelector('[data-ai-log-export-file]')?.getAttribute('data-ai-log-export-file'))`)) break;
+  await sleep(200);
+}
+const exportState = await ev(`(() => ({
+  path: document.querySelector('[data-ai-log-export-file]')?.getAttribute('data-ai-log-export-file') || '',
+  status: document.querySelector('.ai-status-text')?.textContent?.trim() || '',
+}))()`);
+let exported = null;
+if (exportState.path && fs.existsSync(exportState.path)) {
+  const raw = fs.readFileSync(exportState.path, "utf8");
+  const parsed = JSON.parse(raw);
+  exported = {
+    count: parsed.count,
+    filter: parsed.filter,
+    entry: parsed.entries?.[0] || null,
+    containsKey: raw.includes(KEY),
+    containsContent: raw.includes("本地假模型"),
+  };
+}
+await ev(`(() => { const el = document.querySelector('.ai-panel'); if (el) el.scrollTop = el.scrollHeight; return true; })()`);
+await sleep(150);
+const dataFilter = await send("Page.captureScreenshot", { format: "png" });
+fs.writeFileSync(SHOT_FILTER, Buffer.from(dataFilter.result.data, "base64"));
+if (exportState.path && fs.existsSync(exportState.path)) fs.unlinkSync(exportState.path);
 
 /* 批量清理：本地只记端点名，逐个删系统凭据；清完 ai_key_status=false。 */
 await ev(`document.querySelector('[data-ai-clear-all]')?.click()`);
@@ -387,7 +481,7 @@ const rec = (id, ok, measured, threshold) => records.push({
   gate_id: "G-08", requirement_id: `CR97-${id}`, verdict: ok ? "pass" : "fail",
   measured: JSON.stringify(measured), threshold,
   environment: ENV, command: CMD, produced_at: NOW, producer: "ci",
-  evidence_files: [OUT, SHOT_PANEL, SHOT_CONFIRM, SHOT_OFFLINE, SHOT_STREAM, SHOT_PRICING, SHOT_LOG], human_signature: null,
+  evidence_files: [OUT, SHOT_PANEL, SHOT_CONFIRM, SHOT_OFFLINE, SHOT_STREAM, SHOT_PRICING, SHOT_LOG, SHOT_RETRY, SHOT_FILTER], human_signature: null,
 });
 
 rec("DEFAULT-OFF", initial.enabled !== "1" && initial.hasEnable && initial.inputs === 0 && atInit === 0,
@@ -417,9 +511,21 @@ rec("REQ-LOG", logBefore === null && logState.logEnabled === "1" && logState.cou
 rec("APPLY", applied.editor.includes("本地假模型") && applied.appliedLabel && applied.history >= 1,
   { applied, history: applied.history },
   "建议应用到编辑器（可撤销事务），本地记录增加");
-rec("NET-FAIL", Boolean(offline.error) && offline.editor === editorBeforeOffline,
-  { error: offline.error, editorUnchanged: offline.editor === editorBeforeOffline },
-  "网络失败明示错误，正文保持不变，不伪造输出");
+rec("RETRY-CFG", retryConfig.value === "1" && retryConfig.options.length === 4 && retryConfig.options.includes("不重试"),
+  { ...retryConfig },
+  "失败重试默认 1 次，可选 0/1/2/3 次");
+rec("RETRY", retryState.status.includes("重试 1 次") && !retryState.error && retryChats.length === 2 && retryChats[0]?.status === 503 && retryChats[1]?.status === 200 && retryState.entry?.attempts === 2,
+  { retryState, retryChats: retryChats.map(r => ({ status: r.status, stream: r.body?.stream })) },
+  "503 后按 1 次上限退避重试，恰 2 次请求；成功态明示重试，日志 attempts=2");
+rec("LOG-FILTER", successFilter.rows === 2 && errorFilter.rows === 1 && errorFilter.text.includes("失败"),
+  { successFilter, errorFilter },
+  "日志筛选：成功 2 条、失败 1 条，列表随筛选收敛");
+rec("LOG-EXPORT", exported?.count === 1 && exported?.filter === "error" && exported?.entry?.status === "error" && exported?.entry?.attempts === 2 && !exported?.containsKey && !exported?.containsContent,
+  { exportState, exported },
+  "导出失败筛选 1 条 JSON 落盘，含 attempts=2，无密钥/正文");
+rec("NET-FAIL", Boolean(offline.error) && offline.editor === editorBeforeOffline && offline.error.includes("已尝试 2 次") && offline.hasDiff === false && offline.applyEnabled === false,
+  { error: offline.error, editorUnchanged: offline.editor === editorBeforeOffline, hasDiff: offline.hasDiff, applyEnabled: offline.applyEnabled },
+  "网络失败按上限重试 1 次后明示错误，正文不变，空占位建议被清除且无可用“应用”");
 rec("KEY-CLEAN", cleanupState.status.includes("已清理") && cleanupState.endpoints === null && cleanupState.hasKey === false && cleanupState.savedLabel === false,
   { ...cleanupState },
   "按本地端点记录批量删除系统凭据，清完无残留端点、状态为未保存");
@@ -432,7 +538,8 @@ fs.writeFileSync(OUT, JSON.stringify({
   endpoint: ENDPOINT,
   mock_requests: requests.map(r => ({ url: r.url, auth: r.auth, model: r.body?.model || null, stream: r.body?.stream ?? null, message_chars: r.body?.messages?.[1]?.content?.length ?? null })),
   initial, keyState, testStatus, selectedText, confirmState, resultState, streamProbe, logState, cleanupState, applied, offline,
-  records, screenshots: [SHOT_PANEL, SHOT_CONFIRM, SHOT_OFFLINE, SHOT_STREAM, SHOT_PRICING, SHOT_LOG], human_signature: null,
+  retryConfig, retryState, successFilter, errorFilter, exportState, exported,
+  records, screenshots: [SHOT_PANEL, SHOT_CONFIRM, SHOT_OFFLINE, SHOT_STREAM, SHOT_PRICING, SHOT_LOG, SHOT_RETRY, SHOT_FILTER], human_signature: null,
 }, null, 2) + "\n");
 console.log(JSON.stringify({ pass, total: records.length, mockRequests: requests.map(r => r.url), initial, keyState, testStatus, selectedText, confirmState, resultState, applied }));
 ws.close();

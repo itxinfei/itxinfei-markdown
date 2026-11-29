@@ -5,7 +5,8 @@
 //!   前端只能拿到 `has_key`，永远拿不到明文；密钥不落配置文件、不写日志、不进导出。
 //! - 所有网络请求由 Rust 发起，避免 WebView CORS，也避免把密钥交给页面脚本。
 //! - 默认不发起任何请求；只有前端显式调用 test/chat 才出网。
-//! - 超时固定 60 s，单次请求不重试；失败原样返回，不伪造输出。
+//! - 超时 90 s；仅对连接失败与 408/425/429/5xx 做有上限退避重试，
+//!   401/403/400 等确定性错误不重试；已开始输出正文的流不重试，避免重复内容。
 
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -15,6 +16,9 @@ use tauri::ipc::Channel;
 const CRED_SERVICE: &str = "xinfeimd.ai";
 const MAX_ERROR_BODY: usize = 300;
 const MAX_CONCURRENT: usize = 2;
+const MAX_RETRIES: u32 = 3;
+const RETRY_BASE_MS: u64 = 300;
+const RETRY_CAP_MS: u64 = 1500;
 
 static ACTIVE_REQUESTS: AtomicUsize = AtomicUsize::new(0);
 
@@ -38,6 +42,35 @@ impl Drop for RequestGuard {
     }
 }
 
+fn retry_limit(raw: Option<u32>) -> u32 {
+    raw.unwrap_or(0).min(MAX_RETRIES)
+}
+
+/* 对外只报“尝试次数”，不暴露端点或密钥；1 次即未重试。 */
+fn attempts_note(attempts: u32) -> String {
+    if attempts > 1 {
+        format!("（已尝试 {attempts} 次）")
+    } else {
+        String::new()
+    }
+}
+
+/* 只重试可能自愈的状态：超时/限流/服务端错误。鉴权、参数、模型不存在立即失败。 */
+fn retryable_status(status: reqwest::StatusCode) -> bool {
+    matches!(status.as_u16(), 408 | 425 | 429 | 500 | 502 | 503 | 504)
+}
+
+fn retryable_error(error: &reqwest::Error) -> bool {
+    error.is_timeout() || error.is_connect() || error.is_request()
+}
+
+/* 指数退避 300/600/1200 ms，封顶 1500 ms；不加随机抖动，便于真机证据复算。 */
+async fn retry_backoff(retry_index: u32) {
+    let factor = 1u64 << retry_index.min(4);
+    let delay = RETRY_BASE_MS.saturating_mul(factor).min(RETRY_CAP_MS);
+    tokio::time::sleep(Duration::from_millis(delay)).await;
+}
+
 #[derive(Debug, Deserialize, Serialize)]
 pub struct AiMessage {
     pub role: String,
@@ -53,6 +86,7 @@ pub struct AiChatResult {
     pub latency_ms: u64,
     pub first_token_ms: u64,
     pub token_estimated: bool,
+    pub attempts: u32,
 }
 
 #[derive(Clone, Serialize)]
@@ -141,6 +175,53 @@ pub fn ai_clear_key(endpoint: String) -> Result<(), String> {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(error) => Err(format!("删除系统凭据失败: {error}")),
     }
+}
+
+/* 请求日志导出：内容由前端按当前筛选序列化，Rust 只负责安全落盘到下载目录。
+   文件名只允许字母/数字/点/横线/下划线，禁止路径分隔符与 ..，不覆盖已有文件。 */
+#[tauri::command]
+pub fn ai_export_log(app: tauri::AppHandle, content: String, file_name: String) -> Result<String, String> {
+    use tauri::Manager;
+
+    let safe_name = file_name.trim();
+    if !safe_name.ends_with(".json")
+        || safe_name.len() > 120
+        || !safe_name
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '-' | '_'))
+        || safe_name.contains("..")
+    {
+        return Err("日志文件名不合法".into());
+    }
+    if content.len() > 8 * 1024 * 1024 {
+        return Err("日志内容过大".into());
+    }
+    let base = app
+        .path()
+        .download_dir()
+        .or_else(|_| app.path().app_data_dir())
+        .map_err(|error| format!("取导出目录失败: {error}"))?;
+    let dir = base.join("xinfeimd-ai-logs");
+    std::fs::create_dir_all(&dir).map_err(|error| format!("创建日志目录失败: {error}"))?;
+    for index in 0..1000u32 {
+        let name = if index == 0 {
+            safe_name.to_string()
+        } else {
+            format!("{}-{index}.json", safe_name.trim_end_matches(".json"))
+        };
+        let path = dir.join(name);
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(mut file) => {
+                use std::io::Write;
+                file.write_all(content.as_bytes())
+                    .map_err(|error| format!("写入日志失败: {error}"))?;
+                return Ok(path.to_string_lossy().to_string());
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(format!("创建日志文件失败: {error}")),
+        }
+    }
+    Err("同名日志过多，请稍后重试".into())
 }
 
 fn api_base(endpoint: &str) -> Result<String, String> {
@@ -252,6 +333,7 @@ pub async fn ai_chat(
     model: String,
     messages: Vec<AiMessage>,
     temperature: Option<f32>,
+    retries: Option<u32>,
 ) -> Result<AiChatResult, String> {
     if messages.is_empty() {
         return Err("消息为空".into());
@@ -275,24 +357,46 @@ pub async fn ai_chat(
         "temperature": temperature.unwrap_or(0.3),
         "stream": false,
     });
-    let mut builder = client
-        .post(format!("{base}/chat/completions"))
-        .header("Accept", "application/json")
-        .json(&payload);
-    if let Some(value) = key.as_deref() {
-        builder = builder.bearer_auth(value);
-    }
-    let response = builder
-        .send()
-        .await
-        .map_err(|error| format!("请求失败: {error}"))?;
-    let status = response.status();
-    let body = response.text().await.unwrap_or_default();
-    if !status.is_success() {
-        return Err(format!("模型调用失败，{}", error_message(status, &body)));
-    }
-    let parsed: ChatResponse =
-        serde_json::from_str(&body).map_err(|error| format!("响应不是 OpenAI 兼容格式: {error}"))?;
+    let retries = retry_limit(retries);
+    let mut retry = 0u32;
+    let (parsed, attempts) = loop {
+        let mut builder = client
+            .post(format!("{base}/chat/completions"))
+            .header("Accept", "application/json")
+            .json(&payload);
+        if let Some(value) = key.as_deref() {
+            builder = builder.bearer_auth(value);
+        }
+        match builder.send().await {
+            Ok(response) => {
+                let status = response.status();
+                let body = response.text().await.unwrap_or_default();
+                if !status.is_success() {
+                    if retryable_status(status) && retry < retries {
+                        retry += 1;
+                        retry_backoff(retry).await;
+                        continue;
+                    }
+                    return Err(format!(
+                        "模型调用失败，{}{}",
+                        error_message(status, &body),
+                        attempts_note(retry + 1)
+                    ));
+                }
+                let parsed: ChatResponse = serde_json::from_str(&body)
+                    .map_err(|error| format!("响应不是 OpenAI 兼容格式: {error}"))?;
+                break (parsed, retry + 1);
+            }
+            Err(error) => {
+                if retryable_error(&error) && retry < retries {
+                    retry += 1;
+                    retry_backoff(retry).await;
+                    continue;
+                }
+                return Err(format!("请求失败{}: {error}", attempts_note(retry + 1)));
+            }
+        }
+    };
     let content = parsed
         .choices
         .into_iter()
@@ -322,6 +426,7 @@ pub async fn ai_chat(
         latency_ms: started.elapsed().as_millis() as u64,
         first_token_ms: 0,
         token_estimated,
+        attempts,
     })
 }
 
@@ -333,6 +438,7 @@ pub async fn ai_chat_stream(
     model: String,
     messages: Vec<AiMessage>,
     temperature: Option<f32>,
+    retries: Option<u32>,
     on_event: Channel<AiStreamEvent>,
 ) -> Result<(), String> {
     use futures_util::StreamExt;
@@ -360,22 +466,45 @@ pub async fn ai_chat_stream(
         "temperature": temperature.unwrap_or(0.3),
         "stream": true,
     });
-    let mut builder = client
-        .post(format!("{base}/chat/completions"))
-        .header("Accept", "text/event-stream")
-        .json(&payload);
-    if let Some(value) = key.as_deref() {
-        builder = builder.bearer_auth(value);
-    }
-    let response = builder
-        .send()
-        .await
-        .map_err(|error| format!("请求失败: {error}"))?;
-    let status = response.status();
-    if !status.is_success() {
-        let body = response.text().await.unwrap_or_default();
-        return Err(format!("模型调用失败，{}", error_message(status, &body)));
-    }
+    let retries = retry_limit(retries);
+    let mut retry = 0u32;
+    /* 只在收到响应头之前重试；一旦进入 SSE，已输出内容不能重放，失败即报错。 */
+    let (response, attempts) = loop {
+        let mut builder = client
+            .post(format!("{base}/chat/completions"))
+            .header("Accept", "text/event-stream")
+            .json(&payload);
+        if let Some(value) = key.as_deref() {
+            builder = builder.bearer_auth(value);
+        }
+        match builder.send().await {
+            Ok(response) => {
+                let status = response.status();
+                if !status.is_success() {
+                    let body = response.text().await.unwrap_or_default();
+                    if retryable_status(status) && retry < retries {
+                        retry += 1;
+                        retry_backoff(retry).await;
+                        continue;
+                    }
+                    return Err(format!(
+                        "模型调用失败，{}{}",
+                        error_message(status, &body),
+                        attempts_note(retry + 1)
+                    ));
+                }
+                break (response, retry + 1);
+            }
+            Err(error) => {
+                if retryable_error(&error) && retry < retries {
+                    retry += 1;
+                    retry_backoff(retry).await;
+                    continue;
+                }
+                return Err(format!("请求失败{}: {error}", attempts_note(retry + 1)));
+            }
+        }
+    };
 
     let is_sse = response
         .headers()
@@ -418,6 +547,7 @@ pub async fn ai_chat_stream(
                     latency_ms: started.elapsed().as_millis() as u64,
                     first_token_ms: 0,
                     token_estimated,
+                    attempts,
                 },
             })
             .map_err(|error| format!("推送完成事件失败: {error}"))?;
@@ -433,7 +563,9 @@ pub async fn ai_chat_stream(
     let mut finished = false;
 
     while let Some(chunk) = stream.next().await {
-        let bytes = chunk.map_err(|error| format!("读取流式响应失败: {error}"))?;
+        let bytes = chunk.map_err(|error| {
+            format!("读取流式响应失败{}: {error}", attempts_note(attempts))
+        })?;
         pending.extend_from_slice(&bytes);
         while let Some(index) = pending.iter().position(|byte| *byte == b'\n') {
             let line_bytes: Vec<u8> = pending.drain(..=index).collect();
@@ -507,6 +639,7 @@ pub async fn ai_chat_stream(
                 latency_ms: started.elapsed().as_millis() as u64,
                 first_token_ms,
                 token_estimated,
+                attempts,
             },
         })
         .map_err(|error| format!("推送完成事件失败: {error}"))?;

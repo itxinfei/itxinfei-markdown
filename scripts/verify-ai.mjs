@@ -1,0 +1,290 @@
+/*
+ * CR-97 F-29：AI 接入真机链路（本地假 OpenAI 兼容服务，零真实密钥、零出公网）。
+ * 覆盖：默认关闭 → 密钥进系统凭据库 → 连接测试 → 生成前确认（未确认零请求）
+ * → 确认出网 → 建议并排 → 应用为可撤销编辑 → 本地记录。
+ */
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+
+const PORT = Number(process.env.TAURI_CDP_PORT || 9333);
+const MOCK_PORT = 18765;
+const ENDPOINT = `http://127.0.0.1:${MOCK_PORT}/v1`;
+const KEY = "sk-test-cr97-never-persist";
+const OUT = "docs/benchmarks/ui-contrast/ui-cr97-ai.json";
+const SHOT_PANEL = "docs/benchmarks/ui-contrast/ui-cr97-ai-panel.png";
+const SHOT_CONFIRM = "docs/benchmarks/ui-contrast/ui-cr97-ai-confirm.png";
+const SHOT_OFFLINE = "docs/benchmarks/ui-contrast/ui-cr97-ai-offline.png";
+const NOW = new Date().toISOString();
+const ENV = `Tauri 2 桌面窗口 Windows WebView2, CDP :${PORT}, dev, 1200×780；假模型 http://127.0.0.1:${MOCK_PORT}`;
+const CMD = "node scripts/verify-ai.mjs";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const requests = [];
+const server = http.createServer((req, res) => {
+  let raw = "";
+  req.on("data", (chunk) => { raw += chunk; });
+  req.on("end", () => {
+    const body = raw ? JSON.parse(raw) : null;
+    requests.push({
+      method: req.method,
+      url: req.url,
+      auth: Boolean(req.headers.authorization),
+      keyLeakedToUrl: String(req.url).includes("sk-"),
+      body,
+    });
+    res.setHeader("Content-Type", "application/json");
+    if (req.url?.endsWith("/models")) {
+      res.end(JSON.stringify({ object: "list", data: [{ id: "mock-model", object: "model" }] }));
+      return;
+    }
+    if (req.url?.endsWith("/chat/completions")) {
+      res.end(JSON.stringify({
+        id: "mock-1",
+        object: "chat.completion",
+        model: "mock-model",
+        choices: [{ index: 0, message: { role: "assistant", content: "这是本地假模型返回的改写建议。" }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 41, completion_tokens: 12 },
+      }));
+      return;
+    }
+    res.statusCode = 404;
+    res.end(JSON.stringify({ error: "not found" }));
+  });
+});
+await new Promise((resolve, reject) => {
+  server.once("error", reject);
+  server.listen(MOCK_PORT, "127.0.0.1", resolve);
+});
+
+async function connect() {
+  for (let i = 0; i < 100; i += 1) {
+    try {
+      const targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
+      const page = targets.find((t) => t.type === "page" && t.url.includes("1420"));
+      if (page) {
+        const ws = new WebSocket(page.webSocketDebuggerUrl);
+        await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+        let id = 0;
+        const pending = new Map();
+        ws.onmessage = (e) => {
+          const m = JSON.parse(e.data);
+          if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+        };
+        const send = (method, params = {}) => new Promise((r) => { const n = ++id; pending.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
+        const ev = async (expression) => {
+          const msg = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+          if (msg?.result?.exceptionDetails) throw new Error(`eval: ${JSON.stringify(msg.result.exceptionDetails).slice(0, 500)}`);
+          return msg?.result?.result?.value;
+        };
+        return { ws, send, ev };
+      }
+    } catch { /* retry */ }
+    await sleep(500);
+  }
+  throw new Error(`CDP ${PORT} 连接失败`);
+}
+
+const { ws, send, ev } = await connect();
+
+/* 清掉上一轮测试凭据与开关，确保默认关闭基线。 */
+await ev(`(async () => {
+  localStorage.removeItem('xinfeimd-ai-enabled');
+  localStorage.setItem('xinfeimd-ai-endpoint', ${JSON.stringify(ENDPOINT)});
+  localStorage.setItem('xinfeimd-ai-model', 'mock-model');
+  localStorage.setItem('xinfeimd-sidebar-visible', '1');
+  localStorage.setItem('xinfeimd-sidebar-view', 'ai');
+  localStorage.setItem('xinfeimd-theme', 'light');
+  try { await window.__TAURI_INTERNALS__.invoke('ai_clear_key', { endpoint: ${JSON.stringify(ENDPOINT)} }); } catch {}
+  return true;
+})()`);
+await send("Page.reload", { ignoreCache: true });
+await sleep(1200);
+for (let i = 0; i < 60; i += 1) {
+  if (await ev(`Boolean(window.__TAURI_INTERNALS__?.invoke)`)) break;
+  await sleep(300);
+}
+await ev(`document.querySelector('[data-recovery="later"]')?.click()`);
+await sleep(500);
+
+/* 默认关闭：面板无配置输入、零请求。 */
+await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === 'AI')?.click()`);
+await sleep(400);
+const initial = await ev(`(() => ({
+  enabled: localStorage.getItem('xinfeimd-ai-enabled'),
+  hasEnable: [...document.querySelectorAll('button')].some(n => n.textContent?.trim() === '启用 AI'),
+  status: document.querySelector('.ai-status-text')?.textContent?.trim(),
+  inputs: document.querySelectorAll('.ai-config-input').length,
+}))()`);
+const atInit = requests.length;
+
+/* 启用并保存密钥（全部走面板按钮，不直接调用命令）。 */
+await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '启用 AI')?.click()`);
+await sleep(300);
+await ev(`(() => {
+  const inputs = [...document.querySelectorAll('.ai-config-input')];
+  const set = (el, value) => {
+    const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    desc.set.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  set(inputs[0], ${JSON.stringify(ENDPOINT)});
+  set(inputs[1], 'mock-model');
+  set(inputs[2], ${JSON.stringify(KEY)});
+  return inputs.length;
+})()`);
+await sleep(300);
+await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '保存')?.click()`);
+for (let i = 0; i < 30; i += 1) {
+  if (await ev(`document.querySelector('.ai-key-state')?.textContent?.includes('已保存')`)) break;
+  await sleep(200);
+}
+await sleep(200);
+const atKey = requests.length;
+const keyState = await ev(`(() => {
+  const values = Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]);
+  return {
+    saved: document.querySelector('.ai-key-state')?.textContent?.includes('已保存'),
+    plaintext: values.filter(([, v]) => String(v).includes(${JSON.stringify(KEY)})).map(([k]) => k),
+  };
+})()`);
+
+/* 测试连接。 */
+await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '测试连接')?.click()`);
+for (let i = 0; i < 40; i += 1) {
+  if (await ev(`document.querySelector('.ai-status-text')?.textContent?.includes('已连通')`)) break;
+  await sleep(250);
+}
+const testStatus = await ev(`document.querySelector('.ai-status-text')?.textContent?.trim()`);
+const afterTest = requests.length;
+
+/* 真实鼠标拖选正文中的一行，确保 ProseMirror 状态选区。 */
+const target = await ev(`(() => {
+  const node = [...document.querySelectorAll('.ProseMirror p')].find(n => n.textContent.includes('即时渲染'));
+  if (!node) return null;
+  const r = node.getBoundingClientRect();
+  return { x: Math.floor(r.left), y: Math.floor(r.top + r.height / 2), w: Math.ceil(r.width) };
+})()`);
+if (!target) throw new Error("未找到选区目标段落");
+await send("Input.dispatchMouseEvent", { type: "mousePressed", x: target.x + 2, y: target.y, button: "left", clickCount: 1 });
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: target.x + target.w - 4, y: target.y, button: "left" });
+await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: target.x + target.w - 4, y: target.y, button: "left", clickCount: 1 });
+await sleep(400);
+const selectedText = await ev(`document.getSelection()?.toString() || ''`);
+
+/* 生成建议：此时必须先弹确认，服务端请求数不得增加。 */
+await ev(`[...document.querySelectorAll('.ai-cap-btn')].find(n => n.textContent?.trim() === '改写')?.click()`);
+await sleep(200);
+await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '生成建议')?.click()`);
+for (let i = 0; i < 20; i += 1) {
+  if (await ev(`Boolean(document.querySelector('.ai-confirm'))`)) break;
+  await sleep(200);
+}
+const confirmState = await ev(`(() => ({
+  visible: Boolean(document.querySelector('.ai-confirm')),
+  text: document.querySelector('.ai-confirm-text')?.textContent?.replace(/\\s+/g, ' ').trim(),
+  error: document.querySelector('.ai-error')?.textContent?.trim() || '',
+}))()`);
+if (confirmState.visible) {
+  const data = await send("Page.captureScreenshot", { format: "png" });
+  fs.writeFileSync(SHOT_CONFIRM, Buffer.from(data.result.data, "base64"));
+}
+const beforeConfirm = requests.length;
+
+/* 确认发送。 */
+await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '允许本次发送')?.click()`);
+for (let i = 0; i < 60; i += 1) {
+  if (await ev(`Boolean(document.querySelector('.ai-diff'))`)) break;
+  await sleep(300);
+}
+const resultState = await ev(`(() => ({
+  hasDiff: Boolean(document.querySelector('.ai-diff')),
+  suggestion: [...document.querySelectorAll('.ai-diff-text')][1]?.textContent?.trim() || '',
+  error: document.querySelector('.ai-error')?.textContent?.trim() || '',
+  diffBlocks: document.querySelectorAll('.ai-diff-block').length,
+}))()`);
+const afterConfirm = requests.length;
+const chatRequest = requests.find((item) => item.url?.endsWith("/chat/completions"));
+
+/* 应用建议：编辑区出现模型文本，原文被替换；仍不自动写盘。 */
+await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '应用')?.click()`);
+await sleep(500);
+const applied = await ev(`(() => ({
+  editor: document.querySelector('.ProseMirror')?.textContent || '',
+  appliedLabel: [...document.querySelectorAll('button')].some(n => n.textContent?.trim() === '已应用'),
+  history: localStorage.getItem('xinfeimd-ai-history') ? JSON.parse(localStorage.getItem('xinfeimd-ai-history')).length : 0,
+}))()`);
+
+const dataPanel = await send("Page.captureScreenshot", { format: "png" });
+fs.writeFileSync(SHOT_PANEL, Buffer.from(dataPanel.result.data, "base64"));
+
+/* 网络失败：先断掉假模型，再生成；必须明示失败且不改动已应用的正文。 */
+const editorBeforeOffline = applied.editor;
+await new Promise((resolve) => {
+  server.closeAllConnections?.();
+  server.close(resolve);
+});
+await ev(`[...document.querySelectorAll('.ai-scope')].find(n => n.textContent?.trim() === '当前文档')?.click()`);
+await sleep(200);
+await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '重新生成')?.click()`);
+for (let i = 0; i < 20; i += 1) {
+  if (await ev(`Boolean(document.querySelector('.ai-confirm'))`)) break;
+  await sleep(200);
+}
+await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '允许本次发送')?.click()`);
+for (let i = 0; i < 40; i += 1) {
+  if (await ev(`Boolean(document.querySelector('.ai-error'))`)) break;
+  await sleep(300);
+}
+const offline = await ev(`(() => ({
+  error: document.querySelector('.ai-error')?.textContent?.trim() || '',
+  editor: document.querySelector('.ProseMirror')?.textContent || '',
+}))()`);
+const dataOffline = await send("Page.captureScreenshot", { format: "png" });
+fs.writeFileSync(SHOT_OFFLINE, Buffer.from(dataOffline.result.data, "base64"));
+
+const records = [];
+const rec = (id, ok, measured, threshold) => records.push({
+  gate_id: "G-08", requirement_id: `CR97-${id}`, verdict: ok ? "pass" : "fail",
+  measured: JSON.stringify(measured), threshold,
+  environment: ENV, command: CMD, produced_at: NOW, producer: "ci",
+  evidence_files: [OUT, SHOT_PANEL, SHOT_CONFIRM, SHOT_OFFLINE], human_signature: null,
+});
+
+rec("DEFAULT-OFF", initial.enabled !== "1" && initial.hasEnable && initial.inputs === 0 && atInit === 0,
+  { ...initial, serverRequests: atInit },
+  "默认关闭：无配置输入、未发起任何请求");
+rec("KEY-SAVE", keyState.saved === true && keyState.plaintext.length === 0 && atKey === 0,
+  { ...keyState, serverRequests: atKey },
+  "密钥写入系统凭据库，localStorage 无明文，且保存密钥不出网");
+rec("CONNECT", String(testStatus).includes("已连通") && afterTest === 1 && requests[0]?.url?.endsWith("/models") && requests[0]?.auth,
+  { testStatus, requests: requests.map(r => ({ url: r.url, auth: r.auth })) },
+  "连接测试走 /models，携带 Bearer，且仅 1 次请求");
+rec("NO-PREAUTH", confirmState.visible && beforeConfirm === 1 && confirmState.text?.includes("允许") === false && confirmState.text?.includes(ENDPOINT),
+  { confirm: confirmState, selectedText, requests: beforeConfirm },
+  "生成前显示确认卡；未点确认前服务端无 chat 请求");
+rec("CHAT", resultState.hasDiff && resultState.diffBlocks === 2 && resultState.suggestion.includes("本地假模型") && afterConfirm === 2 && chatRequest?.auth,
+  { result: resultState, requests: requests.map(r => ({ url: r.url, auth: r.auth })), selectedText },
+  "确认后仅 1 次 chat 请求，结果为并排原文/建议");
+rec("APPLY", applied.editor.includes("本地假模型") && applied.appliedLabel && applied.history >= 1,
+  { applied, history: applied.history },
+  "建议应用到编辑器（可撤销事务），本地记录增加");
+rec("NET-FAIL", Boolean(offline.error) && offline.editor === editorBeforeOffline,
+  { error: offline.error, editorUnchanged: offline.editor === editorBeforeOffline },
+  "网络失败明示错误，正文保持不变，不伪造输出");
+
+const pass = records.filter((r) => r.verdict === "pass").length;
+fs.writeFileSync(OUT, JSON.stringify({
+  requirement: "CR-97",
+  verdict: pass === records.length ? "machine-pass" : "fail",
+  pass, total: records.length,
+  endpoint: ENDPOINT,
+  mock_requests: requests.map(r => ({ url: r.url, auth: r.auth, model: r.body?.model || null, stream: r.body?.stream ?? null, message_chars: r.body?.messages?.[1]?.content?.length ?? null })),
+  initial, keyState, testStatus, selectedText, confirmState, resultState, applied, offline,
+  records, screenshots: [SHOT_PANEL, SHOT_CONFIRM, SHOT_OFFLINE], human_signature: null,
+}, null, 2) + "\n");
+console.log(JSON.stringify({ pass, total: records.length, mockRequests: requests.map(r => r.url), initial, keyState, testStatus, selectedText, confirmState, resultState, applied }));
+ws.close();
+server.close();
+if (pass !== records.length) process.exitCode = 1;

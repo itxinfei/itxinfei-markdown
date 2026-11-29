@@ -23,6 +23,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rfd = "0.15"
 trash = "5.2.3"
+keyring = { version = "3", features = ["windows-native"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "native-tls"] }
 
 # CR-62：WebView2 ProcessFailed 事件（wry 未封装，经 with_webview 拿底层 controller）。
 # 版本与 wry 依赖树里的 webview2-com 保持一致（见 Cargo.lock），避免重复编译。

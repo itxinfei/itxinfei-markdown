@@ -97,7 +97,7 @@ function onResizeEnd(): void {
         </div>
         <OutlinePanel v-show="activeView === 'outline'" :get-editor-view="getEditorView" />
         <LinkPanel v-show="activeView === 'links'" :doc-path="currentDocPath" @open-file="(p, c) => emit('open-file', p, c)" />
-        <AiPanel v-show="activeView === 'ai'" />
+        <AiPanel v-show="activeView === 'ai'" :get-editor-view="getEditorView" />
       </div>
 
       <!-- CR-83：底部三入口为特色保留项。主页接快速打开、设置接偏好弹窗；
@@ -112,7 +112,7 @@ function onResizeEnd(): void {
         <button
           class="footer-entry"
           :class="{ active: activeView === 'ai' }"
-          title="AI 面板（离线）"
+          title="AI 面板（默认关闭，发送前确认）"
           @click="setSidebarView('ai')"
         >
           <svg class="footer-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 9.4 6.6 13.8 8 9.4 9.4 8 13.8 6.6 9.4 2.2 8 6.6 6.6z" /></svg><span>AI</span>

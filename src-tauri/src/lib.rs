@@ -5,6 +5,8 @@ mod search;
 mod links;
 /* P-05 模板系统：普通 .md 存应用配置目录，可导入导出。 */
 mod templates;
+/* F-29：AI 模型接入，密钥存系统凭据库、网络请求走 Rust。 */
+mod ai;
 /* CR-62：S-06 崩溃恢复草稿区与渲染进程崩溃守卫。 */
 mod drafts;
 #[cfg(windows)]
@@ -159,6 +161,11 @@ pub fn run() {
             templates::save_template,
             templates::import_template,
             templates::export_template,
+            ai::ai_set_key,
+            ai::ai_key_status,
+            ai::ai_clear_key,
+            ai::ai_test_connection,
+            ai::ai_chat,
             rescan_folder_tree,
             create_file_entry,
             rename_file_entry,

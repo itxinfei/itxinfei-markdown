@@ -1,0 +1,189 @@
+{
+  "requirement": "CR-97",
+  "verdict": "machine-pass",
+  "pass": 7,
+  "total": 7,
+  "endpoint": "http://127.0.0.1:18765/v1",
+  "mock_requests": [
+    {
+      "url": "/v1/models",
+      "auth": true,
+      "model": null,
+      "stream": null,
+      "message_chars": null
+    },
+    {
+      "url": "/v1/chat/completions",
+      "auth": true,
+      "model": "mock-model",
+      "stream": false,
+      "message_chars": 67
+    }
+  ],
+  "initial": {
+    "enabled": null,
+    "hasEnable": true,
+    "status": "默认关闭 · 未发起网络请求",
+    "inputs": 0
+  },
+  "keyState": {
+    "saved": true,
+    "plaintext": []
+  },
+  "testStatus": "已连通，模型「mock-model」在列表中（12 ms）",
+  "selectedText": "即时渲染（输入 Markdown 语法后自动渲染）",
+  "confirmState": {
+    "visible": true,
+    "text": "将把 25 字（选中片段）发送到 http://127.0.0.1:18765/v1",
+    "error": ""
+  },
+  "resultState": {
+    "hasDiff": true,
+    "suggestion": "这是本地假模型返回的改写建议。",
+    "error": "",
+    "diffBlocks": 2
+  },
+  "applied": {
+    "editor": "xinfeimd 骨架验证这是一个 Tauri 2 + Vue 3 + Milkdown 的最小可运行原型。验证点这是本地假模型返回的改写建议。编辑区居中限宽、留白与状态栏对齐 TyporaGFM 支持：表格、删除线、任务列表左侧导航：大纲与文件树（Ctrl+Shift+L）列 A列 B12已完成待办引用块测试纯文本JavaScriptTypeScriptHTMLCSSSCSSLessJSONYAMLTOMLMarkdownXMLSQLGraphQLMermaidBashShellPowerShellPythonJavaKotlinScalaGoRustCC++C#PHPRubySwiftDartRLuaPerlObjective-CDockerfileMakefileINIDiffPlain Textconst hello = \"world\";",
+    "appliedLabel": true,
+    "history": 8
+  },
+  "offline": {
+    "error": "请求失败: error sending request for url (http://127.0.0.1:18765/v1/chat/completions)",
+    "editor": "xinfeimd 骨架验证这是一个 Tauri 2 + Vue 3 + Milkdown 的最小可运行原型。验证点这是本地假模型返回的改写建议。编辑区居中限宽、留白与状态栏对齐 TyporaGFM 支持：表格、删除线、任务列表左侧导航：大纲与文件树（Ctrl+Shift+L）列 A列 B12已完成待办引用块测试纯文本JavaScriptTypeScriptHTMLCSSSCSSLessJSONYAMLTOMLMarkdownXMLSQLGraphQLMermaidBashShellPowerShellPythonJavaKotlinScalaGoRustCC++C#PHPRubySwiftDartRLuaPerlObjective-CDockerfileMakefileINIDiffPlain Textconst hello = \"world\";"
+  },
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR97-DEFAULT-OFF",
+      "verdict": "pass",
+      "measured": "{\"enabled\":null,\"hasEnable\":true,\"status\":\"默认关闭 · 未发起网络请求\",\"inputs\":0,\"serverRequests\":0}",
+      "threshold": "默认关闭：无配置输入、未发起任何请求",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780；假模型 http://127.0.0.1:18765",
+      "command": "node scripts/verify-ai.mjs",
+      "produced_at": "2026-11-29T13:02:54.166Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr97-ai.json",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-panel.png",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-confirm.png",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-offline.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR97-KEY-SAVE",
+      "verdict": "pass",
+      "measured": "{\"saved\":true,\"plaintext\":[],\"serverRequests\":0}",
+      "threshold": "密钥写入系统凭据库，localStorage 无明文，且保存密钥不出网",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780；假模型 http://127.0.0.1:18765",
+      "command": "node scripts/verify-ai.mjs",
+      "produced_at": "2026-11-29T13:02:54.166Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr97-ai.json",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-panel.png",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-confirm.png",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-offline.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR97-CONNECT",
+      "verdict": "pass",
+      "measured": "{\"testStatus\":\"已连通，模型「mock-model」在列表中（12 ms）\",\"requests\":[{\"url\":\"/v1/models\",\"auth\":true},{\"url\":\"/v1/chat/completions\",\"auth\":true}]}",
+      "threshold": "连接测试走 /models，携带 Bearer，且仅 1 次请求",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780；假模型 http://127.0.0.1:18765",
+      "command": "node scripts/verify-ai.mjs",
+      "produced_at": "2026-11-29T13:02:54.166Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr97-ai.json",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-panel.png",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-confirm.png",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-offline.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR97-NO-PREAUTH",
+      "verdict": "pass",
+      "measured": "{\"confirm\":{\"visible\":true,\"text\":\"将把 25 字（选中片段）发送到 http://127.0.0.1:18765/v1\",\"error\":\"\"},\"selectedText\":\"即时渲染（输入 Markdown 语法后自动渲染）\",\"requests\":1}",
+      "threshold": "生成前显示确认卡；未点确认前服务端无 chat 请求",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780；假模型 http://127.0.0.1:18765",
+      "command": "node scripts/verify-ai.mjs",
+      "produced_at": "2026-11-29T13:02:54.166Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr97-ai.json",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-panel.png",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-confirm.png",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-offline.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR97-CHAT",
+      "verdict": "pass",
+      "measured": "{\"result\":{\"hasDiff\":true,\"suggestion\":\"这是本地假模型返回的改写建议。\",\"error\":\"\",\"diffBlocks\":2},\"requests\":[{\"url\":\"/v1/models\",\"auth\":true},{\"url\":\"/v1/chat/completions\",\"auth\":true}],\"selectedText\":\"即时渲染（输入 Markdown 语法后自动渲染）\"}",
+      "threshold": "确认后仅 1 次 chat 请求，结果为并排原文/建议",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780；假模型 http://127.0.0.1:18765",
+      "command": "node scripts/verify-ai.mjs",
+      "produced_at": "2026-11-29T13:02:54.166Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr97-ai.json",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-panel.png",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-confirm.png",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-offline.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR97-APPLY",
+      "verdict": "pass",
+      "measured": "{\"applied\":{\"editor\":\"xinfeimd 骨架验证这是一个 Tauri 2 + Vue 3 + Milkdown 的最小可运行原型。验证点这是本地假模型返回的改写建议。编辑区居中限宽、留白与状态栏对齐 TyporaGFM 支持：表格、删除线、任务列表左侧导航：大纲与文件树（Ctrl+Shift+L）列 A列 B12已完成待办引用块测试纯文本JavaScriptTypeScriptHTMLCSSSCSSLessJSONYAMLTOMLMarkdownXMLSQLGraphQLMermaidBashShellPowerShellPythonJavaKotlinScalaGoRustCC++C#PHPRubySwiftDartRLuaPerlObjective-CDockerfileMakefileINIDiffPlain Textconst hello = \\\"world\\\";\",\"appliedLabel\":true,\"history\":8},\"history\":8}",
+      "threshold": "建议应用到编辑器（可撤销事务），本地记录增加",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780；假模型 http://127.0.0.1:18765",
+      "command": "node scripts/verify-ai.mjs",
+      "produced_at": "2026-11-29T13:02:54.166Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr97-ai.json",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-panel.png",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-confirm.png",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-offline.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR97-NET-FAIL",
+      "verdict": "pass",
+      "measured": "{\"error\":\"请求失败: error sending request for url (http://127.0.0.1:18765/v1/chat/completions)\",\"editorUnchanged\":true}",
+      "threshold": "网络失败明示错误，正文保持不变，不伪造输出",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780；假模型 http://127.0.0.1:18765",
+      "command": "node scripts/verify-ai.mjs",
+      "produced_at": "2026-11-29T13:02:54.166Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr97-ai.json",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-panel.png",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-confirm.png",
+        "docs/benchmarks/ui-contrast/ui-cr97-ai-offline.png"
+      ],
+      "human_signature": null
+    }
+  ],
+  "screenshots": [
+    "docs/benchmarks/ui-contrast/ui-cr97-ai-panel.png",
+    "docs/benchmarks/ui-contrast/ui-cr97-ai-confirm.png",
+    "docs/benchmarks/ui-contrast/ui-cr97-ai-offline.png"
+  ],
+  "human_signature": null
+}

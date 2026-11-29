@@ -2,12 +2,12 @@
  * 侧边栏管理：显示/隐藏、当前视图、宽度
  * 纯前端单例状态，不依赖 Tauri 运行时，可在 headless 环境直接验证；
  * 原生「视图」菜单经 Rust emit 事件，由 bindSidebarMenu 接到此模块。
- * 布局口径（UQ-01 暂定）：左侧单栏 + 大纲 / 文件树两视图切换。
+ * 布局口径（UQ-01 暂定）：左侧单栏 + 大纲 / 文件树 / 双链三视图切换。
  */
 import { computed, ref } from "vue";
 import { listen } from "@tauri-apps/api/event";
 
-export type SidebarView = "outline" | "files" | "ai";
+export type SidebarView = "outline" | "files" | "links" | "ai";
 
 const VISIBLE_KEY = "xinfeimd-sidebar-visible";
 const VIEW_KEY = "xinfeimd-sidebar-view";
@@ -28,8 +28,9 @@ function loadVisible(): boolean {
 }
 function loadView(): SidebarView {
   const v = localStorage.getItem(VIEW_KEY);
-  /* CR-45：历史遗留的 "git" 视图值回退到 outline；CR-83 新增 ai 离线面板视图。 */
-  return v === "files" || v === "ai" ? v : "outline";
+  /* CR-45：历史遗留的 "git" 视图值回退到 outline；CR-83 新增 ai 离线面板视图。
+     P-04 新增 links 双链视图。 */
+  return v === "files" || v === "ai" || v === "links" ? v : "outline";
 }
 function loadWidth(): number {
   const raw = Number(localStorage.getItem(WIDTH_KEY));

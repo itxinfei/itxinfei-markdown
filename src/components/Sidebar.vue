@@ -4,10 +4,12 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { useSidebar } from "../composables/useSidebar";
 import OutlinePanel from "./OutlinePanel.vue";
 import FileTreePanel from "./FileTreePanel.vue";
+import LinkPanel from "./LinkPanel.vue";
 import AiPanel from "./AiPanel.vue";
 
 defineProps<{
   getEditorView: () => EditorView | null;
+  currentDocPath?: string;
 }>();
 const emit = defineEmits<{
   (e: "open-file", path: string, content: string): void;
@@ -16,7 +18,7 @@ const emit = defineEmits<{
 
 const { effectiveVisible, activeView, width, setSidebarView, setSidebarWidth } = useSidebar();
 
-/* CR-33：头部只留「文件 / 大纲」两个 tab。侧栏开合走原生「视图」菜单，
+/* CR-33：头部「文件 / 大纲 / 链接」三个 tab。侧栏开合走原生「视图」菜单，
    打开文件夹走「文件」菜单与面板空状态按钮，头部不放任何图标。 */
 
 const resizing = ref(false);
@@ -75,6 +77,17 @@ function onResizeEnd(): void {
             <span class="seg-label">大纲</span>
             <span class="seg-border"></span>
           </button>
+          <button
+            class="seg-tab"
+            :class="{ active: activeView === 'links' }"
+            role="tab"
+            :aria-selected="activeView === 'links'"
+            aria-label="链接"
+            @click="setSidebarView('links')"
+          >
+            <span class="seg-label">链接</span>
+            <span class="seg-border"></span>
+          </button>
         </div>
       </header>
 
@@ -83,6 +96,7 @@ function onResizeEnd(): void {
           <FileTreePanel @open-file="(p, c) => emit('open-file', p, c)" />
         </div>
         <OutlinePanel v-show="activeView === 'outline'" :get-editor-view="getEditorView" />
+        <LinkPanel v-show="activeView === 'links'" :doc-path="currentDocPath" @open-file="(p, c) => emit('open-file', p, c)" />
         <AiPanel v-show="activeView === 'ai'" />
       </div>
 

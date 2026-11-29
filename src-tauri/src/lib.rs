@@ -1,6 +1,8 @@
 mod stability;
 /* P-02 工作区全文检索：Rust 侧索引，磁盘持久化。 */
 mod search;
+/* P-04 双链：纯文件扫描 `[[...]]`，反链 / 出链 / 关系图。 */
+mod links;
 /* CR-62：S-06 崩溃恢复草稿区与渲染进程崩溃守卫。 */
 mod drafts;
 #[cfg(windows)]
@@ -150,6 +152,7 @@ pub fn run() {
             quick_open_scan,
             search::workspace_search,
             search::rebuild_workspace_index,
+            links::workspace_links,
             rescan_folder_tree,
             create_file_entry,
             rename_file_entry,

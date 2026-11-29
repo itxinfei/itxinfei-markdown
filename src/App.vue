@@ -190,7 +190,7 @@ const documentManager = useDocument(
     editorRef.value?.writeMarkdown(markdown);
   }
 );
-const { fileName, dirty, externalChanged, tabs, tabCount, activeTabId } = documentManager;
+const { fileName, filePath, dirty, externalChanged, tabs, tabCount, activeTabId } = documentManager;
 
 /* ===== CR-62 / S-06：崩溃恢复草稿 =====
    写入策略在 useDraft（30 s 或 500 字取先到 + 三类补写点），这里只负责接线：
@@ -1289,6 +1289,7 @@ const zoomStyle = computed(() => String(zoom.value));
          文件名与脏标记由状态栏呈现，DOM 顶部零占用。 -->
     <Sidebar
       :get-editor-view="getEditorView"
+      :current-doc-path="filePath"
       @open-file="onOpenFile"
       @command="dispatchMenu"
     />

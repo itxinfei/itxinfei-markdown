@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import FileTreeNode from "./FileTreeNode.vue";
 /* CR-86 / UI-F09：200ms 门控的一行加载指示器（短任务无进度反馈）。 */
 import LoadingLine from "./LoadingLine.vue";
+import { WORKSPACE_ROOT_KEY, type WorkspaceLinksData } from "../composables/useWorkspaceLinks";
 
 interface FileNodeData {
   name: string;
@@ -64,6 +65,8 @@ async function openFolder(): Promise<void> {
 /* 统一应用新树：保留已展开集合（根始终展开），清空失效选中。 */
 function applyTree(node: FileNodeData): void {
   root.value = node;
+  /* P-04：让双链面板与快速打开共享同一工作区根。 */
+  localStorage.setItem(WORKSPACE_ROOT_KEY, node.path);
   const kept = new Set([...expandedPaths.value].filter((p) => p !== node.path));
   kept.add(node.path);
   expandedPaths.value = kept;
@@ -210,13 +213,33 @@ async function submitDraft(): Promise<void> {
       });
       notice.value = `已新建${menu.value.createIsDir ? "文件夹" : "文件"}：${draft}`;
     } else if (menu.value.mode === "rename" && menu.value.node) {
+      const oldNode = menu.value.node;
+      const oldStem = oldNode.name.replace(/\.md$/i, "");
       const newPath = await invoke<string>("rename_file_entry", {
         root: root.value.path,
-        oldPath: menu.value.node.path,
+        oldPath: oldNode.path,
         newName: draft,
       });
       selectedPath.value = newPath;
-      notice.value = `已重命名：${draft}`;
+      let warning = "";
+      if (oldNode.name.toLowerCase().endsWith(".md") && draft.toLowerCase().endsWith(".md")) {
+        try {
+          const links = await invoke<WorkspaceLinksData>("workspace_links", {
+            root: root.value.path,
+            docPath: newPath,
+          });
+          const stale = links.unresolved.filter((link) => {
+            const target = link.target.toLowerCase();
+            return target === oldStem.toLowerCase() || target.startsWith(`${oldStem.toLowerCase()}#`);
+          });
+          if (stale.length > 0) {
+            warning = `；警告：${stale.length} 处 [[${oldStem}]] 引用未同步，请手动更新`;
+          }
+        } catch {
+          warning = "；警告：双链扫描失败，请手动检查旧名引用";
+        }
+      }
+      notice.value = `已重命名：${draft}${warning}`;
     }
     await refreshTree();
     closeMenu();

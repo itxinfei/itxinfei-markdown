@@ -31,9 +31,27 @@ export interface AiMessage {
   content: string;
 }
 
+export interface AiRequestLog {
+  at: string;
+  model: string;
+  status: "success" | "error";
+  prompt_tokens: number;
+  completion_tokens: number;
+  cost: number | null;
+  latency_ms: number;
+  first_token_ms: number;
+  error?: string;
+}
+
 const KEY_ENABLED = "xinfeimd-ai-enabled";
 const KEY_ENDPOINT = "xinfeimd-ai-endpoint";
 const KEY_MODEL = "xinfeimd-ai-model";
+const KEY_INPUT_PRICE = "xinfeimd-ai-input-price";
+const KEY_OUTPUT_PRICE = "xinfeimd-ai-output-price";
+const KEY_LOG_ENABLED = "xinfeimd-ai-log-enabled";
+const KEY_LOG = "xinfeimd-ai-request-log";
+const KEY_ENDPOINTS = "xinfeimd-ai-endpoints";
+const MAX_LOG = 100;
 
 function isTauri(): boolean {
   return "__TAURI_INTERNALS__" in window;
@@ -46,7 +64,58 @@ export function useAi() {
   const enabled = ref(localStorage.getItem(KEY_ENABLED) === "1");
   const endpoint = ref(localStorage.getItem(KEY_ENDPOINT) || DEFAULT_ENDPOINT);
   const model = ref(localStorage.getItem(KEY_MODEL) || DEFAULT_MODEL);
+  const inputPrice = ref(localStorage.getItem(KEY_INPUT_PRICE) || "");
+  const outputPrice = ref(localStorage.getItem(KEY_OUTPUT_PRICE) || "");
+  const logEnabled = ref(localStorage.getItem(KEY_LOG_ENABLED) === "1");
+  const requestLog = ref<AiRequestLog[]>(readLog());
+  const knownEndpoints = ref<string[]>(readEndpoints());
   const hasKey = ref(false);
+
+  function readEndpoints(): string[] {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(KEY_ENDPOINTS) || "[]");
+      return Array.isArray(parsed) ? parsed.filter((item) => typeof item === "string" && item.trim()) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function readLog(): AiRequestLog[] {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(KEY_LOG) || "[]");
+      return Array.isArray(parsed) ? (parsed as AiRequestLog[]).slice(0, MAX_LOG) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function unitPrice(raw: string): number | null {
+    const value = Number(raw);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  }
+
+  function estimateCost(promptTokens: number, completionTokens: number): number | null {
+    const input = unitPrice(inputPrice.value);
+    const output = unitPrice(outputPrice.value);
+    if (input === null || output === null) return null;
+    return (promptTokens * input + completionTokens * output) / 1_000_000;
+  }
+
+  function logRequest(entry: AiRequestLog): void {
+    if (!logEnabled.value) return;
+    requestLog.value = [entry, ...requestLog.value].slice(0, MAX_LOG);
+    localStorage.setItem(KEY_LOG, JSON.stringify(requestLog.value));
+  }
+
+  function setLogEnabled(value: boolean): void {
+    logEnabled.value = value;
+    localStorage.setItem(KEY_LOG_ENABLED, value ? "1" : "0");
+  }
+
+  function clearLog(): void {
+    requestLog.value = [];
+    localStorage.removeItem(KEY_LOG);
+  }
   const busy = ref(false);
   const streaming = ref(false);
   const status = ref("");
@@ -55,6 +124,8 @@ export function useAi() {
     localStorage.setItem(KEY_ENABLED, enabled.value ? "1" : "0");
     localStorage.setItem(KEY_ENDPOINT, endpoint.value.trim());
     localStorage.setItem(KEY_MODEL, model.value.trim());
+    localStorage.setItem(KEY_INPUT_PRICE, inputPrice.value.trim());
+    localStorage.setItem(KEY_OUTPUT_PRICE, outputPrice.value.trim());
   }
 
   function setEnabled(value: boolean): void {
@@ -79,19 +150,46 @@ export function useAi() {
 
   async function saveKey(key: string): Promise<void> {
     if (!isTauri()) throw new Error("仅桌面端可保存密钥");
+    const target = endpoint.value.trim();
     await invoke("ai_set_key", {
-      endpoint: endpoint.value.trim(),
+      endpoint: target,
       key,
     });
     hasKey.value = true;
+    if (!knownEndpoints.value.includes(target)) {
+      knownEndpoints.value = [...knownEndpoints.value, target];
+      localStorage.setItem(KEY_ENDPOINTS, JSON.stringify(knownEndpoints.value));
+    }
     status.value = "密钥已写入系统凭据库（页面不再持有明文）";
   }
 
   async function clearKey(): Promise<void> {
     if (!isTauri()) return;
-    await invoke("ai_clear_key", { endpoint: endpoint.value.trim() });
+    const target = endpoint.value.trim();
+    await invoke("ai_clear_key", { endpoint: target });
     hasKey.value = false;
+    knownEndpoints.value = knownEndpoints.value.filter((item) => item !== target);
+    localStorage.setItem(KEY_ENDPOINTS, JSON.stringify(knownEndpoints.value));
     status.value = "已删除系统凭据";
+  }
+
+  /* 凭据枚举只依赖本地记录过的端点，不读密钥本身；解决换端点后旧凭据残留。 */
+  async function clearAllKeys(): Promise<number> {
+    if (!isTauri()) return 0;
+    let cleared = 0;
+    for (const item of knownEndpoints.value) {
+      try {
+        await invoke("ai_clear_key", { endpoint: item });
+        cleared += 1;
+      } catch {
+        /* 单点失败不阻断其余清理 */
+      }
+    }
+    knownEndpoints.value = [];
+    localStorage.removeItem(KEY_ENDPOINTS);
+    await refreshKey();
+    status.value = `已清理 ${cleared} 个端点的系统凭据`;
+    return cleared;
   }
 
   async function testConnection(): Promise<AiTestResult> {
@@ -133,10 +231,32 @@ export function useAi() {
         messages,
         temperature,
       });
-      status.value = `完成：${result.model}，${result.latency_ms} ms，token ${result.prompt_tokens}+${result.completion_tokens}`;
+      const cost = estimateCost(result.prompt_tokens, result.completion_tokens);
+      status.value = `完成：${result.model}，${result.latency_ms} ms，token ${result.prompt_tokens}+${result.completion_tokens}${result.token_estimated ? "（估算）" : ""}${cost !== null ? `，估算 ¥${cost.toFixed(6)}` : ""}`;
+      logRequest({
+        at: new Date().toISOString(),
+        model: result.model,
+        status: "success",
+        prompt_tokens: result.prompt_tokens,
+        completion_tokens: result.completion_tokens,
+        cost,
+        latency_ms: result.latency_ms,
+        first_token_ms: result.first_token_ms ?? 0,
+      });
       return result;
     } catch (error) {
       status.value = String(error);
+      logRequest({
+        at: new Date().toISOString(),
+        model: model.value.trim(),
+        status: "error",
+        prompt_tokens: 0,
+        completion_tokens: 0,
+        cost: null,
+        latency_ms: 0,
+        first_token_ms: 0,
+        error: String(error).slice(0, 200),
+      });
       throw error;
     } finally {
       busy.value = false;
@@ -178,10 +298,32 @@ export function useAi() {
       });
       if (!done.result) throw new Error("流式响应未收到完成事件");
       const final = done.result;
-      status.value = `完成：${final.model}，${final.latency_ms} ms，首字 ${final.first_token_ms ?? 0} ms，token ${final.prompt_tokens}+${final.completion_tokens}${final.token_estimated ? "（估算）" : ""}`;
+      const cost = estimateCost(final.prompt_tokens, final.completion_tokens);
+      status.value = `完成：${final.model}，${final.latency_ms} ms，首字 ${final.first_token_ms ?? 0} ms，token ${final.prompt_tokens}+${final.completion_tokens}${final.token_estimated ? "（估算）" : ""}${cost !== null ? `，估算 ¥${cost.toFixed(6)}` : ""}`;
+      logRequest({
+        at: new Date().toISOString(),
+        model: final.model,
+        status: "success",
+        prompt_tokens: final.prompt_tokens,
+        completion_tokens: final.completion_tokens,
+        cost,
+        latency_ms: final.latency_ms,
+        first_token_ms: final.first_token_ms ?? 0,
+      });
       return final;
     } catch (error) {
       status.value = String(error);
+      logRequest({
+        at: new Date().toISOString(),
+        model: model.value.trim(),
+        status: "error",
+        prompt_tokens: 0,
+        completion_tokens: 0,
+        cost: null,
+        latency_ms: 0,
+        first_token_ms: 0,
+        error: String(error).slice(0, 200),
+      });
       throw error;
     } finally {
       busy.value = false;
@@ -193,15 +335,23 @@ export function useAi() {
     enabled,
     endpoint,
     model,
+    inputPrice,
+    outputPrice,
+    logEnabled,
+    requestLog,
+    knownEndpoints,
     hasKey,
     busy,
     streaming,
     status,
     persist,
     setEnabled,
+    setLogEnabled,
+    clearLog,
     refreshKey,
     saveKey,
     clearKey,
+    clearAllKeys,
     testConnection,
     chat,
     chatStream,

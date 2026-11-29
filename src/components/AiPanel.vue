@@ -57,6 +57,11 @@ const hasKey = ai.hasKey;
 const busy = ai.busy;
 const streaming = ai.streaming;
 const status = ai.status;
+const inputPrice = ai.inputPrice;
+const outputPrice = ai.outputPrice;
+const logEnabled = ai.logEnabled;
+const requestLog = ai.requestLog;
+const knownEndpoints = ai.knownEndpoints;
 
 const isLocalEndpoint = computed(() => {
   try {
@@ -160,6 +165,34 @@ async function clearKey(): Promise<void> {
   } catch (error) {
     errorText.value = String(error);
   }
+}
+
+async function clearAllKeys(): Promise<void> {
+  errorText.value = "";
+  try {
+    await ai.clearAllKeys();
+  } catch (error) {
+    errorText.value = String(error);
+  }
+}
+
+function toggleLog(): void {
+  ai.setLogEnabled(!logEnabled.value);
+  status.value = logEnabled.value ? "请求日志已开启（只记元数据）" : "请求日志已关闭";
+}
+
+function clearRequestLog(): void {
+  ai.clearLog();
+  status.value = "已清空请求日志";
+}
+
+function formatLogLine(entry: (typeof requestLog.value)[number]): string {
+  const time = new Date(entry.at);
+  const stamp = Number.isNaN(time.getTime())
+    ? entry.at
+    : time.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+  const cost = entry.cost === null ? "未配单价" : `¥${entry.cost.toFixed(6)}`;
+  return `${stamp} · ${entry.model || "未知模型"} · ${entry.status === "success" ? "成功" : "失败"} · token ${entry.prompt_tokens}+${entry.completion_tokens} · ${cost}`;
 }
 
 function selectTask(id: TaskId): void {
@@ -337,7 +370,6 @@ function regenerate(): void {
   result.value = null;
   applied.value = false;
   prepare();
-  if (pending.value) void confirmSend();
 }
 
 function discard(): void {
@@ -386,7 +418,16 @@ onMounted(() => {
         <div class="ai-key-state">
           <span class="ai-cap-tag">{{ hasKey ? "密钥已保存（系统凭据库）" : isLocalEndpoint ? "本地模型可留空密钥" : "尚未保存密钥" }}</span>
           <button v-if="hasKey" class="ai-link" type="button" @click="clearKey">删除</button>
+          <button v-if="knownEndpoints.length" class="ai-link" type="button" data-ai-clear-all @click="clearAllKeys">清理全部（{{ knownEndpoints.length }}）</button>
         </div>
+        <label class="ai-config-row">
+          <span class="ai-config-label">输入价</span>
+          <input v-model="inputPrice" class="ai-config-input" type="text" inputmode="decimal" placeholder="元/百万 token，留空不估算" @change="ai.persist" />
+        </label>
+        <label class="ai-config-row">
+          <span class="ai-config-label">输出价</span>
+          <input v-model="outputPrice" class="ai-config-input" type="text" inputmode="decimal" placeholder="元/百万 token，留空不估算" @change="ai.persist" />
+        </label>
         <div class="ai-actions">
           <button class="ai-btn" type="button" :disabled="busy" @click="testConnection">测试连接</button>
           <span class="ai-hint">超时 90 s，单次不重试</span>
@@ -477,9 +518,18 @@ onMounted(() => {
 
       <section class="ai-section ai-history">
         <div class="ai-history-row">
-          <span class="ai-hint">本地记录 {{ historyCount }} 条（不上报）</span>
+          <span class="ai-hint">本地建议 {{ historyCount }} 条（不上报）</span>
           <button class="ai-link" type="button" :disabled="!historyCount" @click="clearHistory">清空</button>
         </div>
+        <div class="ai-history-row">
+          <span class="ai-hint">请求日志 {{ logEnabled ? "开启" : "关闭" }} · {{ requestLog.length }}/100 条</span>
+          <button class="ai-link" type="button" data-ai-log-toggle @click="toggleLog">{{ logEnabled ? "关闭" : "开启" }}</button>
+          <button class="ai-link" type="button" data-ai-log-clear :disabled="!requestLog.length" @click="clearRequestLog">清空</button>
+        </div>
+        <p class="ai-hint">默认关闭；只记模型、token、耗时、结果与费用，不记正文或密钥。</p>
+        <ul v-if="requestLog.length" class="ai-log-list">
+          <li v-for="entry in requestLog.slice(0, 3)" :key="entry.at + entry.model" class="ai-log-item">{{ formatLogLine(entry) }}</li>
+        </ul>
       </section>
     </template>
 
@@ -683,6 +733,23 @@ onMounted(() => {
   font-size: var(--fs-statusbar);
   line-height: var(--lh-sidebar);
   color: var(--fg-primary);
+}
+
+.ai-log-list {
+  margin: 0;
+  padding: 0 var(--sp-actions-pad-x);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-row-pad-y);
+}
+
+.ai-log-item {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-statusbar);
+  color: var(--fg-muted);
+  line-height: var(--lh-sidebar);
 }
 
 .ai-note-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--sp-row-pad-y); }

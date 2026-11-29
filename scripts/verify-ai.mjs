@@ -17,6 +17,8 @@ const SHOT_PANEL = "docs/benchmarks/ui-contrast/ui-cr97-ai-panel.png";
 const SHOT_CONFIRM = "docs/benchmarks/ui-contrast/ui-cr97-ai-confirm.png";
 const SHOT_OFFLINE = "docs/benchmarks/ui-contrast/ui-cr97-ai-offline.png";
 const SHOT_STREAM = "docs/benchmarks/ui-contrast/ui-cr97-ai-stream.png";
+const SHOT_PRICING = "docs/benchmarks/ui-contrast/ui-cr99-ai-pricing.png";
+const SHOT_LOG = "docs/benchmarks/ui-contrast/ui-cr99-ai-log.png";
 const NOW = new Date().toISOString();
 const ENV = `Tauri 2 桌面窗口 Windows WebView2, CDP :${PORT}, dev, 1200×780；假模型 http://127.0.0.1:${MOCK_PORT}`;
 const CMD = "node scripts/verify-ai.mjs";
@@ -126,6 +128,7 @@ const { ws, send, ev } = await connect();
 /* 清掉上一轮测试凭据与开关，确保默认关闭基线。 */
 await ev(`(async () => {
   localStorage.removeItem('xinfeimd-ai-enabled');
+  ['xinfeimd-ai-input-price','xinfeimd-ai-output-price','xinfeimd-ai-log-enabled','xinfeimd-ai-request-log','xinfeimd-ai-endpoints'].forEach(k => localStorage.removeItem(k));
   localStorage.setItem('xinfeimd-ai-endpoint', ${JSON.stringify(ENDPOINT)});
   localStorage.setItem('xinfeimd-ai-model', 'mock-model');
   localStorage.setItem('xinfeimd-sidebar-visible', '1');
@@ -184,6 +187,21 @@ const keyState = await ev(`(() => {
     plaintext: values.filter(([, v]) => String(v).includes(${JSON.stringify(KEY)})).map(([k]) => k),
   };
 })()`);
+
+/* 配置显示单价（元/百万 token）：41 输入 + 12 输出 → 41*100/1e6 + 12*200/1e6 = 0.0065 元。 */
+await ev(`(() => {
+  const inputs = [...document.querySelectorAll('.ai-config-input')];
+  const set = (el, value) => {
+    const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    desc.set.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  set(inputs[3], '100');
+  set(inputs[4], '200');
+  return inputs.length;
+})()`);
+await sleep(300);
 
 /* 测试连接。 */
 await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '测试连接')?.click()`);
@@ -267,10 +285,53 @@ const resultState = await ev(`(() => ({
   hasDiff: Boolean(document.querySelector('.ai-diff')),
   suggestion: [...document.querySelectorAll('.ai-diff-text')][1]?.textContent?.trim() || '',
   error: document.querySelector('.ai-error')?.textContent?.trim() || '',
+  status: document.querySelector('.ai-status-text')?.textContent?.trim() || '',
   diffBlocks: document.querySelectorAll('.ai-diff-block').length,
 }))()`);
 const afterConfirm = requests.length;
 const chatRequest = requests.find((item) => item.url?.endsWith("/chat/completions"));
+
+/* 请求日志默认关闭：第一次生成后不得有日志；开启后重新生成（仍需确认）才记录元数据。 */
+const logBefore = await ev(`localStorage.getItem('xinfeimd-ai-request-log')`);
+await ev(`document.querySelector('[data-ai-log-toggle]')?.click()`);
+await sleep(200);
+await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '重新生成')?.click()`);
+for (let i = 0; i < 20; i += 1) {
+  if (await ev(`Boolean(document.querySelector('.ai-confirm'))`)) break;
+  await sleep(200);
+}
+const regenConfirm = await ev(`document.querySelector('.ai-confirm-text')?.textContent?.replace(/\\s+/g, ' ').trim() || ''`);
+await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '允许本次发送')?.click()`);
+await sleep(300);
+for (let i = 0; i < 80; i += 1) {
+  if (await ev(`[...document.querySelectorAll('button')].some(n => n.textContent?.trim() === '应用' && !n.disabled)`)) break;
+  await sleep(100);
+}
+const logState = await ev(`(() => {
+  const raw = localStorage.getItem('xinfeimd-ai-request-log') || '[]';
+  const parsed = JSON.parse(raw);
+  return {
+    count: parsed.length,
+    entry: parsed[0] || null,
+    containsKey: raw.includes(${JSON.stringify(KEY)}),
+    containsContent: raw.includes('本地假模型'),
+    logEnabled: localStorage.getItem('xinfeimd-ai-log-enabled'),
+  };
+})()`);
+
+const panel = await ev(`(() => {
+  const el = document.querySelector('.ai-panel');
+  if (!el) return null;
+  el.scrollTop = 0;
+  return { top: el.scrollTop, max: el.scrollHeight };
+})()`);
+await sleep(150);
+const dataPricing = await send("Page.captureScreenshot", { format: "png" });
+fs.writeFileSync(SHOT_PRICING, Buffer.from(dataPricing.result.data, "base64"));
+await ev(`(() => { const el = document.querySelector('.ai-panel'); if (el) el.scrollTop = el.scrollHeight; return true; })()`);
+await sleep(150);
+const dataLog = await send("Page.captureScreenshot", { format: "png" });
+fs.writeFileSync(SHOT_LOG, Buffer.from(dataLog.result.data, "base64"));
 /* 应用建议：编辑区出现模型文本，原文被替换；仍不自动写盘。 */
 await ev(`[...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '应用')?.click()`);
 await sleep(500);
@@ -308,12 +369,25 @@ const offline = await ev(`(() => ({
 const dataOffline = await send("Page.captureScreenshot", { format: "png" });
 fs.writeFileSync(SHOT_OFFLINE, Buffer.from(dataOffline.result.data, "base64"));
 
+/* 批量清理：本地只记端点名，逐个删系统凭据；清完 ai_key_status=false。 */
+await ev(`document.querySelector('[data-ai-clear-all]')?.click()`);
+for (let i = 0; i < 30; i += 1) {
+  if (await ev(`document.querySelector('.ai-status-text')?.textContent?.includes('已清理')`)) break;
+  await sleep(200);
+}
+const cleanupState = await ev(`(async () => ({
+  status: document.querySelector('.ai-status-text')?.textContent?.trim() || '',
+  endpoints: localStorage.getItem('xinfeimd-ai-endpoints'),
+  hasKey: await window.__TAURI_INTERNALS__.invoke('ai_key_status', { endpoint: ${JSON.stringify(ENDPOINT)} }),
+  savedLabel: document.querySelector('.ai-key-state')?.textContent?.includes('已保存') || false,
+}))()`);
+
 const records = [];
 const rec = (id, ok, measured, threshold) => records.push({
   gate_id: "G-08", requirement_id: `CR97-${id}`, verdict: ok ? "pass" : "fail",
   measured: JSON.stringify(measured), threshold,
   environment: ENV, command: CMD, produced_at: NOW, producer: "ci",
-  evidence_files: [OUT, SHOT_PANEL, SHOT_CONFIRM, SHOT_OFFLINE, SHOT_STREAM], human_signature: null,
+  evidence_files: [OUT, SHOT_PANEL, SHOT_CONFIRM, SHOT_OFFLINE, SHOT_STREAM, SHOT_PRICING, SHOT_LOG], human_signature: null,
 });
 
 rec("DEFAULT-OFF", initial.enabled !== "1" && initial.hasEnable && initial.inputs === 0 && atInit === 0,
@@ -334,12 +408,21 @@ rec("CHAT", resultState.hasDiff && resultState.diffBlocks === 2 && resultState.s
 rec("STREAM", streamProbe.lengths.filter((n) => n > 0).length >= 2 && streamProbe.status.includes("首字") && streamedChars > 0,
   { lengths: streamProbe.lengths, status: streamProbe.status, stream: chatRequest?.body?.stream, streamedChars, shotStream },
   "SSE 增量至少 2 次可见文本增长，中途截图，完成态报告首字延迟");
+rec("COST", resultState.status.includes("¥0.006500") && Math.abs((logState.entry?.cost ?? 0) - 0.0065) < 1e-9,
+  { status: resultState.status, logCost: logState.entry?.cost, inputPrice: 100, outputPrice: 200 },
+  "按用户单价 100/200 元每百万 token 估算 41+12 token = ¥0.0065");
+rec("REQ-LOG", logBefore === null && logState.logEnabled === "1" && logState.count === 1 && logState.entry?.status === "success" && !logState.containsKey && !logState.containsContent && regenConfirm.includes("25 字"),
+  { logBefore, logState, regenConfirm },
+  "默认关闭且首轮无日志；开启后仅记元数据，重生成再次确认，日志无密钥/正文");
 rec("APPLY", applied.editor.includes("本地假模型") && applied.appliedLabel && applied.history >= 1,
   { applied, history: applied.history },
   "建议应用到编辑器（可撤销事务），本地记录增加");
 rec("NET-FAIL", Boolean(offline.error) && offline.editor === editorBeforeOffline,
   { error: offline.error, editorUnchanged: offline.editor === editorBeforeOffline },
   "网络失败明示错误，正文保持不变，不伪造输出");
+rec("KEY-CLEAN", cleanupState.status.includes("已清理") && cleanupState.endpoints === null && cleanupState.hasKey === false && cleanupState.savedLabel === false,
+  { ...cleanupState },
+  "按本地端点记录批量删除系统凭据，清完无残留端点、状态为未保存");
 
 const pass = records.filter((r) => r.verdict === "pass").length;
 fs.writeFileSync(OUT, JSON.stringify({
@@ -348,8 +431,8 @@ fs.writeFileSync(OUT, JSON.stringify({
   pass, total: records.length,
   endpoint: ENDPOINT,
   mock_requests: requests.map(r => ({ url: r.url, auth: r.auth, model: r.body?.model || null, stream: r.body?.stream ?? null, message_chars: r.body?.messages?.[1]?.content?.length ?? null })),
-  initial, keyState, testStatus, selectedText, confirmState, resultState, streamProbe, applied, offline,
-  records, screenshots: [SHOT_PANEL, SHOT_CONFIRM, SHOT_OFFLINE, SHOT_STREAM], human_signature: null,
+  initial, keyState, testStatus, selectedText, confirmState, resultState, streamProbe, logState, cleanupState, applied, offline,
+  records, screenshots: [SHOT_PANEL, SHOT_CONFIRM, SHOT_OFFLINE, SHOT_STREAM, SHOT_PRICING, SHOT_LOG], human_signature: null,
 }, null, 2) + "\n");
 console.log(JSON.stringify({ pass, total: records.length, mockRequests: requests.map(r => r.url), initial, keyState, testStatus, selectedText, confirmState, resultState, applied }));
 ws.close();

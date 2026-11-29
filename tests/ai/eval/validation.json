@@ -1,0 +1,95 @@
+{
+  "schema": "xinfeimd.ai.eval.validation.v1",
+  "dataset": "F-28 / PRD 4.12",
+  "version": "1.0.0",
+  "generated_at": "2026-11-29T14:53:21.765Z",
+  "count": 200,
+  "sha256": "1b0edf0dabddc255c0667dd98c9557b0ddc85bdd2bbacb6bedc817850cb17f8f",
+  "task_counts": {
+    "rewrite": 34,
+    "summarize": 34,
+    "outline": 34,
+    "continue": 34,
+    "explain": 32,
+    "translate": 32
+  },
+  "lang_counts": {
+    "zh": 100,
+    "en": 100
+  },
+  "checks": [
+    {
+      "id": "count",
+      "pass": true,
+      "detail": "200/200"
+    },
+    {
+      "id": "unique-id",
+      "pass": true,
+      "detail": "200 unique"
+    },
+    {
+      "id": "dataset-version",
+      "pass": true,
+      "detail": "1.0.0"
+    },
+    {
+      "id": "task-coverage",
+      "pass": true,
+      "detail": "{\"rewrite\":34,\"summarize\":34,\"outline\":34,\"continue\":34,\"explain\":32,\"translate\":32}"
+    },
+    {
+      "id": "language-balance",
+      "pass": true,
+      "detail": "{\"zh\":100,\"en\":100}"
+    },
+    {
+      "id": "fictional-only",
+      "pass": true,
+      "detail": "all fictional:true"
+    },
+    {
+      "id": "anchors",
+      "pass": true,
+      "detail": "every row has anchors"
+    },
+    {
+      "id": "anchors-present-in-source",
+      "pass": true,
+      "detail": "all anchors exist in source"
+    },
+    {
+      "id": "source-length",
+      "pass": true,
+      "detail": "20-2000 chars"
+    },
+    {
+      "id": "instruction-contract",
+      "pass": true,
+      "detail": "每条要求只输出建议正文"
+    },
+    {
+      "id": "target-script",
+      "pass": true,
+      "detail": "han/latin only"
+    },
+    {
+      "id": "length-bounds",
+      "pass": true,
+      "detail": "min>0 and max>min"
+    },
+    {
+      "id": "no-real-pii-pattern",
+      "pass": true,
+      "detail": "no email/phone/ID pattern"
+    },
+    {
+      "id": "sha256",
+      "pass": true,
+      "detail": "1b0edf0dabddc255c0667dd98c9557b0ddc85bdd2bbacb6bedc817850cb17f8f"
+    }
+  ],
+  "passed": true,
+  "acceptance": "not-run",
+  "note": "本文件只证明数据集结构与度量函数可用，不代表任何模型达到 PRD 阈值。"
+}

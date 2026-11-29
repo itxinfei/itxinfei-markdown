@@ -6,8 +6,9 @@
  * 验证经 window 事件 xinfeimd:export（detail: "html" | "overwrite"）直达（同 CR-30 tree-load 口径）。
  */
 import { invoke } from "@tauri-apps/api/core";
-import { DOMSerializer } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
+import tokensCss from "../styles/tokens.css?raw";
+import editorCss from "../styles/editor.css?raw";
 
 const LAST_EXPORT_KEY = "xinfeimd-last-export";
 const EXPORT_DIR_MODE_KEY = "xinfeimd-export-dir";
@@ -25,30 +26,74 @@ function dirOf(path: string): string | null {
   return index > 0 ? path.slice(0, index) : null;
 }
 
-/* 全文序列化：ProseMirror doc 经 DOMSerializer 输出真实节点，
-   包一层最小内联样式的独立 HTML（无网络资源，离线可开）。 */
-function buildStandaloneHtml(view: EditorView, title: string): string {
-  const serializer = DOMSerializer.fromSchema(view.state.schema);
-  const container = document.createElement("div");
-  container.appendChild(serializer.serializeFragment(view.state.doc.content));
+/* 全文导出：直接克隆当前编辑区 DOM，保留表格、任务框、代码高亮、KaTeX、
+   GitHub 告警、图片尺寸等视图层结果；只剔除编辑器交互控件，不改文档模型。
+   本地图片尽量转 data URL，保证换目录打开仍可见；远程/已有 data URL 原样保留。 */
+function localImagePath(src: string, docDir: string | null): string | null {
+  if (!src || /^(data:|https?:|blob:|asset:|tauri:)/i.test(src)) return null;
+  let value = src;
+  if (value.startsWith("file://")) {
+    try { value = decodeURIComponent(value.slice(7)).replace(/^\/+/, ""); } catch { return null; }
+  }
+  try { value = decodeURIComponent(value); } catch { /* keep */ }
+  if (/^[a-zA-Z]:[\\/]/.test(value) || value.startsWith("\\\\")) return value;
+  if (!docDir) return null;
+  return `${docDir.replace(/[\\/]$/, "")}/${value.replace(/^\.\//, "")}`;
+}
+
+async function inlineExportImages(root: HTMLElement, docDir: string | null): Promise<void> {
+  const images = [...root.querySelectorAll("img")];
+  await Promise.all(images.map(async (img) => {
+    const source = img.getAttribute("src") || "";
+    const local = localImagePath(source, docDir);
+    if (!local) return;
+    try {
+      const dataUrl = await invoke<string>("read_image_data_url", { path: local });
+      img.setAttribute("src", dataUrl);
+    } catch {
+      /* 单图读取失败不阻断整篇导出，保留原引用。 */
+    }
+  }));
+}
+
+async function buildStandaloneHtml(view: EditorView, title: string, filePath: string | null): Promise<string> {
+  const clone = view.dom.cloneNode(true) as HTMLElement;
+  clone.removeAttribute("contenteditable");
+  clone.removeAttribute("spellcheck");
+  clone.removeAttribute("data-spellcheck");
+  /* 拼写波浪线是视图装饰，不进入导出 HTML。 */
+  clone.querySelectorAll(".spell-error").forEach((node) => {
+    node.classList.remove("spell-error");
+    if (!node.getAttribute("class")) node.removeAttribute("class");
+  });
+  clone.querySelectorAll(".code-lang-picker, .code-lang-select, .math-source-hidden, .mermaid-source-hidden").forEach((node) => node.remove());
+  clone.querySelectorAll("[contenteditable]").forEach((node) => node.removeAttribute("contenteditable"));
+  clone.querySelectorAll("input[type=checkbox]").forEach((node) => {
+    (node as HTMLInputElement).disabled = true;
+  });
+  clone.querySelectorAll(".ProseMirror-selectednode").forEach((node) => node.classList.remove("ProseMirror-selectednode"));
+  const docDir = filePath ? dirOf(filePath) : null;
+  await inlineExportImages(clone, docDir);
+  const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  const headingNumber = localStorage.getItem("xinfeimd-heading-number") === "1" ? "1" : "0";
   return [
     "<!DOCTYPE html>",
-    '<html lang="zh-CN">',
+    `<html lang="zh-CN" data-theme="${theme}" data-heading-number="${headingNumber}">`,
     "<head>",
     '<meta charset="utf-8">',
     `<title>${title}</title>`,
     "<style>",
-    "body{margin:0 auto;padding:40px 30px;max-width:860px;font-family:system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif;line-height:1.75;color:#24292f}",
-    "h1,h2,h3,h4,h5,h6{line-height:1.4}",
-    "pre{background:#f6f8fa;padding:12px;border-radius:6px;overflow:auto}",
-    "code{background:#f6f8fa;padding:2px 4px;border-radius:4px}",
-    "blockquote{margin:0;padding:0 1em;color:#57606a;border-left:3px solid #d0d7de}",
-    "table{border-collapse:collapse}",
-    "th,td{border:1px solid #d0d7de;padding:6px 12px}",
+    tokensCss,
+    editorCss,
+    "body{margin:0;background:var(--bg-app);color:var(--fg-primary)}",
+    ".export-page{max-width:860px;margin:0 auto;padding:40px 30px}",
+    ".export-page .milkdown-host{width:100%}",
+    ".export-page .ProseMirror{outline:none}",
+    ".export-page input[type=checkbox]{pointer-events:none}",
     "</style>",
     "</head>",
     "<body>",
-    container.innerHTML,
+    `<div class="export-page"><div class="milkdown-host">${clone.outerHTML}</div></div>`,
     "</body>",
     "</html>",
   ].join("\n");
@@ -141,7 +186,7 @@ export function useExport(deps: ExportDeps) {
         fileName: `${baseName}.html`,
       });
       if (!target) return;
-      await invoke("save_text_file", { path: target, content: buildStandaloneHtml(view, overrides.title || baseName) });
+      await invoke("save_text_file", { path: target, content: await buildStandaloneHtml(view, overrides.title || baseName, filePath) });
       localStorage.setItem(LAST_EXPORT_KEY, target);
       deps.notify(`已导出 HTML：${target}`);
       /* T-017：导出后动作（默认 none）；失败只提示，不影响导出结果。 */
@@ -171,7 +216,8 @@ export function useExport(deps: ExportDeps) {
       return;
     }
     try {
-      await invoke("save_text_file", { path: last, content: buildStandaloneHtml(view, last) });
+      const exportTitle = (last.split(/[/\\]/).pop() ?? "document").replace(/\.html?$/i, "");
+      await invoke("save_text_file", { path: last, content: await buildStandaloneHtml(view, exportTitle, deps.getFilePath()) });
       deps.notify(`已覆盖上次导出：${last}`);
       /* CR-51 / T-017：覆盖导出同样遵循导出后动作偏好。 */
       const after = localStorage.getItem(EXPORT_AFTER_KEY) || "none";

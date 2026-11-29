@@ -164,6 +164,7 @@ pub fn run() {
             rename_file_entry,
             trash_file_entry,
             read_text_file,
+            read_image_data_url,
             open_external,
             save_image_file,
             upload_image,
@@ -174,6 +175,7 @@ pub fn run() {
             git_pull,
             git_push,
             pick_file_path,
+            import_theme_css,
             pick_save_path,
             pick_export_path,
             save_text_file,
@@ -382,6 +384,49 @@ fn open_folder_tree() -> Result<Option<FileNode>, String> {
 #[tauri::command]
 fn read_text_file(path: String) -> Result<String, String> {
     fs::read_to_string(&path).map_err(|error| error.to_string())
+}
+
+/* CR-93：导出 HTML 时把本地图片内联为 data URL，换目录仍可见。
+   仅位图/矢量图片扩展；单文件 20MB 上限；不做目录越界限制（路径来自当前文档）。 */
+#[tauri::command]
+fn read_image_data_url(path: String) -> Result<String, String> {
+    let target = std::path::Path::new(path.trim());
+    let ext = target
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let mime = match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "bmp" => "image/bmp",
+        "svg" => "image/svg+xml",
+        _ => return Err("不支持的图片格式".into()),
+    };
+    let meta = fs::metadata(target).map_err(|error| error.to_string())?;
+    if meta.len() > 20 * 1024 * 1024 {
+        return Err("图片超过 20MB，未内联".into());
+    }
+    let bytes = fs::read(target).map_err(|error| error.to_string())?;
+    Ok(format!("data:{};base64,{}", mime, base64_encode(&bytes)))
+}
+
+fn base64_encode(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity((bytes.len() + 2) / 3 * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = chunk.get(1).copied().unwrap_or(0) as u32;
+        let b2 = chunk.get(2).copied().unwrap_or(0) as u32;
+        let value = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((value >> 18) & 63) as usize] as char);
+        out.push(TABLE[((value >> 12) & 63) as usize] as char);
+        out.push(if chunk.len() > 1 { TABLE[((value >> 6) & 63) as usize] as char } else { '=' });
+        out.push(if chunk.len() > 2 { TABLE[(value & 63) as usize] as char } else { '=' });
+    }
+    out
 }
 
 /* T-056（CR-42）：只读模式下单击链接，经系统默认程序打开。
@@ -1187,6 +1232,57 @@ fn pick_file_path() -> Result<Option<String>, String> {
 
     Ok(picked.map(|path| path.to_string_lossy().to_string()))
 }
+
+/* F-15 / CR-95：导入用户自备 Typora 主题 CSS。
+   传入 path 时直接读取（自动化 / CLI 复用），否则弹原生文件选择器；
+   仅 .css、单文件 1MB，路径由用户选择，不做静默网络加载。 */
+#[derive(Serialize)]
+struct ImportedTheme {
+    path: String,
+    name: String,
+    css: String,
+}
+
+#[tauri::command]
+fn import_theme_css(path: Option<String>) -> Result<Option<ImportedTheme>, String> {
+    let picked = match path {
+        Some(value) if !value.trim().is_empty() => PathBuf::from(value),
+        _ => {
+            let chosen = rfd::FileDialog::new()
+                .set_title("导入主题 CSS")
+                .add_filter("CSS 主题", &["css"])
+                .pick_file();
+            match chosen {
+                Some(value) => value,
+                None => return Ok(None),
+            }
+        }
+    };
+    let ext = picked
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if ext != "css" {
+        return Err("只支持 .css 主题文件".into());
+    }
+    let meta = fs::metadata(&picked).map_err(|error| error.to_string())?;
+    if meta.len() > 1_000_000 {
+        return Err("主题 CSS 超过 1MB".into());
+    }
+    let css = fs::read_to_string(&picked).map_err(|error| error.to_string())?;
+    let name = picked
+        .file_stem()
+        .and_then(|value| value.to_str())
+        .unwrap_or("用户主题")
+        .to_string();
+    Ok(Some(ImportedTheme {
+        path: picked.to_string_lossy().to_string(),
+        name,
+        css,
+    }))
+}
+
 
 /* 弹出原生保存对话框（默认文件名 untitled.md），用户取消时返回 None。 */#[tauri::command]
 fn pick_save_path() -> Result<Option<String>, String> {

@@ -45,6 +45,7 @@ export const CODE_LANGUAGES: ReadonlyArray<{ id: string; label: string }> = [
   { id: "xml", label: "XML" },
   { id: "sql", label: "SQL" },
   { id: "graphql", label: "GraphQL" },
+  { id: "mermaid", label: "Mermaid" },
   { id: "bash", label: "Bash" },
   { id: "shell", label: "Shell" },
   { id: "powershell", label: "PowerShell" },

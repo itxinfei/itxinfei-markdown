@@ -1,0 +1,141 @@
+{
+  "requirement": "CR-94",
+  "verdict": "machine-pass",
+  "pass": 7,
+  "total": 7,
+  "diagrams": [
+    "flowchart",
+    "sequence",
+    "class",
+    "state",
+    "gantt",
+    "pie"
+  ],
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR94-RENDER",
+      "verdict": "pass",
+      "measured": "{\"total\":7,\"ready\":6,\"error\":1,\"svg\":6,\"hidden\":7,\"placeholder\":0,\"errors\":[\"Mermaid 图表语法错误：Parse error on line 3:\\n...owchart LR  A --> \\n---------------------^\\nExpecting 'AMP', 'COLON', 'PIPE', 'TESTSTR', 'DOWN', 'DEFAULT', 'NUM', 'COMMA', 'NODE_STRING', 'BRKT', 'MINUS', 'MULT', 'UNICODE_TEXT', got 'EOF'\"],\"blocks\":[\"mermaid\",\"mermaid\",\"mermaid\",\"mermaid\",\"mermaid\",\"mermaid\",\"\",\"mermaid\"]}",
+      "threshold": "6 个合法图全部渲染 SVG，1 个错误块降级",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-mermaid.mjs",
+      "produced_at": "2026-11-29T12:48:24.137Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid.json",
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid.png",
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid-error.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR94-ERROR-FALLBACK",
+      "verdict": "pass",
+      "measured": "{\"total\":7,\"ready\":6,\"error\":1,\"svg\":6,\"hidden\":7,\"placeholder\":0,\"errors\":[\"Mermaid 图表语法错误：Parse error on line 3:\\n...owchart LR  A --> \\n---------------------^\\nExpecting 'AMP', 'COLON', 'PIPE', 'TESTSTR', 'DOWN', 'DEFAULT', 'NUM', 'COMMA', 'NODE_STRING', 'BRKT', 'MINUS', 'MULT', 'UNICODE_TEXT', got 'EOF'\"],\"blocks\":[\"mermaid\",\"mermaid\",\"mermaid\",\"mermaid\",\"mermaid\",\"mermaid\",\"\",\"mermaid\"]}",
+      "threshold": "语法错误块显示错误与源码",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-mermaid.mjs",
+      "produced_at": "2026-11-29T12:48:24.137Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid.json",
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid.png",
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid-error.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR94-SOURCE-HIDDEN",
+      "verdict": "pass",
+      "measured": "{\"total\":7,\"ready\":6,\"error\":1,\"svg\":6,\"hidden\":7,\"placeholder\":0,\"errors\":[\"Mermaid 图表语法错误：Parse error on line 3:\\n...owchart LR  A --> \\n---------------------^\\nExpecting 'AMP', 'COLON', 'PIPE', 'TESTSTR', 'DOWN', 'DEFAULT', 'NUM', 'COMMA', 'NODE_STRING', 'BRKT', 'MINUS', 'MULT', 'UNICODE_TEXT', got 'EOF'\"],\"blocks\":[\"mermaid\",\"mermaid\",\"mermaid\",\"mermaid\",\"mermaid\",\"mermaid\",\"\",\"mermaid\"]}",
+      "threshold": "每个 mermaid 代码块源码均折叠",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-mermaid.mjs",
+      "produced_at": "2026-11-29T12:48:24.137Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid.json",
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid.png",
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid-error.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR94-EDITABLE",
+      "verdict": "pass",
+      "measured": "{\"inserted\":true}",
+      "threshold": "编辑区仍可输入",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-mermaid.mjs",
+      "produced_at": "2026-11-29T12:48:24.137Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid.json",
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid.png",
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid-error.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR94-CLICK-SOURCE",
+      "verdict": "pass",
+      "measured": "{\"widget\":6,\"visibleSource\":1}",
+      "threshold": "点击预览后该块恢复源码可编辑",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-mermaid.mjs",
+      "produced_at": "2026-11-29T12:48:24.137Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid.json",
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid.png",
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid-error.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR94-EXPORT-SVG",
+      "verdict": "pass",
+      "measured": "{\"svg\":6,\"bytes\":85734}",
+      "threshold": "导出 HTML 保留 Mermaid SVG",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-mermaid.mjs",
+      "produced_at": "2026-11-29T12:48:24.137Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid.json",
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid.png",
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid-error.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR94-EXPORT-ERROR",
+      "verdict": "pass",
+      "measured": "{\"bytes\":85734}",
+      "threshold": "导出 HTML 保留错误态与源码",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-mermaid.mjs",
+      "produced_at": "2026-11-29T12:48:24.137Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid.json",
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid.png",
+        "docs/benchmarks/ui-contrast/ui-cr94-mermaid-error.png"
+      ],
+      "human_signature": null
+    }
+  ],
+  "html": "C:\\Users\\demo\\AppData\\Local\\Temp\\xinfeimd-mermaid-1795956504139\\mermaid-export.html",
+  "screenshots": [
+    "docs/benchmarks/ui-contrast/ui-cr94-mermaid.png",
+    "docs/benchmarks/ui-contrast/ui-cr94-mermaid-error.png"
+  ],
+  "human_signature": null
+}

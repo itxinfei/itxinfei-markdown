@@ -12,6 +12,10 @@
 - P-05 模板：模板以普通 `.md` 存应用配置目录，首次写会议纪要/周报/技术方案；保存/导入/导出/插入均保持 Markdown；`编辑 → 插入模板…` 打开 540px 管理面板。
 - UI-W03 浮动格式栏默认开启：无记录时选中文字即出现 6 个格式按钮，偏好关闭即时生效，恢复默认回到开启。
 - UI-F02 六态补齐：7 类代表控件补 active / disabled / 输入 hover / 导出行选中，矩阵由 27/42 提升到 42/42。
+- 导出完整性：克隆实时编辑 DOM 并内联 `tokens.css` / `editor.css`，保留表格、任务列表、代码高亮、KaTeX、GitHub Alert；本地图片转 data URL，换目录仍可见。
+- Mermaid 11.13：` ```mermaid ` 块生成预览，源码折叠、点击恢复编辑；支持 flowchart / sequence / class / state / gantt / pie，错误只影响当前块并显示源码；导出保留 SVG。
+- 用户自备主题：偏好外观页导入 `.css`，自动映射 Typora `#write/body/.md-fences/.md-table` 选择器，仅作用编辑区；浅深切换不重启仍生效，可移除。
+- 英文拼写检查：内置 MIT 离线词表，Worker 查词、视图波浪线，跳过代码/公式/链接与全大写缩写，CJK 不参与；偏好默认开启、即时关闭，导出剔除装饰。
 - 打开大文档时延长程序性写入抑制窗口，避免编辑器序列化回写触发自动保存、重排源文件。
 
 ### 验证
@@ -21,6 +25,7 @@
 - Rust `cargo test --lib links` 3/3；真实窗口 `node scripts/verify-p04.mjs` 6/6；`pnpm build` 与 G-06 通过。
 - Rust `cargo test --lib templates` 2/2；真实窗口 `node scripts/verify-p05.mjs` 5/5；`pnpm build` 与 G-06 通过。
 - 真实窗口 `node scripts/verify-w03.mjs` 6/6；`node scripts/capture-f02.mjs` 42/42；`pnpm build` 与 G-06 通过。
+- 真实窗口 `node scripts/verify-export-rich.mjs` 9/9；`node scripts/verify-mermaid.mjs` 7/7；`node scripts/verify-theme-import.mjs` 11/11；`node scripts/verify-spellcheck.mjs` 5/5；`pnpm build` 通过。
 
 ## 0.2.0 - 2026-11-27
 

@@ -17,6 +17,10 @@ import { customMarksPlugin, registerStringifyHandlers } from "../plugins/customM
 import { embedSafetyPlugin, EMBED_TRUST_EVENT } from "../plugins/embedSafety";
 /* CR-81 / P0：公式渲染（KaTeX 视图层装饰，源码仍是标准 Markdown）。 */
 import { mathRenderPlugin } from "../plugins/mathRender";
+/* CR-94：Mermaid 11.13 图表预览（Worker 解析 + 主线程异步 SVG）。 */
+import { mermaidRenderPlugin } from "../plugins/mermaidRender";
+/* CR-96 / F-21：英文拼写检查（离线词表装饰，CJK 不参与）。 */
+import { spellcheckPlugin } from "../plugins/spellcheckRender";
 /* CR-87：代码块语言选择与语法高亮（视图层 Decoration，不改 Markdown 数据）。 */
 import { codeBlockLanguagePlugin } from "../plugins/codeBlockLanguage";
 /* UI-F08：表格列宽拖拽；与 GFM tableEditing 共用 prosemirror-tables 状态。 */
@@ -63,6 +67,8 @@ const { get, loading } = useEditor(
       .use(customMarksPlugin)
       .use(embedSafetyPlugin)
       .use(mathRenderPlugin)
+      .use(mermaidRenderPlugin)
+      .use(spellcheckPlugin)
       .use(codeBlockLanguagePlugin)
       .use(tableColumnResizePlugin)
 );
@@ -111,6 +117,24 @@ function emitContentChanged(fromInput = false): void {
    部分 Milkdown 版本下 editor.action 回调非同步，直接 action 取 view 会拿到 null。 */
 let cachedView: EditorView | null = null;
 let contentObserver: MutationObserver | null = null;
+
+/* F-21 / CR-96：拼写检查走 WebView2 系统能力，中文不参与。
+   - 默认开启，偏好键 xinfeimd-spellcheck=0 可关；
+   - 只加 spellcheck/lang 属性，不注入自定义词典，也不读取正文外发；
+   - lang=en-US：系统词典只检英文，CJK 文本按浏览器规则跳过。 */
+const SPELLCHECK_EVENT = "xinfeimd:spellcheck-change";
+function applySpellcheck(view: EditorView): void {
+  const enabled = localStorage.getItem("xinfeimd-spellcheck") !== "0";
+  /* 本机 WebView2 未安装英文词典时原生拼写检查不产生标记；
+     这里关闭原生，统一由 CR-96 离线词表装饰负责，避免双重下划线。 */
+  view.dom.setAttribute("spellcheck", "false");
+  view.dom.setAttribute("lang", "en-US");
+  view.dom.dataset.spellcheck = enabled ? "offline" : "off";
+}
+function onSpellcheckChange(): void {
+  const view = getView();
+  if (view) applySpellcheck(view);
+}
 
 /* UI-F08：文件/图片拖入正文时的插入线。固定定位在视口，1px --accent，
    同一时刻只保留一条；drop 后立即隐藏。 */
@@ -201,6 +225,7 @@ function positionTableResizeLine(view: EditorView, event: MouseEvent): void {
 
 onBeforeUnmount(() => {
   window.removeEventListener(EMBED_TRUST_EVENT, onEmbedTrustChange);
+  window.removeEventListener(SPELLCHECK_EVENT, onSpellcheckChange);
   contentObserver?.disconnect();
   contentObserver = null;
   dropLine?.remove();
@@ -219,6 +244,10 @@ watch(
       const view = ctx.get(editorViewCtx);
       if (view && view.dom) {
         cachedView = view;
+        applySpellcheck(view);
+        /* F-21：偏好切换即时应用，不重建编辑器。 */
+        window.removeEventListener(SPELLCHECK_EVENT, onSpellcheckChange);
+        window.addEventListener(SPELLCHECK_EVENT, onSpellcheckChange);
         /* CR-42：编辑器就绪晚于父组件 onMounted，只读初值在此兜底应用。 */
         if (props.editable === false) setEditable(false);
         if (!view.dom.dataset.xinfeiContentBound) {

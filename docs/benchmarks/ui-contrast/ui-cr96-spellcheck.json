@@ -1,0 +1,149 @@
+{
+  "requirement": "CR-96",
+  "verdict": "machine-pass",
+  "pass": 5,
+  "total": 5,
+  "paragraphs": {
+    "spellcheck": "false",
+    "lang": "en-US",
+    "state": "offline",
+    "errors": [
+      "sentance",
+      "speling",
+      "eror"
+    ],
+    "english": {
+      "x": 335,
+      "y": 128,
+      "w": 800,
+      "h": 26
+    },
+    "chinese": {
+      "x": 335,
+      "y": 166,
+      "w": 800,
+      "h": 26
+    }
+  },
+  "decorated": {
+    "errors": [
+      "sentance",
+      "speling",
+      "eror"
+    ],
+    "state": "offline"
+  },
+  "englishOn": {
+    "red": 128,
+    "width": 1200,
+    "height": 780
+  },
+  "chineseOn": {
+    "red": 0,
+    "width": 1200,
+    "height": 780
+  },
+  "englishOff": {
+    "red": 0,
+    "width": 1200,
+    "height": 780
+  },
+  "off": {
+    "spellcheck": "false",
+    "state": "off",
+    "storage": "0",
+    "errors": 0
+  },
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR96-ENABLED-ATTR",
+      "verdict": "pass",
+      "measured": "{\"spellcheck\":\"false\",\"lang\":\"en-US\",\"state\":\"offline\",\"errors\":[\"sentance\",\"speling\",\"eror\"],\"english\":{\"x\":335,\"y\":128,\"w\":800,\"h\":26},\"chinese\":{\"x\":335,\"y\":166,\"w\":800,\"h\":26},\"decorated\":[\"sentance\",\"speling\",\"eror\"]}",
+      "threshold": "默认开启离线拼写检查；原生属性关闭避免双重标记",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-spellcheck.mjs",
+      "produced_at": "2026-11-29T12:47:50.105Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck.json",
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck-on.png",
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck-off.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR96-ENGLISH-MARK",
+      "verdict": "pass",
+      "measured": "{\"errors\":[\"sentance\",\"speling\",\"eror\"],\"red\":128,\"region\":{\"x\":335,\"y\":128,\"w\":800,\"h\":26}}",
+      "threshold": "英文错误词出现波浪线且截图有红色像素",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-spellcheck.mjs",
+      "produced_at": "2026-11-29T12:47:50.105Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck.json",
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck-on.png",
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck-off.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR96-CJK-SKIP",
+      "verdict": "pass",
+      "measured": "{\"red\":0,\"region\":{\"x\":335,\"y\":166,\"w\":800,\"h\":26}}",
+      "threshold": "中文段落无拼写标记（红色像素 = 0）",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-spellcheck.mjs",
+      "produced_at": "2026-11-29T12:47:50.105Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck.json",
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck-on.png",
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck-off.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR96-PREFS-SWITCH",
+      "verdict": "pass",
+      "measured": "{\"present\":true,\"on\":\"true\",\"text\":\"英文拼写检查（离线词表）\"}",
+      "threshold": "编辑页有拼写检查开关",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-spellcheck.mjs",
+      "produced_at": "2026-11-29T12:47:50.105Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck.json",
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck-on.png",
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck-off.png"
+      ],
+      "human_signature": null
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR96-OFF",
+      "verdict": "pass",
+      "measured": "{\"off\":{\"spellcheck\":\"false\",\"state\":\"off\",\"storage\":\"0\",\"errors\":0},\"englishRed\":0}",
+      "threshold": "关闭后装饰清零，英文标记消失",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9333, dev, 1200×780",
+      "command": "node scripts/verify-spellcheck.mjs",
+      "produced_at": "2026-11-29T12:47:50.105Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck.json",
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck-on.png",
+        "docs/benchmarks/ui-contrast/ui-cr96-spellcheck-off.png"
+      ],
+      "human_signature": null
+    }
+  ],
+  "screenshots": [
+    "docs/benchmarks/ui-contrast/ui-cr96-spellcheck-on.png",
+    "docs/benchmarks/ui-contrast/ui-cr96-spellcheck-off.png"
+  ],
+  "human_signature": null
+}

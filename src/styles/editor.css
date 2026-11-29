@@ -411,3 +411,52 @@ html[data-trust-embeds="1"] .milkdown-host .ProseMirror .md-embed-recognized {
 .milkdown-host .ProseMirror.resize-cursor {
   cursor: col-resize;
 }
+
+/* CR-94 / F-10：Mermaid 预览块。源码仅视觉折叠，选区进入即恢复可编辑。 */
+.milkdown-host .ProseMirror .mermaid-source-hidden {
+  display: none;
+}
+.milkdown-host .ProseMirror .mermaid-widget {
+  margin: var(--sp-code-block-margin-y) 0;
+  padding: var(--sp-panel-pad-y) var(--sp-btn-pad-x);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-code);
+  background: var(--bg-chrome);
+  text-align: center;
+}
+.milkdown-host .ProseMirror .mermaid-body {
+  overflow: auto;
+}
+.milkdown-host .ProseMirror .mermaid-body svg {
+  max-width: 100%;
+  height: auto;
+}
+.milkdown-host .ProseMirror .mermaid-placeholder {
+  padding: var(--sp-paragraph) 0;
+  color: var(--fg-muted);
+  font-size: var(--fs-statusbar);
+}
+.milkdown-host .ProseMirror .mermaid-error {
+  padding: var(--sp-paragraph) 0;
+  color: var(--danger);
+  font-size: var(--fs-statusbar);
+  text-align: left;
+}
+.milkdown-host .ProseMirror .mermaid-fallback-source {
+  margin: 0;
+  padding: var(--sp-panel-pad-y) var(--sp-btn-pad-x);
+  background: var(--bg-app);
+  color: var(--fg-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-code);
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+/* CR-96 / F-21：英文拼写错误波浪线；仅视图装饰，不写回 Markdown。 */
+.ProseMirror .spell-error {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: var(--danger);
+  text-underline-offset: 2px;
+}

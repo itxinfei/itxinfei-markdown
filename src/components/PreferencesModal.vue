@@ -8,9 +8,12 @@ import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { getStoredTheme, setTheme, type Theme } from "../composables/useTheme";
 import {
+  clearImportedTheme,
   getCssPreset,
+  getImportedThemeName,
   getUserCss,
   setCssPreset,
+  setImportedTheme,
   setUserCss,
   type CssPreset,
 } from "../composables/useEditorCss";
@@ -49,7 +52,10 @@ const theme = ref<Theme>(getStoredTheme());
 const selectionToolbar = ref(localStorage.getItem("xinfeimd-selection-toolbar") !== "0");
 const cssPreset = ref<CssPreset>(getCssPreset());
 const userCss = ref(getUserCss());
+const themeName = ref(getImportedThemeName());
 const autosave = ref(localStorage.getItem("xinfeimd-autosave") !== "0");
+/* F-21 / CR-96：系统拼写检查默认开启，中文不参与。 */
+const spellcheck = ref(localStorage.getItem("xinfeimd-spellcheck") !== "0");
 const crashDraft = ref(localStorage.getItem(DRAFT_ENABLED_KEY) !== "0");
 const wheelZoom = ref(localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0");
 const defaultView = ref<"files" | "outline">(activeView.value === "files" ? "files" : "outline");
@@ -130,7 +136,9 @@ watch(
       selectionToolbar.value = localStorage.getItem("xinfeimd-selection-toolbar") !== "0";
       cssPreset.value = getCssPreset();
       userCss.value = getUserCss();
+      themeName.value = getImportedThemeName();
       autosave.value = localStorage.getItem("xinfeimd-autosave") !== "0";
+      spellcheck.value = localStorage.getItem("xinfeimd-spellcheck") !== "0";
       wheelZoom.value = localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0";
       defaultView.value = activeView.value === "files" ? "files" : "outline";
       exportDirMode.value =
@@ -185,7 +193,9 @@ function restoreDefaults(): void {
   selectionToolbar.value = true;
   cssPreset.value = "default";
   userCss.value = "";
+  themeName.value = "";
   autosave.value = true;
+  spellcheck.value = true;
   crashDraft.value = true;
   wheelZoom.value = true;
   defaultView.value = "outline";
@@ -204,7 +214,7 @@ function restoreDefaults(): void {
   customExports.value = [];
   /* 无记录即默认的键：直接删记录，让读侧回到定义处默认值。 */
   for (const key of [
-    "xinfeimd-selection-toolbar", "xinfeimd-autosave", DRAFT_ENABLED_KEY,
+    "xinfeimd-selection-toolbar", "xinfeimd-spellcheck", "xinfeimd-autosave", DRAFT_ENABLED_KEY,
     "xinfeimd-ctrl-wheel-zoom", "xinfeimd-export-dir", "xinfeimd-export-custom-dir",
     "xinfeimd-export-after", "xinfeimd-frontmatter-export", "xinfeimd-image-root",
     "xinfeimd-image-width", "xinfeimd-image-upload", "xinfeimd-image-upload-cmd",
@@ -231,13 +241,45 @@ function pickCssPreset(value: CssPreset): void {
 function onUserCssInput(event: Event): void {
   const value = (event.target as HTMLTextAreaElement).value;
   userCss.value = value;
+  themeName.value = "";
   setUserCss(value);
+}
+
+/* F-15 / CR-95：导入用户自备 Typora 主题 CSS。
+   Rust 只做选文件 / 读 UTF-8 / 1MB 校验，选择器映射与作用域隔离在前端。 */
+async function importTheme(): Promise<void> {
+  try {
+    const imported = await invoke<{ path: string; name: string; css: string } | null>("import_theme_css");
+    if (!imported) return;
+    /* 导入主题即替换自定义 CSS，并回到默认预设，避免 GitHub/Gitee 预设叠加。 */
+    setCssPreset("default");
+    setImportedTheme(imported.name, imported.css);
+    cssPreset.value = "default";
+    userCss.value = getUserCss();
+    themeName.value = imported.name;
+  } catch (error) {
+    console.error("导入主题失败:", error);
+  }
+}
+
+function removeTheme(): void {
+  clearImportedTheme();
+  userCss.value = "";
+  themeName.value = "";
 }
 
 function toggleAutosave(): void {
   autosave.value = !autosave.value;
   if (autosave.value) localStorage.removeItem("xinfeimd-autosave");
   else localStorage.setItem("xinfeimd-autosave", "0");
+}
+
+/* F-21：拼写检查只切系统属性，不扫描正文、不外发文本。 */
+function toggleSpellcheck(): void {
+  spellcheck.value = !spellcheck.value;
+  if (spellcheck.value) localStorage.removeItem("xinfeimd-spellcheck");
+  else localStorage.setItem("xinfeimd-spellcheck", "0");
+  window.dispatchEvent(new CustomEvent("xinfeimd:spellcheck-change"));
 }
 
 function toggleWheelZoom(): void {
@@ -488,6 +530,12 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
               @input="onUserCssInput"
             ></textarea>
           </label>
+          <!-- F-15 / CR-95：导入用户自备 .css 主题，选择器自动映射到编辑器结构。 -->
+          <div class="prefs-options prefs-theme-actions">
+            <button class="prefs-option" data-pref="theme-import" type="button" @click="importTheme">导入主题 CSS…</button>
+            <button v-if="themeName" class="prefs-option" data-pref="theme-remove" type="button" @click="removeTheme">移除「{{ themeName }}」</button>
+          </div>
+          <p v-if="themeName" class="prefs-hint prefs-hint-wrap" data-pref="theme-name">当前导入主题：{{ themeName }}（仅作用于编辑区）</p>
           <p class="prefs-hint prefs-hint-wrap">仅作用于编辑内容；不加载网络字体 / 图片，切换即时生效。</p>
         </section>
 
@@ -498,7 +546,16 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
             <span class="prefs-switch-text">选中文字时显示浮动格式栏</span>
             <span class="prefs-knob"></span>
           </button>
-          <p class="prefs-hint prefs-hint-wrap">开启后仅选中文字时显示单行格式按钮；默认关闭。</p>
+          <p class="prefs-hint prefs-hint-wrap">开启后仅选中文字时显示单行格式按钮；默认开启，可在此关闭。</p>
+        </section>
+
+        <section v-show="tab === 'editor'" class="prefs-group prefs-group--row">
+          <h3 class="prefs-label">拼写检查</h3>
+          <button class="prefs-switch" data-pref="spellcheck" :class="{ on: spellcheck }" type="button" role="switch" :aria-checked="spellcheck" @click="toggleSpellcheck">
+            <span class="prefs-switch-text">英文拼写检查（离线词表）</span>
+            <span class="prefs-knob"></span>
+          </button>
+          <p class="prefs-hint prefs-hint-wrap">本机 WebView2 无英文词典，改用内置离线词表；中文不参与，不联网、不上传正文。</p>
         </section>
 
         <section v-show="tab === 'editor'" class="prefs-group prefs-group--row">
@@ -845,6 +902,10 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 /* 堆叠分组里的子级控件仍与输入列对齐（图片页的图床三选一）。 */
 .prefs-options--indent {
   margin-left: calc(var(--ui-prefs-label-w) + var(--sp-modal-item-pad));
+}
+/* F-15：导入主题按钮与上方 CSS 文本框留一个刻度，不新增视觉层级。 */
+.prefs-theme-actions {
+  margin-top: var(--sp-actions-gap);
 }
 .prefs-option {
   min-height: var(--ui-control-h);

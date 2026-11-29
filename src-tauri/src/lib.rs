@@ -12,7 +12,7 @@ mod spike;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::AtomicUsize;
 use std::sync::Mutex;
 use tauri::Emitter;
@@ -159,6 +159,11 @@ pub fn run() {
             save_image_file,
             upload_image,
             git_head_text,
+            git_status,
+            git_stage,
+            git_commit,
+            git_pull,
+            git_push,
             pick_file_path,
             pick_save_path,
             pick_export_path,
@@ -907,6 +912,259 @@ fn git_head_text(doc_path: String) -> Result<GitHeadResult, String> {
         }),
         Err(e) => Ok(failed(&e)),
     }
+}
+
+
+/* ============ P-03 Git 面板：status / stage / commit / pull / push ============
+   安全口径：
+   - 一切经 git 子命令，不直接读写 .git，不拼接 shell；
+   - 写操作超时 30s，超时 kill；路径先做仓库根校验与相对路径穿越校验；
+   - commit 只提交已暂存内容，不自动 stage；pull 固定 --ff-only，冲突/分叉时
+     明确失败，不静默覆盖工作区；
+   - 不修改任何未跟踪文件内容。 */
+
+#[derive(Serialize)]
+struct GitStatusEntry {
+    path: String,
+    code: String,
+    staged: bool,
+    untracked: bool,
+}
+
+#[derive(Serialize)]
+struct GitRepoStatus {
+    repo_root: Option<String>,
+    branch: Option<String>,
+    upstream: Option<String>,
+    ahead: u32,
+    behind: u32,
+    entries: Vec<GitStatusEntry>,
+    staged_count: u32,
+    error: Option<String>,
+}
+
+impl GitRepoStatus {
+    fn failed(error: &str) -> Self {
+        Self {
+            repo_root: None,
+            branch: None,
+            upstream: None,
+            ahead: 0,
+            behind: 0,
+            entries: Vec::new(),
+            staged_count: 0,
+            error: Some(error.to_string()),
+        }
+    }
+}
+
+fn git_repo_root(doc_path: &str) -> Result<PathBuf, String> {
+    let path = PathBuf::from(doc_path.trim());
+    if doc_path.trim().is_empty() || !path.is_file() {
+        return Err("not-file".into());
+    }
+    let doc_dir = path.parent().ok_or_else(|| "not-file".to_string())?;
+    let root = run_git(doc_dir, &["rev-parse", "--show-toplevel"])
+        .map_err(|error| match error.as_str() {
+            "no-git" | "timeout" | "binary" => error,
+            _ => "not-repo".into(),
+        })?;
+    PathBuf::from(root.trim())
+        .canonicalize()
+        .map_err(|_| "not-repo".to_string())
+}
+
+fn git_repo_from_arg(repo_root: &str) -> Result<PathBuf, String> {
+    let root = PathBuf::from(repo_root.trim());
+    if repo_root.trim().is_empty() || !root.is_dir() {
+        return Err("not-repo".into());
+    }
+    root.canonicalize().map_err(|_| "not-repo".to_string())
+}
+
+fn valid_repo_relative(path: &str) -> Result<(), String> {
+    if path.trim().is_empty() {
+        return Err("empty-path".into());
+    }
+    let candidate = Path::new(path);
+    if candidate.is_absolute() {
+        return Err("absolute-path".into());
+    }
+    for component in candidate.components() {
+        match component {
+            Component::Normal(_) | Component::CurDir => {}
+            _ => return Err("path-escape".into()),
+        }
+    }
+    Ok(())
+}
+
+fn run_git_action(dir: &Path, args: &[&str]) -> Result<String, String> {
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    let mut child = Command::new("git")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .arg("-c")
+        .arg("core.quotepath=false")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|_| "no-git".to_string())?;
+
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let status;
+    loop {
+        match child.try_wait() {
+            Ok(Some(s)) => {
+                status = Some(s);
+                break;
+            }
+            Ok(None) => {
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    return Err("timeout".into());
+                }
+                std::thread::sleep(Duration::from_millis(30));
+            }
+            Err(_) => return Err("spawn-failed".into()),
+        }
+    }
+    let status = status.expect("loop exits only with status");
+    let mut stdout = String::new();
+    let mut stderr = String::new();
+    if let Some(mut pipe) = child.stdout.take() {
+        pipe.read_to_string(&mut stdout).map_err(|_| "binary".to_string())?;
+    }
+    if let Some(mut pipe) = child.stderr.take() {
+        pipe.read_to_string(&mut stderr).map_err(|_| "binary".to_string())?;
+    }
+    let message = stderr.trim();
+    if !status.success() {
+        return Err(if message.is_empty() {
+            format!("git-exit-{}", status.code().unwrap_or(-1))
+        } else {
+            message.to_string()
+        });
+    }
+    if stdout.trim().is_empty() {
+        Ok(message.to_string())
+    } else {
+        Ok(stdout.trim().to_string())
+    }
+}
+
+#[tauri::command]
+fn git_status(doc_path: String) -> Result<GitRepoStatus, String> {
+    let root = match git_repo_root(&doc_path) {
+        Ok(root) => root,
+        Err(error) => return Ok(GitRepoStatus::failed(&error)),
+    };
+    let branch = run_git(&root, &["rev-parse", "--abbrev-ref", "HEAD"])
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty());
+    let upstream = run_git(&root, &["rev-parse", "--abbrev-ref", "@{upstream}"])
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty());
+    let (ahead, behind) = if upstream.is_some() {
+        run_git(
+            &root,
+            &["rev-list", "--left-right", "--count", "HEAD...@{upstream}"],
+        )
+        .ok()
+        .and_then(|value| {
+            let parts: Vec<&str> = value.split_whitespace().collect();
+            if parts.len() == 2 {
+                Some((
+                    parts[0].parse::<u32>().unwrap_or(0),
+                    parts[1].parse::<u32>().unwrap_or(0),
+                ))
+            } else {
+                None
+            }
+        })
+        .unwrap_or((0, 0))
+    } else {
+        (0, 0)
+    };
+    let status_text = match run_git(&root, &["status", "--porcelain"]) {
+        Ok(value) => value,
+        Err(error) => return Ok(GitRepoStatus::failed(&error)),
+    };
+    let mut entries = Vec::new();
+    for line in status_text.lines().filter(|line| !line.trim().is_empty()) {
+        let code: String = line.chars().take(2).collect();
+        let path: String = line.chars().skip(3).collect();
+        if path.trim().is_empty() {
+            continue;
+        }
+        let untracked = code.starts_with("??");
+        let staged = code
+            .chars()
+            .next()
+            .map(|ch| ch != ' ' && ch != '?')
+            .unwrap_or(false);
+        entries.push(GitStatusEntry {
+            path,
+            code,
+            staged,
+            untracked,
+        });
+    }
+    let staged_count = entries.iter().filter(|entry| entry.staged).count() as u32;
+    Ok(GitRepoStatus {
+        repo_root: Some(root.to_string_lossy().to_string()),
+        branch,
+        upstream,
+        ahead,
+        behind,
+        entries,
+        staged_count,
+        error: None,
+    })
+}
+
+#[tauri::command]
+fn git_stage(repo_root: String, paths: Vec<String>) -> Result<String, String> {
+    if paths.is_empty() {
+        return Err("empty-path".into());
+    }
+    let root = git_repo_from_arg(&repo_root)?;
+    let mut git_args = vec!["add".to_string(), "-A".to_string(), "--".to_string()];
+    for path in &paths {
+        valid_repo_relative(path)?;
+        git_args.push(path.clone());
+    }
+    let args: Vec<&str> = git_args.iter().map(String::as_str).collect();
+    run_git_action(&root, &args)
+}
+
+#[tauri::command]
+fn git_commit(repo_root: String, message: String) -> Result<String, String> {
+    let text = message.trim();
+    if text.is_empty() {
+        return Err("empty-message".into());
+    }
+    let root = git_repo_from_arg(&repo_root)?;
+    let message_arg = format!("--message={text}");
+    run_git_action(&root, &["commit", &message_arg])
+}
+
+#[tauri::command]
+fn git_pull(repo_root: String) -> Result<String, String> {
+    let root = git_repo_from_arg(&repo_root)?;
+    run_git_action(&root, &["pull", "--ff-only"])
+}
+
+#[tauri::command]
+fn git_push(repo_root: String) -> Result<String, String> {
+    let root = git_repo_from_arg(&repo_root)?;
+    run_git_action(&root, &["push"])
 }
 
 

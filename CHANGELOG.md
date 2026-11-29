@@ -7,11 +7,13 @@
 ### 新增
 
 - P-02 工作区全文检索：Rust 倒排索引（CJK 二元组、ASCII 词、路径）、磁盘持久化、按 `mtime + size` 增量刷新与删除摘除；快速打开增加「文件 / 正文」双模式，命中显示行号、单行片段并可定位选区。
+- P-03 Git 面板写操作：状态 / 分支 / upstream / ahead-behind、逐文件与全部暂存、只提交已暂存、`pull --ff-only`、push 与中文失败提示；分叉时不覆盖工作区。
 - 打开大文档时延长程序性写入抑制窗口，避免编辑器序列化回写触发自动保存、重排源文件。
 
 ### 验证
 
 - 真实窗口 `node scripts/verify-p02.mjs` 5/5；Rust `cargo test --lib` 4/4；`pnpm build` 与 `pnpm gates:ui` 通过。
+- 真实窗口 `node scripts/verify-p03.mjs` 12/12（临时仓库 + bare 远端）；`pnpm build` 通过；G-06 PASS，G-02 待按 CR 重取基线。
 
 ## 0.2.0 - 2026-11-27
 

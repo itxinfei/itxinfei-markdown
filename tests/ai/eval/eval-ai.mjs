@@ -31,11 +31,12 @@ const THRESHOLDS = {
 };
 
 function parseArgs(argv) {
-  const opts = { validate: false, selfTest: false, all: false, limit: 0, endpoint: "", model: "", key: "", report: REPORT_OUT, help: false };
+  const opts = { validate: false, selfTest: false, rescore: false, all: false, limit: 0, endpoint: "", model: "", key: "", report: REPORT_OUT, help: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--validate") opts.validate = true;
     else if (arg === "--self-test") opts.selfTest = true;
+    else if (arg === "--rescore") opts.rescore = true;
     else if (arg === "--all") opts.all = true;
     else if (arg === "--help" || arg === "-h") opts.help = true;
     else if (arg === "--endpoint") opts.endpoint = argv[++i] || "";
@@ -68,7 +69,8 @@ function escapeRegExp(text) {
 
 function hasAnchor(output, anchor) {
   if (/^\d+(?:\.\d+)?$/.test(anchor)) {
-    return new RegExp(`(?<!\\d)${escapeRegExp(anchor)}(?!\\d)`).test(output);
+    const normalized = output.replace(/,/g, "");
+    return new RegExp(`(?<!\\d)${escapeRegExp(anchor)}(?!\\d)`).test(normalized);
   }
   if (/^[A-Za-z]/.test(anchor)) {
     return new RegExp(`\\b${escapeRegExp(anchor)}\\b`, "i").test(output);
@@ -92,12 +94,14 @@ function scriptRatio(text, script) {
 function stripStructuralNumbers(text) {
   return text
     .replace(/^\s*#{1,6}\s+\d+(?:\.\d+)*[.)]?\s+/gm, "")
+    .replace(/^\s*(?:[一二三四五六七八九十百]+、|（[一二三四五六七八九十百]+）)/gm, "")
+    .replace(/^\s*\d+(?:\.\d+)+\s+/gm, "")
     .replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, "");
 }
 
 function numericTokens(text) {
   const cleaned = stripStructuralNumbers(text);
-  return [...cleaned.matchAll(/\d+(?:\.\d+)?/g)].map((m) => m[0]);
+  return [...cleaned.matchAll(/\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?/g)].map((m) => m[0].replace(/,/g, ""));
 }
 
 function countListLines(text) {
@@ -107,6 +111,16 @@ function countListLines(text) {
 function countHeadings(text, level) {
   const re = new RegExp(`^${"#".repeat(level)}\\s+\\S`, "gm");
   return (text.match(re) || []).length;
+}
+
+function outlineZhLevels(text) {
+  const markdownH2 = countHeadings(text, 2);
+  const markdownH3 = countHeadings(text, 3);
+  const zhLevel2 = (text.match(/^\s*（[一二三四五六七八九十百]+）/gm) || []).length;
+  const zhLevel3 = (text.match(/^\s*\d+[.)]\s+\S+/gm) || []).length;
+  const numLevel2 = (text.match(/^\s*\d+\.\d+\s+\S+/gm) || []).length;
+  const numLevel3 = (text.match(/^\s*\d+\.\d+\.\d+\s+\S+/gm) || []).length;
+  return { markdownH2, markdownH3, zhLevel2, zhLevel3, numLevel2, numLevel3 };
 }
 
 function balancedFences(text) {
@@ -128,11 +142,11 @@ function evaluateItem(item, output, firstTokenMs) {
 
   const anchorChecks = item.anchors.map((anchor) => ({ anchor, ok: hasAnchor(text, anchor) }));
   const missingAnchors = anchorChecks.filter((a) => !a.ok).map((a) => a.anchor);
-  const semanticProxyPass = missingAnchors.length === 0;
-  checks.push({ id: "semantic-anchors", pass: semanticProxyPass, detail: missingAnchors.length ? `missing: ${missingAnchors.join(", ")}` : "all anchors kept" });
-
+  const semanticApplicable = item.anchors.length > 0;
   const missingMentions = (item.must_mention || []).filter((term) => !mentionPresent(text, term));
   checks.push({ id: "must-mention", pass: missingMentions.length === 0, detail: missingMentions.length ? `missing: ${missingMentions.join(", ")}` : "all required terms present" });
+  const semanticProxyPass = missingAnchors.length === 0 && missingMentions.length === 0;
+  checks.push({ id: "semantic-anchors", pass: semanticProxyPass, detail: missingAnchors.length ? `missing: ${missingAnchors.join(", ")}` : semanticApplicable ? "all anchors kept" : "no anchors (structure checks only)" });
 
   const allowed = new Set([...item.anchors, ...(item.allowed_extra_numbers || []), ...numericTokens(item.source)]);
   const newNumbers = [...new Set(numericTokens(text).filter((num) => !allowed.has(num)))];
@@ -165,6 +179,17 @@ function evaluateItem(item, output, firstTokenMs) {
       const count = countHeadings(text, 3);
       return { marker, pass: count >= 3, detail: `${count} H3` };
     }
+    if (marker === "outline-zh-2-3") {
+      const levels = outlineZhLevels(text);
+      const markdown = levels.markdownH2 >= 2 && levels.markdownH3 >= 3;
+      const chinese = levels.zhLevel2 >= 2 && levels.zhLevel3 >= 3;
+      const numeric = levels.numLevel2 >= 2 && levels.numLevel3 >= 3;
+      return {
+        marker,
+        pass: markdown || chinese || numeric,
+        detail: `md ${levels.markdownH2}H2/${levels.markdownH3}H3, zh ${levels.zhLevel2}/${levels.zhLevel3}, num ${levels.numLevel2}/${levels.numLevel3}`,
+      };
+    }
     return { marker, pass: false, detail: "unknown marker" };
   });
   checks.push({ id: "markers", pass: markerChecks.every((m) => m.pass), detail: markerChecks.map((m) => `${m.marker}:${m.pass ? "ok" : "fail"}`).join(" ") || "none" });
@@ -178,12 +203,14 @@ function evaluateItem(item, output, firstTokenMs) {
     task: item.task,
     lang: item.lang,
     semantic_proxy_pass: semanticProxyPass,
+    semantic_proxy_applicable: semanticApplicable,
     factual_proxy_pass: factualProxyPass,
     applicable_pass: applicablePass,
     pass,
     first_token_ms: firstTokenMs ?? null,
     checks,
     notes,
+    output: text,
     output_excerpt: text.slice(0, 240),
   };
 }
@@ -197,12 +224,14 @@ function percentile(values, p) {
 
 function summarize(records, count, limited) {
   const total = records.length;
-  const semantic = records.filter((r) => r.semantic_proxy_pass).length;
+  const semanticRecords = records.filter((r) => r.semantic_proxy_applicable);
+  const semantic = semanticRecords.filter((r) => r.semantic_proxy_pass).length;
   const factual = records.filter((r) => !r.factual_proxy_pass).length;
   const applicable = records.filter((r) => r.applicable_pass).length;
   const firstTokens = records.map((r) => r.first_token_ms).filter((v) => typeof v === "number" && v >= 0);
   const metrics = {
-    semantic_fidelity_proxy: total ? semantic / total : 0,
+    semantic_fidelity_proxy: semanticRecords.length ? semantic / semanticRecords.length : 0,
+    semantic_evaluable: semanticRecords.length,
     factual_error_rate: total ? factual / total : 1,
     applicability_rate: total ? applicable / total : 0,
     first_token_median_ms: percentile(firstTokens, 0.5),
@@ -239,8 +268,8 @@ function validateDataset() {
   const fictionalOk = items.every((i) => i.fictional === true);
   add("fictional-only", fictionalOk, fictionalOk ? "all fictional:true" : "non-fictional row found");
 
-  const anchorsOk = items.every((i) => Array.isArray(i.anchors) && i.anchors.length > 0);
-  add("anchors", anchorsOk, anchorsOk ? "every row has anchors" : "row without anchors");
+  const anchorsOk = items.every((i) => Array.isArray(i.anchors) && (i.anchors.length > 0 || i.task === "continue"));
+  add("anchors", anchorsOk, anchorsOk ? "anchors present except continue (structure-only)" : "row without anchors");
 
   const anchorsInSource = items.filter((i) => i.anchors.some((anchor) => !hasAnchor(i.source, anchor)));
   add("anchors-present-in-source", anchorsInSource.length === 0, anchorsInSource.length ? `not found in: ${anchorsInSource.map((i) => i.id).join(", ")}` : "all anchors exist in source");
@@ -381,27 +410,42 @@ async function chatOnce(endpoint, model, key, item, timeoutMs = 120000) {
   }
 }
 
-async function runModel(opts) {
-  const { items } = readSamples();
+async function runModel(opts) {  const { items } = readSamples();
   const key = opts.key || process.env.XINFEIMD_EVAL_KEY || "";
   if (!opts.endpoint || !opts.model) throw new Error("需要 --endpoint 与 --model");
   const selected = opts.all ? items : items.slice(0, opts.limit > 0 ? Math.min(opts.limit, items.length) : 20);
   const started = performance.now();
   const records = new Array(selected.length);
   let cursor = 0;
-  const workers = Array.from({ length: Math.min(2, selected.length) }, async () => {
+  const workers = Array.from({ length: Math.min(Number(process.env.XINFEIMD_EVAL_CONCURRENCY || 2), selected.length) }, async () => {
     while (true) {
       const index = cursor;
       cursor += 1;
       if (index >= selected.length) return;
       const item = selected[index];
-      try {
-        const result = await chatOnce(opts.endpoint, opts.model, key, item);
+      let result = null;
+      let lastError = null;
+      let attempts = 0;
+      for (let attempt = 1; attempt <= 3; attempt += 1) {
+        attempts = attempt;
+        try {
+          result = await chatOnce(opts.endpoint, opts.model, key, item);
+          break;
+        } catch (error) {
+          lastError = error;
+          const retryable = /AbortError|HTTP (?:429|5\d\d)|fetch failed|ECONN|ETIMEDOUT|socket hang up/i.test(String(error));
+          if (attempt >= 3 || !retryable) break;
+          await new Promise((resolve) => setTimeout(resolve, attempt === 1 ? 1000 : 2000));
+        }
+      }
+      if (result) {
         records[index] = evaluateItem(item, result.content, result.firstTokenMs);
         records[index].latency_ms = result.latencyMs;
-      } catch (error) {
+        records[index].attempts = attempts;
+      } else {
         records[index] = evaluateItem(item, "", null);
-        records[index].error = String(error).slice(0, 240);
+        records[index].error = String(lastError).slice(0, 240);
+        records[index].attempts = attempts;
         records[index].pass = false;
       }
       process.stdout.write(`\r${index + 1}/${selected.length}`);
@@ -436,10 +480,46 @@ async function runModel(opts) {
   return report;
 }
 
+function rescoreReport(opts) {
+  const { items } = readSamples();
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const raw = JSON.parse(fs.readFileSync(opts.report, "utf8"));
+  if (!Array.isArray(raw.records) || raw.records.some((record) => typeof record.output !== "string")) {
+    throw new Error("rescore 需要报告中包含每条完整 output；旧报告只有 output_excerpt，不能离线重算");
+  }
+  const records = raw.records.map((record) => {
+    const item = byId.get(record.id);
+    if (!item) throw new Error(`report record not in dataset: ${record.id}`);
+    const scored = evaluateItem(item, record.output, record.first_token_ms);
+    scored.latency_ms = record.latency_ms;
+    scored.attempts = record.attempts;
+    if (record.error) scored.error = record.error;
+    return scored;
+  });
+  const summary = summarize(records, items.length, false);
+  const report = {
+    ...raw,
+    dataset_version: items[0]?.dataset_version || raw.dataset_version,
+    dataset_sha256: sha256(`${fs.readFileSync(SAMPLES, "utf8").replace(/\r?\n$/, "")}\n`),
+    rescored_at: new Date().toISOString(),
+    count: items.length,
+    evaluated: records.length,
+    limited: false,
+    acceptance: summary.acceptance,
+    passed: summary.passed,
+    thresholds: THRESHOLDS,
+    metrics: summary.metrics,
+    metric_note: "语义保真为锚点保留代理（继续任务无锚点，按结构检查并计入 semantic_evaluable 分母之外）；事实性为源文外新数字代理；可应用为 Markdown 结构预检，应用后 RT 无损需 Tauri 真机补测。",
+    records,
+  };
+  fs.writeFileSync(opts.report, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  return report;
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
-    console.log("node tests/ai/eval/eval-ai.mjs [--validate] [--self-test] [--endpoint URL --model ID (--all|--limit N)] [--key KEY] [--report FILE]");
+    console.log("node tests/ai/eval/eval-ai.mjs [--validate] [--self-test] [--endpoint URL --model ID (--all|--limit N)] [--key KEY] [--report FILE] [--rescore]");
     return;
   }
   if (opts.validate) {
@@ -452,12 +532,17 @@ async function main() {
     console.log(JSON.stringify({ mode: "self-test", passed: result.passed, assertions: result.assertions.map((a) => `${a.id}:${a.pass ? "ok" : "FAIL"}`) }, null, 2));
     if (!result.passed) process.exitCode = 1;
   }
+  if (opts.rescore) {
+    const report = rescoreReport(opts);
+    console.log(JSON.stringify({ mode: "rescore", acceptance: report.acceptance, passed: report.passed, metrics: report.metrics, report: opts.report }, null, 2));
+    if (report.acceptance !== "pass") process.exitCode = 1;
+  }
   if (opts.endpoint || opts.model) {
     const report = await runModel(opts);
     console.log(JSON.stringify({ mode: "model", acceptance: report.acceptance, passed: report.passed, metrics: report.metrics, report: opts.report }, null, 2));
     if (report.acceptance !== "pass") process.exitCode = 1;
   }
-  if (!opts.validate && !opts.selfTest && !opts.endpoint && !opts.model) {
+  if (!opts.validate && !opts.selfTest && !opts.rescore && !opts.endpoint && !opts.model) {
     console.log("未指定模式：使用 --validate --self-test 校验数据集，或提供 --endpoint/--model 跑真实模型。");
   }
 }

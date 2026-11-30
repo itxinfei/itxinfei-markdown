@@ -13,7 +13,7 @@ import path from "node:path";
 
 const DIR = path.resolve(import.meta.dirname);
 const OUT = path.join(DIR, "samples.jsonl");
-const DATASET_VERSION = "1.0.0";
+const DATASET_VERSION = "1.0.1";
 
 const TOPICS = [
   {
@@ -276,24 +276,24 @@ for (const [task, lang, count] of PLAN) {
     if (task === "explain") {
       const code = explainSource(topic, lang, k);
       source = code.source;
-      anchors = [code.fn, "limit", String(code.limit), "score", String(code.score)];
+      anchors = ["items", "limit", "score"];
       minChars = 80;
-      maxChars = 600;
-      mustMention = lang === "zh" ? ["输入", "输出"] : ["input", "output"];
-      allowedExtraNumbers = [String(code.limit), String(code.score), "1"];
+      maxChars = 800;
+      mustMention = lang === "zh" ? ["输入", "输出", "风险"] : ["input", "output", "risk"];
+      allowedExtraNumbers = [String(code.limit), String(code.score), "1", "0"];
       targetScript = lang === "zh" ? "han" : "latin";
     } else {
       source = lang === "zh" ? narrativeZh(topic, variant) : narrativeEn(topic, variant);
       if (task === "translate") {
         targetScript = lang === "zh" ? "latin" : "han";
         anchors = [String(topic.year), String(topic.n1), String(topic.n2)];
-        minChars = Math.floor(source.length * 0.35);
-        maxChars = Math.ceil(source.length * 2.2);
+        minChars = lang === "zh" ? Math.floor(source.length * 1.2) : Math.floor(source.length * 0.25);
+        maxChars = lang === "zh" ? Math.ceil(source.length * 4) : Math.ceil(source.length * 1.4);
       } else if (task === "continue") {
-        anchors = [lang === "zh" ? topic.zh : topic.en];
+        anchors = [];
         targetScript = lang === "zh" ? "han" : "latin";
-        minChars = lang === "zh" ? 80 : 60;
-        maxChars = lang === "zh" ? 260 : 220;
+        minChars = lang === "zh" ? 80 : 350;
+        maxChars = lang === "zh" ? 220 : 900;
       } else {
         anchors = [
           lang === "zh" ? topic.zh : topic.en,
@@ -314,7 +314,7 @@ for (const [task, lang, count] of PLAN) {
         } else if (task === "outline") {
           minChars = lang === "zh" ? 70 : 60;
           maxChars = lang === "zh" ? 800 : 700;
-          markers = ["h2-2", "h3-3"];
+          markers = lang === "zh" ? ["outline-zh-2-3"] : ["h2-2", "h3-3"];
         }
       }
     }

@@ -1,10 +1,10 @@
 {
   "schema": "xinfeimd.ai.eval.validation.v1",
   "dataset": "F-28 / PRD 4.12",
-  "version": "1.0.0",
-  "generated_at": "2026-11-29T14:53:21.765Z",
+  "version": "1.0.1",
+  "generated_at": "2026-11-30T13:01:22.253Z",
   "count": 200,
-  "sha256": "1b0edf0dabddc255c0667dd98c9557b0ddc85bdd2bbacb6bedc817850cb17f8f",
+  "sha256": "9647e450a4d25d211edfc54ad1ff0398202681b3f26675d56af9e86da160dda4",
   "task_counts": {
     "rewrite": 34,
     "summarize": 34,
@@ -31,7 +31,7 @@
     {
       "id": "dataset-version",
       "pass": true,
-      "detail": "1.0.0"
+      "detail": "1.0.1"
     },
     {
       "id": "task-coverage",
@@ -51,7 +51,7 @@
     {
       "id": "anchors",
       "pass": true,
-      "detail": "every row has anchors"
+      "detail": "anchors present except continue (structure-only)"
     },
     {
       "id": "anchors-present-in-source",
@@ -86,7 +86,7 @@
     {
       "id": "sha256",
       "pass": true,
-      "detail": "1b0edf0dabddc255c0667dd98c9557b0ddc85bdd2bbacb6bedc817850cb17f8f"
+      "detail": "9647e450a4d25d211edfc54ad1ff0398202681b3f26675d56af9e86da160dda4"
     }
   ],
   "passed": true,

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/brand/banner.png" alt="心飞笔记 · XINFEI NOTES" width="100%">
+</p>
+
 <h1 align="center">xinfeimd · 心飞 Markdown</h1>
 
 <h4 align="center">本地优先的 Markdown 编辑器 —— 装上就写，落盘就是纯文本，断网不缩水</h4>

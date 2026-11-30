@@ -11,7 +11,10 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { invoke } from "@tauri-apps/api/core";
 import { useAi, type AiChatResult } from "../composables/useAi";
 
-const props = defineProps<{ getEditorView: () => EditorView | null }>();
+const props = defineProps<{
+  getEditorView: () => EditorView | null;
+  replaceMarkdown: (from: number, to: number, markdown: string) => { ok: boolean; error?: string };
+}>();
 
 type Scope = "selection" | "paragraph" | "document";
 type TaskId = "continue" | "rewrite" | "translate" | "summarize" | "outline" | "explain" | "custom";
@@ -375,7 +378,11 @@ function applyResult(): void {
     return;
   }
   try {
-    view.dispatch(view.state.tr.insertText(value.content, range.from, range.to));
+    const appliedResult = props.replaceMarkdown(range.from, range.to, value.content);
+    if (!appliedResult.ok) {
+      errorText.value = appliedResult.error || "应用失败";
+      return;
+    }
     applied.value = true;
     errorText.value = "";
     status.value = "已应用为可撤销编辑；保存仍由你决定";

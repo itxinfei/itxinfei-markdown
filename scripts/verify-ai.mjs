@@ -61,7 +61,7 @@ const server = http.createServer((req, res) => {
           "Cache-Control": "no-cache",
           Connection: "keep-alive",
         });
-        const chunks = ["这是", "本地假模型", "返回的", "流式改写建议。"];
+        const chunks = ["## 本地假模型\n", "- 返回的", "流式", "改写建议。"];
         let index = 0;
         const timer = setInterval(() => {
           if (index < chunks.length) {
@@ -238,11 +238,14 @@ const target = await ev(`(() => {
   return { x: Math.floor(r.left), y: Math.floor(r.top + r.height / 2), w: Math.ceil(r.width) };
 })()`);
 if (!target) throw new Error("未找到选区目标段落");
-await send("Input.dispatchMouseEvent", { type: "mousePressed", x: target.x + 2, y: target.y, button: "left", clickCount: 1 });
-await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: target.x + target.w - 4, y: target.y, button: "left" });
-await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: target.x + target.w - 4, y: target.y, button: "left", clickCount: 1 });
+const clickX = target.x + Math.floor(target.w / 2);
+for (let clickCount = 1; clickCount <= 3; clickCount += 1) {
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: clickX, y: target.y, button: "left", clickCount });
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: clickX, y: target.y, button: "left", clickCount });
+}
 await sleep(400);
 const selectedText = await ev(`document.getSelection()?.toString() || ''`);
+if (!selectedText) throw new Error("三击未选中整段");
 
 /* 生成建议：此时必须先弹确认，服务端请求数不得增加。 */
 await ev(`[...document.querySelectorAll('.ai-cap-btn')].find(n => n.textContent?.trim() === '改写')?.click()`);
@@ -357,6 +360,9 @@ const applied = await ev(`(() => ({
   editor: document.querySelector('.ProseMirror')?.textContent || '',
   appliedLabel: [...document.querySelectorAll('button')].some(n => n.textContent?.trim() === '已应用'),
   history: localStorage.getItem('xinfeimd-ai-history') ? JSON.parse(localStorage.getItem('xinfeimd-ai-history')).length : 0,
+  heading: [...document.querySelectorAll('.ProseMirror h2')].find(n => n.textContent?.includes('本地假模型'))?.textContent || '',
+  listText: [...document.querySelectorAll('.ProseMirror li')].map(n => n.textContent).join('|'),
+  literalHash: (document.querySelector('.ProseMirror')?.textContent || '').includes('## '),
 }))()`);
 
 /* 自动重试：假服务先回 503，再成功；配置 1 次 → 恰两次请求，日志记 attempts=2。 */
@@ -508,9 +514,9 @@ rec("COST", resultState.status.includes("¥0.006500") && Math.abs((logState.entr
 rec("REQ-LOG", logBefore === null && logState.logEnabled === "1" && logState.count === 1 && logState.entry?.status === "success" && !logState.containsKey && !logState.containsContent && regenConfirm.includes("25 字"),
   { logBefore, logState, regenConfirm },
   "默认关闭且首轮无日志；开启后仅记元数据，重生成再次确认，日志无密钥/正文");
-rec("APPLY", applied.editor.includes("本地假模型") && applied.appliedLabel && applied.history >= 1,
+rec("APPLY", applied.editor.includes("本地假模型") && applied.appliedLabel && applied.history >= 1 && applied.heading.includes("本地假模型") && applied.listText.includes("流式改写建议") && !applied.literalHash,
   { applied, history: applied.history },
-  "建议应用到编辑器（可撤销事务），本地记录增加");
+  "建议按 Markdown 解析应用：标题成为 h2、列表成为 li，不残留 ## 字面量，事务可撤销");
 rec("RETRY-CFG", retryConfig.value === "1" && retryConfig.options.length === 4 && retryConfig.options.includes("不重试"),
   { ...retryConfig },
   "失败重试默认 1 次，可选 0/1/2/3 次");

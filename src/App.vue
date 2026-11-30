@@ -379,6 +379,10 @@ watch(currentTheme, syncThemeMenuChecks);
 function getEditorView() {
   return editorRef.value?.getView() ?? null;
 }
+
+function replaceMarkdown(from: number, to: number, markdown: string): { ok: boolean; error?: string } {
+  return editorRef.value?.replaceMarkdown(from, to, markdown) ?? { ok: false, error: "编辑器未就绪" };
+}
 const commands = useEditorCommands(getEditorView);
 
 /* UI-L03 / UI-K04 / UI-W01 / UI-K11：查找替换条与快速打开均为编辑区浮层，
@@ -1303,6 +1307,7 @@ const zoomStyle = computed(() => String(zoom.value));
          文件名与脏标记由状态栏呈现，DOM 顶部零占用。 -->
     <Sidebar
       :get-editor-view="getEditorView"
+      :replace-markdown="replaceMarkdown"
       :current-doc-path="filePath"
       @open-file="onOpenFile"
       @command="dispatchMenu"

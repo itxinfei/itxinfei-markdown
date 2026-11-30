@@ -27,7 +27,11 @@ function setEditable(value: boolean): void {
   inner.value?.setEditable(value);
 }
 
-defineExpose({ readMarkdown, writeMarkdown, getView, setEditable });
+function replaceMarkdown(from: number, to: number, markdown: string): { ok: boolean; error?: string } {
+  return inner.value?.replaceMarkdown(from, to, markdown) ?? { ok: false, error: "编辑器未就绪" };
+}
+
+defineExpose({ readMarkdown, writeMarkdown, getView, setEditable, replaceMarkdown });
 </script>
 
 <template>

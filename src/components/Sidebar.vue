@@ -9,6 +9,7 @@ import AiPanel from "./AiPanel.vue";
 
 defineProps<{
   getEditorView: () => EditorView | null;
+  replaceMarkdown: (from: number, to: number, markdown: string) => { ok: boolean; error?: string };
   currentDocPath?: string;
 }>();
 const emit = defineEmits<{
@@ -97,7 +98,7 @@ function onResizeEnd(): void {
         </div>
         <OutlinePanel v-show="activeView === 'outline'" :get-editor-view="getEditorView" />
         <LinkPanel v-show="activeView === 'links'" :doc-path="currentDocPath" @open-file="(p, c) => emit('open-file', p, c)" />
-        <AiPanel v-show="activeView === 'ai'" :get-editor-view="getEditorView" />
+        <AiPanel v-show="activeView === 'ai'" :get-editor-view="getEditorView" :replace-markdown="replaceMarkdown" />
       </div>
 
       <!-- CR-83：底部三入口为特色保留项。主页接快速打开、设置接偏好弹窗；

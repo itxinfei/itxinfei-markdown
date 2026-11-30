@@ -27,7 +27,7 @@ const TASKS: TaskDef[] = [
   { id: "rewrite", label: "改写", instruction: "重写以下内容，保持原意与事实，语气更清晰自然，只输出改写后的正文。" },
   { id: "translate", label: "翻译", instruction: "把以下内容翻译成中文；若原文已是中文则译为英文，保持 Markdown 结构，只输出译文。" },
   { id: "summarize", label: "摘要", instruction: "用 3～5 条要点总结以下内容，保留关键结论，只输出摘要正文。" },
-  { id: "outline", label: "大纲", instruction: "为以下内容生成两级 Markdown 标题大纲，只输出大纲。" },
+  { id: "outline", label: "大纲", instruction: "用与原文相同的语言生成三级 Markdown 标题大纲：用至少 2 个二级标题（##）作为一级分组，每组下用三级标题（###）写至少 3 个；禁止使用四级标题（####）；原文中的每个数字、人名、地名都必须出现。只输出大纲。" },
   { id: "explain", label: "解释", instruction: "解释以下代码或公式的作用与关键点，先结论后要点，只输出解释。" },
   { id: "custom", label: "自定义", instruction: "按用户指令处理以下内容。" },
 ];

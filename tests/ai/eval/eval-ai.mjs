@@ -31,18 +31,21 @@ const THRESHOLDS = {
 };
 
 function parseArgs(argv) {
-  const opts = { validate: false, selfTest: false, rescore: false, all: false, limit: 0, endpoint: "", model: "", key: "", report: REPORT_OUT, help: false };
+  const opts = { validate: false, selfTest: false, rescore: false, all: false, limit: 0, endpoint: "", model: "", key: "", task: "", lang: "", promptVariant: "", report: REPORT_OUT, help: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--validate") opts.validate = true;
     else if (arg === "--self-test") opts.selfTest = true;
     else if (arg === "--rescore") opts.rescore = true;
+    else if (arg === "--prompt-variant") opts.promptVariant = argv[++i] || "";
     else if (arg === "--all") opts.all = true;
     else if (arg === "--help" || arg === "-h") opts.help = true;
     else if (arg === "--endpoint") opts.endpoint = argv[++i] || "";
     else if (arg === "--model") opts.model = argv[++i] || "";
     else if (arg === "--key") opts.key = argv[++i] || "";
     else if (arg === "--limit") opts.limit = Number(argv[++i] || 0);
+    else if (arg === "--task") opts.task = argv[++i] || "";
+    else if (arg === "--lang") opts.lang = argv[++i] || "";
     else if (arg === "--report") opts.report = path.resolve(argv[++i] || REPORT_OUT);
     else throw new Error(`unknown argument: ${arg}`);
   }
@@ -410,11 +413,26 @@ async function chatOnce(endpoint, model, key, item, timeoutMs = 120000) {
   }
 }
 
-async function runModel(opts) {  const { items } = readSamples();
+async function runModel(opts) {
+  const { items } = readSamples();
   const key = opts.key || process.env.XINFEIMD_EVAL_KEY || "";
   if (!opts.endpoint || !opts.model) throw new Error("需要 --endpoint 与 --model");
-  const selected = opts.all ? items : items.slice(0, opts.limit > 0 ? Math.min(opts.limit, items.length) : 20);
+  let selected = opts.all ? items : items.slice(0, opts.limit > 0 ? Math.min(opts.limit, items.length) : 20);
+  if (opts.task) selected = selected.filter((item) => item.task === opts.task);
+  if (opts.lang) selected = selected.filter((item) => item.lang === opts.lang);
+  if (opts.promptVariant === "outline-strict") {
+    selected = selected.map((item) => item.task === "outline"
+      ? {
+        ...item,
+        instruction: item.lang === "zh"
+          ? "用中文为下面这段文字生成三级 Markdown 标题大纲：用至少 2 个 `##` 作为一级分组，每组下用 `###` 写至少 3 个三级标题；禁止使用四级标题（####）；原文中的每个数字、人名、地名都必须出现在大纲中。只输出大纲。"
+          : "Create a three-level Markdown outline in English: use at least 2 `##` groups, each with `###` subheadings (at least 3 H3 total). Never use H4 (####). Every number, person and place name from the source must appear in the outline. Output only the outline.",
+      }
+      : item);
+  }
+  const limited = !opts.all || Boolean(opts.task) || Boolean(opts.lang) || Boolean(opts.promptVariant);
   const started = performance.now();
+  if (!selected.length) throw new Error("筛选后没有样本");
   const records = new Array(selected.length);
   let cursor = 0;
   const workers = Array.from({ length: Math.min(Number(process.env.XINFEIMD_EVAL_CONCURRENCY || 2), selected.length) }, async () => {
@@ -454,7 +472,7 @@ async function runModel(opts) {  const { items } = readSamples();
   await Promise.all(workers);
   process.stdout.write("\n");
 
-  const summary = summarize(records.filter(Boolean), items.length, !opts.all);
+  const summary = summarize(records.filter(Boolean), selected.length, limited);
   let host = "";
   try { host = new URL(opts.endpoint).host; } catch { host = "invalid-endpoint"; }
   const report = {
@@ -467,7 +485,10 @@ async function runModel(opts) {  const { items } = readSamples();
     model: opts.model,
     count: items.length,
     evaluated: records.length,
-    limited: !opts.all,
+    limited,
+    task_filter: opts.task || null,
+    lang_filter: opts.lang || null,
+    prompt_variant: opts.promptVariant || null,
     acceptance: summary.acceptance,
     passed: summary.passed,
     thresholds: THRESHOLDS,
@@ -519,7 +540,7 @@ function rescoreReport(opts) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
-    console.log("node tests/ai/eval/eval-ai.mjs [--validate] [--self-test] [--endpoint URL --model ID (--all|--limit N)] [--key KEY] [--report FILE] [--rescore]");
+    console.log("node tests/ai/eval/eval-ai.mjs [--validate] [--self-test] [--endpoint URL --model ID (--all|--limit N) [--task TASK] [--lang zh|en] [--prompt-variant outline-strict]] [--key KEY] [--report FILE] [--rescore]");
     return;
   }
   if (opts.validate) {

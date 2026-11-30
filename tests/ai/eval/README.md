@@ -57,3 +57,11 @@ node tests/ai/eval/eval-ai.mjs --rescore --report tests/ai/eval/report.json
 - 结果：语义 **95.2%**（158/166）、事实 **0.5%**（1/200）、可应用 **93.5%**（187/200）、首字中位 **17,862 ms** / P95 **54,970 ms**。
 - 可应用率差 3 条到 95%：11 条大纲只出两级、1 条英文续写超词数、1 条英文解释仍是中文；事实错误 1 条为 2023 写成 2003。
 - **F-28 判 fail，不签字**；首字结论仅适用于公网 `auto`，PRD 的 ≤2 s 仍需固定测试机 + 本地小模型复测。详见 `docs/evidence/cr102-ai-eval-full-run.md`。
+
+## 大纲提示 A/B（outline-strict）
+
+- 产品提示改为「至少 2 个 `##` 分组、组内 `###`、总计至少 3 个、禁用 `####`、保留每个数字/人名/地名」。
+- 只重跑 34 条大纲：可应用 **34/34**、全过 **31/34**、语义代理 **91.2%**、事实 **0**；同一批基线为可应用 23/34、全过 21/34。
+- 复跑命令：
+  `node tests/ai/eval/eval-ai.mjs --endpoint https://api.hcnsec.cn/v1 --model auto --all --task outline --prompt-variant outline-strict --report tests/ai/eval/outline-strict-report.json`
+- 随后一次 200 条全量复跑因网关 `auto` 路由到无可用通道，28 条在 3 次重试后仍返回 HTTP 500 空输出，该次结果作废；上表 93.5% 仍来自原来的干净全量，未被 strict 提示改写。

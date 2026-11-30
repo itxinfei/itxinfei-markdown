@@ -1,0 +1,384 @@
+use serde::Serialize;
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+const MAX_FILES: usize = 2000;
+const MAX_FILE_BYTES: u64 = 2 * 1024 * 1024;
+const CHUNK_LINES: usize = 20;
+const CHUNK_OVERLAP: usize = 5;
+const EMBED_DIMS: usize = 128;
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "snake_case")]
+pub struct RagHit {
+    pub path: String,
+    pub start_line: usize,
+    pub end_line: usize,
+    pub score: f64,
+    pub snippet: String,
+}
+
+#[derive(Serialize, Debug)]
+#[serde(rename_all = "snake_case")]
+pub struct RagSearchResult {
+    pub root: String,
+    pub files: usize,
+    pub chunks: usize,
+    pub hits: Vec<RagHit>,
+}
+
+struct Chunk {
+    path: String,
+    start_line: usize,
+    end_line: usize,
+    text: String,
+    tokens: Vec<String>,
+    embedding: Vec<f32>,
+}
+
+fn is_cjk(c: char) -> bool {
+    matches!(c as u32, 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF)
+}
+
+fn tokenize(input: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut ascii = String::new();
+    let mut cjk = String::new();
+    let flush_ascii = |buf: &mut String, out: &mut Vec<String>| {
+        if buf.len() >= 2 {
+            out.push(buf.to_lowercase());
+        } else if buf.len() == 1 && buf.chars().all(|c| c.is_ascii_digit()) {
+            out.push(buf.clone());
+        }
+        buf.clear();
+    };
+    let flush_cjk = |buf: &mut String, out: &mut Vec<String>| {
+        let chars: Vec<char> = buf.chars().collect();
+        if chars.len() == 1 {
+            out.push(chars[0].to_string());
+        } else {
+            for pair in chars.windows(2) {
+                out.push(format!("{}{}", pair[0], pair[1]));
+            }
+        }
+        buf.clear();
+    };
+    for c in input.chars() {
+        if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+            flush_cjk(&mut cjk, &mut tokens);
+            ascii.push(c);
+        } else if is_cjk(c) {
+            flush_ascii(&mut ascii, &mut tokens);
+            cjk.push(c);
+        } else {
+            flush_ascii(&mut ascii, &mut tokens);
+            flush_cjk(&mut cjk, &mut tokens);
+        }
+    }
+    flush_ascii(&mut ascii, &mut tokens);
+    flush_cjk(&mut cjk, &mut tokens);
+    tokens
+}
+
+fn fnv1a(token: &str) -> u64 {
+    let mut hash = 0xcbf29ce484222325u64;
+    for byte in token.as_bytes() {
+        hash ^= *byte as u64;
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    hash
+}
+
+/* 本地哈希 embedding：不下载模型/不联网，把 token 哈希到固定维度并 L2 归一。
+   语义能力有限，只作为词面 BM25 的补充信号，报告中如实标注。 */
+fn embed(tokens: &[String]) -> Vec<f32> {
+    let mut vector = vec![0f32; EMBED_DIMS];
+    for token in tokens {
+        let hash = fnv1a(token);
+        let index = (hash as usize) % EMBED_DIMS;
+        vector[index] += if hash & 1 == 0 { 1.0 } else { -1.0 };
+    }
+    let norm = vector.iter().map(|v| v * v).sum::<f32>().sqrt();
+    if norm > 0.0 {
+        for value in &mut vector {
+            *value /= norm;
+        }
+    }
+    vector
+}
+
+fn cosine(a: &[f32], b: &[f32]) -> f32 {
+    a.iter().zip(b.iter()).map(|(x, y)| x * y).sum()
+}
+
+fn skip_dir(name: &str) -> bool {
+    name.starts_with('.')
+        || matches!(
+            name,
+            "node_modules" | "target" | "dist" | "build" | "vendor" | "coverage"
+        )
+}
+
+fn collect_markdown(root: &Path, dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
+    if depth > 8 || out.len() >= MAX_FILES {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        if out.len() >= MAX_FILES {
+            return;
+        }
+        let path = entry.path();
+        let Ok(meta) = entry.metadata() else { continue };
+        if meta.is_dir() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if !skip_dir(&name) {
+                collect_markdown(root, &path, depth + 1, out);
+            }
+        } else if meta.is_file() && meta.len() <= MAX_FILE_BYTES {
+            let ext = path
+                .extension()
+                .and_then(|value| value.to_str())
+                .unwrap_or("")
+                .to_lowercase();
+            if ext == "md" || ext == "markdown" {
+                out.push(path);
+            }
+        }
+    }
+}
+
+fn make_chunks(path: &Path, root: &Path) -> Vec<Chunk> {
+    let Ok(text) = fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    let lines: Vec<&str> = text.lines().collect();
+    if lines.is_empty() {
+        return Vec::new();
+    }
+    let relative = path
+        .strip_prefix(root)
+        .unwrap_or(path)
+        .to_string_lossy()
+        .replace('\\', "/");
+    let mut chunks = Vec::new();
+    let mut start = 0usize;
+    while start < lines.len() {
+        let end = (start + CHUNK_LINES).min(lines.len());
+        let body = lines[start..end].join("\n");
+        if body.trim().chars().count() >= 12 {
+            let tokens = tokenize(&body);
+            if !tokens.is_empty() {
+                chunks.push(Chunk {
+                    path: relative.clone(),
+                    start_line: start + 1,
+                    end_line: end,
+                    text: body,
+                    embedding: embed(&tokens),
+                    tokens,
+                });
+            }
+        }
+        if end >= lines.len() {
+            break;
+        }
+        start = end.saturating_sub(CHUNK_OVERLAP);
+    }
+    chunks
+}
+
+fn best_line(text: &str, start_line: usize, query: &str, query_tokens: &[String]) -> (usize, String) {
+    let needle = query.trim().to_lowercase();
+    let mut best_index = 0usize;
+    let mut best_score = 0usize;
+    let mut best_text = String::new();
+    for (index, line) in text.lines().enumerate() {
+        let lower = line.to_lowercase();
+        let mut score = 0usize;
+        if needle.len() > 2 && lower.contains(&needle) {
+            score += 10;
+        }
+        for token in query_tokens {
+            if lower.contains(token) {
+                score += 1;
+            }
+        }
+        if score > best_score {
+            best_score = score;
+            best_index = index;
+            best_text = line.to_string();
+        }
+    }
+    let from = best_index.saturating_sub(1);
+    let to = (best_index + 2).min(text.lines().count());
+    let snippet = text
+        .lines()
+        .skip(from)
+        .take(to - from)
+        .collect::<Vec<_>>()
+        .join("\n")
+        .chars()
+        .take(1200)
+        .collect::<String>();
+    let line = start_line + if best_text.is_empty() { 0 } else { best_index };
+    (line, snippet)
+}
+
+fn search_documents(root: &Path, query: &str, limit: usize) -> Result<RagSearchResult, String> {
+    let root = root
+        .canonicalize()
+        .map_err(|error| format!("工作区路径无效：{error}"))?;
+    if !root.is_dir() {
+        return Err("工作区根必须是文件夹".into());
+    }
+    let query = query.trim();
+    if query.is_empty() {
+        return Err("问题为空".into());
+    }
+    let limit = limit.clamp(1, 10);
+    let mut paths = Vec::new();
+    collect_markdown(&root, &root, 0, &mut paths);
+    let mut chunks: Vec<Chunk> = Vec::new();
+    for path in &paths {
+        chunks.extend(make_chunks(path, &root));
+    }
+    let files = paths.len();
+    let total_chunks = chunks.len();
+    if chunks.is_empty() {
+        return Ok(RagSearchResult {
+            root: root.to_string_lossy().to_string(),
+            files,
+            chunks: total_chunks,
+            hits: Vec::new(),
+        });
+    }
+    let query_tokens = tokenize(query);
+    if query_tokens.is_empty() {
+        return Ok(RagSearchResult {
+            root: root.to_string_lossy().to_string(),
+            files,
+            chunks: total_chunks,
+            hits: Vec::new(),
+        });
+    }
+    let mut df: HashMap<&str, usize> = HashMap::new();
+    for token in &query_tokens {
+        let count = chunks
+            .iter()
+            .filter(|chunk| chunk.tokens.iter().any(|item| item == token))
+            .count();
+        df.insert(token.as_str(), count);
+    }
+    let query_embedding = embed(&query_tokens);
+    let average_len = chunks
+        .iter()
+        .map(|chunk| chunk.tokens.len())
+        .sum::<usize>() as f64
+        / chunks.len() as f64;
+    let n = chunks.len() as f64;
+    let lower_query = query.to_lowercase();
+    let mut scored: Vec<(f64, usize)> = chunks
+        .iter()
+        .enumerate()
+        .map(|(index, chunk)| {
+            let length = chunk.tokens.len() as f64;
+            let mut bm25 = 0.0f64;
+            for token in &query_tokens {
+                let count = chunk.tokens.iter().filter(|item| item == &token).count() as f64;
+                if count == 0.0 {
+                    continue;
+                }
+                let df_value = *df.get(token.as_str()).unwrap_or(&0) as f64;
+                let idf = ((n - df_value + 0.5) / (df_value + 0.5) + 1.0).ln();
+                let tf = count * 2.2 / (count + 1.2 * (0.4 + 0.6 * length / average_len.max(1.0)));
+                bm25 += idf * tf;
+            }
+            let lexical = (bm25 / 12.0).min(1.0);
+            let global = cosine(&query_embedding, &chunk.embedding).max(0.0) as f64;
+            let phrase = if lower_query.chars().count() > 3
+                && chunk.text.to_lowercase().contains(&lower_query)
+            {
+                0.15
+            } else {
+                0.0
+            };
+            /* 哈希 embedding 只做补充：没有任何词面命中时直接判 0，
+               避免哈希碰撞把无关段落当作“依据”。 */
+            if bm25 <= 0.0 && phrase == 0.0 {
+                (0.0, index)
+            } else {
+                (lexical * 0.65 + global * 0.2 + phrase, index)
+            }
+        })
+        .collect();
+    scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+    let mut hits = Vec::new();
+    for (score, index) in scored.into_iter().take(limit) {
+        if score <= 0.0 {
+            break;
+        }
+        let chunk = &chunks[index];
+        let (line, snippet) = best_line(&chunk.text, chunk.start_line, query, &query_tokens);
+        hits.push(RagHit {
+            path: chunk.path.clone(),
+            start_line: line,
+            end_line: (line + 2).min(chunk.end_line),
+            score: (score * 1000.0).round() / 1000.0,
+            snippet,
+        });
+    }
+    Ok(RagSearchResult {
+        root: root.to_string_lossy().to_string(),
+        files,
+        chunks: total_chunks,
+        hits,
+    })
+}
+
+#[tauri::command]
+pub fn rag_search(root: String, query: String, limit: Option<usize>) -> Result<RagSearchResult, String> {
+    search_documents(Path::new(&root), &query, limit.unwrap_or(5))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn retrieval_hits_at_least_95_percent_over_200_queries() {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("xinfeimd-rag-{stamp}"));
+        fs::create_dir_all(&root).unwrap();
+        let mut expected = Vec::new();
+        for index in 0..200 {
+            let code = format!("ALPHA-{index:04}");
+            let path = root.join(format!("doc-{index:04}.md"));
+            let body = format!(
+                "# 项目 {code}\n\n第 1 段：这是用于检索的虚构项目记录。\n\n第 2 段：代号 {code} 的负责人与交付时间记录。\n\n第 3 段：编号 {code} 的复核结论为通过。\n"
+            );
+            fs::write(&path, body).unwrap();
+            expected.push((format!("doc-{index:04}.md"), 7usize));
+        }
+        let mut hit = 0usize;
+        for (index, (file, line)) in expected.iter().enumerate() {
+            let code = format!("ALPHA-{index:04}");
+            let result = search_documents(&root, &format!("{code} 复核结论"), 5).unwrap();
+            if result
+                .hits
+                .iter()
+                .any(|item| item.path == file.as_str() && item.start_line <= *line && item.end_line >= *line)
+            {
+                hit += 1;
+            }
+        }
+        let rate = hit as f64 / 200.0;
+        eprintln!("RAG retrieval hit: {hit}/200 = {:.1}%", rate * 100.0);
+        let _ = fs::remove_dir_all(&root);
+        assert!(rate >= 0.95, "引用检索命中率 {:.1}% < 95%", rate * 100.0);
+    }
+}

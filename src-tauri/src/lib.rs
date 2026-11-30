@@ -7,6 +7,8 @@ mod links;
 mod templates;
 /* F-29：AI 模型接入，密钥存系统凭据库、网络请求走 Rust。 */
 mod ai;
+/* F-30：工作区本地检索，返回文件路径 + 行号。 */
+mod rag;
 /* CR-62：S-06 崩溃恢复草稿区与渲染进程崩溃守卫。 */
 mod drafts;
 #[cfg(windows)]
@@ -168,6 +170,7 @@ pub fn run() {
             ai::ai_test_connection,
             ai::ai_chat,
             ai::ai_chat_stream,
+            rag::rag_search,
             rescan_folder_tree,
             create_file_entry,
             rename_file_entry,

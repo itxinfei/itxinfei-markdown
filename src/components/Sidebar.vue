@@ -98,7 +98,12 @@ function onResizeEnd(): void {
         </div>
         <OutlinePanel v-show="activeView === 'outline'" :get-editor-view="getEditorView" />
         <LinkPanel v-show="activeView === 'links'" :doc-path="currentDocPath" @open-file="(p, c) => emit('open-file', p, c)" />
-        <AiPanel v-show="activeView === 'ai'" :get-editor-view="getEditorView" :replace-markdown="replaceMarkdown" />
+        <AiPanel
+          v-show="activeView === 'ai'"
+          :get-editor-view="getEditorView"
+          :replace-markdown="replaceMarkdown"
+          :current-doc-path="currentDocPath"
+        />
       </div>
 
       <!-- CR-83：底部三入口为特色保留项。主页接快速打开、设置接偏好弹窗；

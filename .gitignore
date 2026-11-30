@@ -78,3 +78,6 @@ _site/
 tmp-verify/
 .impeccable/
 .wrangler/
+
+# AI 工具规则文件（本地生成，不入库）
+/AGENTS.md

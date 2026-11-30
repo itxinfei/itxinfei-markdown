@@ -48,6 +48,23 @@ fn chunk_cache() -> &'static Mutex<HashMap<PathBuf, CacheEntry>> {
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+fn is_stop_token(token: &str) -> bool {
+    matches!(
+        token,
+        "的" | "了" | "是" | "在" | "和" | "与" | "及" | "等" | "这" | "那" | "有" | "无"
+            | "不" | "为" | "对" | "就" | "都" | "而" | "也" | "还" | "把" | "被" | "着"
+            | "过" | "吗" | "呢" | "吧" | "啊"
+    )
+}
+
+fn query_terms(input: &str) -> Vec<String> {
+    let mut tokens = tokenize(input);
+    tokens.retain(|token| !is_stop_token(token));
+    let mut seen = std::collections::HashSet::new();
+    tokens.retain(|token| seen.insert(token.clone()));
+    tokens
+}
+
 fn is_cjk(c: char) -> bool {
     matches!(c as u32, 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF)
 }
@@ -309,7 +326,7 @@ fn search_documents(root: &Path, query: &str, limit: usize) -> Result<RagSearchR
             hits: Vec::new(),
         });
     }
-    let query_tokens = tokenize(query);
+    let query_tokens = query_terms(query);
     if query_tokens.is_empty() {
         return Ok(RagSearchResult {
             root: root.to_string_lossy().to_string(),
@@ -436,6 +453,24 @@ mod tests {
         eprintln!("RAG retrieval hit: {hit}/200 = {:.1}%", rate * 100.0);
         let _ = fs::remove_dir_all(&root);
         assert!(rate >= 0.95, "引用检索命中率 {:.1}% < 95%", rate * 100.0);
+    }
+
+    #[test]
+    fn stopword_only_query_has_no_evidence() {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("xinfeimd-rag-stop-{stamp}"));
+        fs::create_dir_all(&root).unwrap();
+        fs::write(
+            root.join("note.md"),
+            "# 记录\n\n这是一个包含常见虚词的普通段落。\n",
+        )
+        .unwrap();
+        let result = search_documents(&root, "的 是 了", 3).unwrap();
+        assert!(result.hits.is_empty(), "停用词不应产生依据");
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

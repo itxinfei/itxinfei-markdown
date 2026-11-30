@@ -51,3 +51,19 @@ docs/benchmarks/ui-f02/
 # 发行产物：预览版 zip 与解包目录属构建输出，不入库；烟测证据仍随 docs/benchmarks 入库
 releases/*
 !releases/RELEASE-NOTES.md
+# --- docs 内部文档不上传（仅保留 README / 架构图 / 截图 / 品牌物料 / 原型展示页）---
+/docs/**/*.md
+!/docs/README.md
+!/docs/README.en.md
+/docs/benchmarks/
+/docs/evidence/
+/docs/**/*.sql
+/docs/**/*.xlsx
+/docs/**/*.xls
+/docs/**/*.docx
+/docs/**/*.doc
+/docs/**/*.pdf
+/docs/**/*.txt
+/docs/**/*.log
+
+/docs/.gate-*.json

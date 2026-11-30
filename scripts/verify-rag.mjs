@@ -248,6 +248,11 @@ for (let i = 0; i < 20; i += 1) {
 }
 rec("RAG-SOURCE-CLICK", selection.includes("双人复核"), selection);
 
+await ev(`document.querySelector('.ai-rag-sources')?.scrollIntoView({ block: 'center' })`);
+await sleep(300);
+const shot = await send("Page.captureScreenshot", { format: "png" });
+fs.writeFileSync(SHOT, Buffer.from(shot.result.data, "base64"));
+
 /* 无命中：保留当前工作区，直接换一个语料不存在的问题。 */
 for (let i = 0; i < 40; i += 1) {
   if (!(await ev(`document.querySelector('.ai-hint')?.textContent?.includes('正在流式接收')`))) break;
@@ -274,8 +279,6 @@ for (let i = 0; i < 60; i += 1) {
 const miss = await ev(`({ error: document.querySelector('.ai-error')?.textContent?.trim() || '', status: document.querySelector('.ai-status-text')?.textContent?.trim() || '', answer: document.querySelector('.ai-diff-block:last-child .ai-diff-text')?.textContent?.trim() || '', sources: document.querySelectorAll('.ai-rag-source').length, pending: ${JSON.stringify(missPending)} })`);
 rec("NO-EVIDENCE-ZERO-REQUEST", miss.error === "未找到依据" && requests.length === beforeMiss, JSON.stringify(miss));
 
-const shot = await send("Page.captureScreenshot", { format: "png" });
-fs.writeFileSync(SHOT, Buffer.from(shot.result.data, "base64"));
 const pass = records.filter((item) => item.pass).length;
 const report = {
   meta: {

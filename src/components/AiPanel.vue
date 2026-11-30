@@ -16,6 +16,9 @@ const props = defineProps<{
   replaceMarkdown: (from: number, to: number, markdown: string) => { ok: boolean; error?: string };
   currentDocPath?: string;
 }>();
+const emit = defineEmits<{
+  (e: "open-rag-source", path: string, line: number, snippet: string): void;
+}>();
 
 type Scope = "selection" | "paragraph" | "document" | "workspace";
 type TaskId = "continue" | "rewrite" | "translate" | "summarize" | "outline" | "explain" | "custom";
@@ -72,6 +75,8 @@ const applied = ref(false);
 const historyCount = ref(0);
 const ragSources = ref<RagHit[]>([]);
 const citationWarning = ref("");
+const ragAllowed = ref(localStorage.getItem("xinfeimd-rag-allowed") === "1");
+const ragMeta = ref<{ files: number; chunks: number } | null>(null);
 
 const enabled = ai.enabled;
 const endpoint = ai.endpoint;
@@ -281,9 +286,34 @@ function workspaceRoot(): string | null {
   return index > 0 ? path.slice(0, index) : null;
 }
 
+function onRagAllowedChange(): void {
+  localStorage.setItem("xinfeimd-rag-allowed", ragAllowed.value ? "1" : "0");
+  if (!ragAllowed.value) {
+    ragMeta.value = null;
+    status.value = "已关闭工作区索引授权；本机不再扫描该文件夹";
+  }
+}
+
+function onRagToggle(event: Event): void {
+  ragAllowed.value = (event.target as HTMLInputElement).checked;
+  onRagAllowedChange();
+}
+
+function openSource(source: RagHit): void {
+  const root = workspaceRoot();
+  const relative = source.path.replace(/[\\/]+/g, "/");
+  const separator = props.currentDocPath?.includes("\\") ? "\\" : "/";
+  const absolute = root ? `${root}${separator}${relative.replace(/\//g, separator)}` : relative;
+  emit("open-rag-source", absolute, source.start_line, source.snippet);
+}
+
 function prepareWorkspace(): void {
   if (!props.currentDocPath) {
     errorText.value = "请先保存当前文档，工作区问答需要以文档所在文件夹为索引根";
+    return;
+  }
+  if (!ragAllowed.value) {
+    errorText.value = "请先勾选“允许本机索引当前文件夹”，未授权不扫描任何 Markdown";
     return;
   }
   const question = instruction.value.trim();
@@ -383,11 +413,13 @@ async function sendWorkspace(job: { question?: string }): Promise<void> {
   }
   if (!search.hits.length) {
     result.value = null;
+    ragMeta.value = { files: search.files, chunks: search.chunks };
     errorText.value = "未找到依据";
     status.value = `已检索 ${search.files} 个 md / ${search.chunks} 段，未命中依据，未发送模型`;
     return;
   }
   ragSources.value = search.hits;
+  ragMeta.value = { files: search.files, chunks: search.chunks };
   const sources = search.hits
     .map(
       (hit, index) =>
@@ -589,6 +621,7 @@ function discard(): void {
   result.value = null;
   applied.value = false;
   ragSources.value = [];
+  ragMeta.value = null;
   citationWarning.value = "";
   errorText.value = "";
 }
@@ -673,6 +706,15 @@ onMounted(() => {
             {{ SCOPE_LABELS[item] }}
           </button>
         </div>
+        <label v-if="scope === 'workspace'" class="ai-rag-auth">
+          <input
+            type="checkbox"
+            data-ai-rag-allowed
+            :checked="ragAllowed"
+            @change="onRagToggle"
+          />
+          <span>允许本机索引当前文档所在文件夹（只读；未命中内容不上传）</span>
+        </label>
         <h3 class="ai-section-title">能力</h3>
         <div v-if="scope !== 'workspace'" class="ai-cap-grid">
           <button
@@ -693,7 +735,12 @@ onMounted(() => {
           rows="3"
           :placeholder="scope === 'workspace' ? '针对当前文件夹内的 Markdown 提问，例如：发布流程的验收口径是什么？' : '自定义指令，例如：改成更口语化的小红书文案'"
         ></textarea>
-        <button class="ai-btn ai-btn-accent ai-generate" type="button" :disabled="!canGenerate" @click="prepareWithRange">
+        <button
+          class="ai-btn ai-btn-accent ai-generate"
+          type="button"
+          :disabled="!canGenerate || (scope === 'workspace' && (!ragAllowed || !currentDocPath))"
+          @click="prepareWithRange"
+        >
           {{ scope === "workspace" ? "检索并问答" : "生成建议" }}
         </button>
         <p class="ai-hint">
@@ -736,10 +783,15 @@ onMounted(() => {
         </div>
         <div v-if="resultScope === 'workspace' && ragSources.length" class="ai-rag-sources">
           <h4 class="ai-section-title">引用来源（路径 + 行号）</h4>
+          <p v-if="ragMeta" class="ai-hint" data-ai-rag-meta>
+            已索引 {{ ragMeta.files }} 个 Markdown / {{ ragMeta.chunks }} 段；点击来源打开并定位
+          </p>
           <ol class="ai-rag-source-list">
             <li v-for="(source, index) in ragSources" :key="source.path + source.start_line" class="ai-rag-source">
               <span class="ai-rag-source-id">[{{ index + 1 }}]</span>
-              <span class="ai-rag-source-path">{{ source.path }}:{{ source.start_line }}-{{ source.end_line }}</span>
+              <button class="ai-rag-source-path" type="button" @click="openSource(source)">
+                {{ source.path }}:{{ source.start_line }}-{{ source.end_line }}
+              </button>
               <span class="ai-rag-source-score">相关度 {{ source.score }}</span>
             </li>
           </ol>
@@ -1044,10 +1096,33 @@ onMounted(() => {
 .ai-note-item { padding: 0 8px; font-size: var(--fs-statusbar); line-height: var(--lh-sidebar); color: var(--fg-secondary); }
 
 .ai-rag-sources { display: flex; flex-direction: column; gap: var(--sp-row-pad-y); }
+.ai-rag-auth {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-btn-gap);
+  padding: 0 8px;
+  font-size: var(--fs-statusbar);
+  line-height: var(--lh-sidebar);
+  color: var(--fg-secondary);
+}
+.ai-rag-auth input { margin: 0; accent-color: var(--accent); }
 .ai-rag-source-list { margin: 0; padding: 0 8px; list-style: none; display: flex; flex-direction: column; gap: var(--sp-btn-gap); }
 .ai-rag-source { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-btn-gap); font-size: var(--fs-statusbar); line-height: var(--lh-sidebar); }
 .ai-rag-source-id { color: var(--accent); font-weight: var(--fw-semibold); }
-.ai-rag-source-path { color: var(--fg-primary); overflow-wrap: anywhere; }
+.ai-rag-source-path {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg-primary);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+}
+.ai-rag-source-path:hover { color: var(--fg-selected); text-decoration-color: var(--accent); }
+.ai-rag-source-path:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
 .ai-rag-source-score { color: var(--fg-muted); }
 
 .ai-panel::-webkit-scrollbar { width: 8px; }

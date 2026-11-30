@@ -430,6 +430,20 @@ function revealMatch(needle: string, attempt = 0): void {
   view.focus();
 }
 
+async function onOpenRagSource(path: string, line: number, snippet: string): Promise<void> {
+  try {
+    const content = await invoke<string>("read_text_file", { path });
+    await onOpenFile(path, content);
+    const lines = content.split(/\r?\n/);
+    const target = (lines[line - 1] || snippet.split("\n").find((item) => item.trim()) || "")
+      .replace(/^[#>\-*\s\d.、]+/, "")
+      .trim();
+    if (target) revealMatch(target.slice(0, 60));
+  } catch (error) {
+    console.warn("打开 RAG 来源失败", path, error);
+  }
+}
+
 async function onOpenFile(path: string, content: string, match?: string): Promise<void> {
   /* CR-62：切文档前补写草稿（D-34 第 2 条的补写点之一）。 */
   void draftKeeper.flush();
@@ -1310,6 +1324,7 @@ const zoomStyle = computed(() => String(zoom.value));
       :replace-markdown="replaceMarkdown"
       :current-doc-path="filePath"
       @open-file="onOpenFile"
+      @open-rag-source="onOpenRagSource"
       @command="dispatchMenu"
     />
     <div class="workspace">

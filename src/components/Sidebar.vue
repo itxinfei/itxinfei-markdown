@@ -14,6 +14,7 @@ defineProps<{
 }>();
 const emit = defineEmits<{
   (e: "open-file", path: string, content: string): void;
+  (e: "open-rag-source", path: string, line: number, snippet: string): void;
   (e: "command", id: string): void;
 }>();
 
@@ -103,6 +104,7 @@ function onResizeEnd(): void {
           :get-editor-view="getEditorView"
           :replace-markdown="replaceMarkdown"
           :current-doc-path="currentDocPath"
+          @open-rag-source="(path, line, snippet) => emit('open-rag-source', path, line, snippet)"
         />
       </div>
 

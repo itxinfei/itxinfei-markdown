@@ -2,6 +2,7 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
 
 const MAX_FILES: usize = 2000;
 const MAX_FILE_BYTES: u64 = 2 * 1024 * 1024;
@@ -35,6 +36,16 @@ struct Chunk {
     text: String,
     tokens: Vec<String>,
     embedding: Vec<f32>,
+}
+
+struct CacheEntry {
+    signature: Vec<(PathBuf, u64, u128)>,
+    chunks: Arc<Vec<Chunk>>,
+}
+
+fn chunk_cache() -> &'static Mutex<HashMap<PathBuf, CacheEntry>> {
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, CacheEntry>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
 fn is_cjk(c: char) -> bool {
@@ -130,13 +141,18 @@ fn collect_markdown(root: &Path, dir: &Path, depth: usize, out: &mut Vec<PathBuf
             return;
         }
         let path = entry.path();
+        let Ok(file_type) = entry.file_type() else { continue };
+        /* 不跟随符号链接，避免把授权根之外的文件读进索引。 */
+        if file_type.is_symlink() {
+            continue;
+        }
         let Ok(meta) = entry.metadata() else { continue };
-        if meta.is_dir() {
+        if file_type.is_dir() {
             let name = entry.file_name().to_string_lossy().to_string();
             if !skip_dir(&name) {
                 collect_markdown(root, &path, depth + 1, out);
             }
-        } else if meta.is_file() && meta.len() <= MAX_FILE_BYTES {
+        } else if file_type.is_file() && meta.len() <= MAX_FILE_BYTES {
             let ext = path
                 .extension()
                 .and_then(|value| value.to_str())
@@ -239,10 +255,50 @@ fn search_documents(root: &Path, query: &str, limit: usize) -> Result<RagSearchR
     let limit = limit.clamp(1, 10);
     let mut paths = Vec::new();
     collect_markdown(&root, &root, 0, &mut paths);
-    let mut chunks: Vec<Chunk> = Vec::new();
-    for path in &paths {
-        chunks.extend(make_chunks(path, &root));
-    }
+    paths.sort();
+    let signature: Vec<(PathBuf, u64, u128)> = paths
+        .iter()
+        .map(|path| {
+            let meta = fs::metadata(path).ok();
+            let size = meta.as_ref().map(|item| item.len()).unwrap_or(0);
+            let modified = meta
+                .and_then(|item| item.modified().ok())
+                .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|duration| duration.as_nanos())
+                .unwrap_or(0);
+            (path.clone(), size, modified)
+        })
+        .collect();
+    let chunks: Arc<Vec<Chunk>> = {
+        let mut cache = chunk_cache().lock().map_err(|_| "索引缓存不可用".to_string())?;
+        let hit = cache
+            .get(&root)
+            .filter(|entry| entry.signature == signature)
+            .map(|entry| entry.chunks.clone());
+        if let Some(value) = hit {
+            value
+        } else {
+            let built = Arc::new(
+                paths
+                    .iter()
+                    .flat_map(|path| make_chunks(path, &root))
+                    .collect::<Vec<_>>(),
+            );
+            if cache.len() >= 8 {
+                if let Some(key) = cache.keys().find(|key| **key != root).cloned() {
+                    cache.remove(&key);
+                }
+            }
+            cache.insert(
+                root.clone(),
+                CacheEntry {
+                    signature: signature.clone(),
+                    chunks: built.clone(),
+                },
+            );
+            built
+        }
+    };
     let files = paths.len();
     let total_chunks = chunks.len();
     if chunks.is_empty() {
@@ -380,5 +436,29 @@ mod tests {
         eprintln!("RAG retrieval hit: {hit}/200 = {:.1}%", rate * 100.0);
         let _ = fs::remove_dir_all(&root);
         assert!(rate >= 0.95, "引用检索命中率 {:.1}% < 95%", rate * 100.0);
+    }
+
+    #[test]
+    fn cache_invalidates_after_file_change() {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("xinfeimd-rag-cache-{stamp}"));
+        fs::create_dir_all(&root).unwrap();
+        let file = root.join("note.md");
+        fs::write(&file, "# 记录\n\nALPHA-CACHE 的旧结论是甲。\n").unwrap();
+        let first = search_documents(&root, "ALPHA-CACHE 旧结论", 3).unwrap();
+        assert_eq!(first.hits.len(), 1);
+        fs::write(&file, "# 记录\n\nBETA-CACHE 的新结论是乙。\n").unwrap();
+        let second = search_documents(&root, "BETA-CACHE 新结论", 3).unwrap();
+        assert_eq!(second.hits.len(), 1);
+        assert!(second.hits[0].snippet.contains("BETA-CACHE"));
+        let stale = search_documents(&root, "ALPHA-CACHE 旧结论", 3).unwrap();
+        assert!(
+            stale.hits.iter().all(|hit| !hit.snippet.contains("ALPHA-CACHE")),
+            "旧缓存未失效"
+        );
+        let _ = fs::remove_dir_all(&root);
     }
 }

@@ -147,6 +147,7 @@ await ev(`(async () => {
   localStorage.setItem('xinfeimd-theme', 'light');
   localStorage.setItem('xinfeimd-quick-open-root', ${JSON.stringify(root)});
   localStorage.setItem('xinfeimd-workspace-root', ${JSON.stringify(root)});
+  localStorage.setItem('xinfeimd-rag-allowed', '1');
   await window.__TAURI_INTERNALS__.invoke('ai_set_key', { endpoint: ${JSON.stringify(ENDPOINT)}, key: ${JSON.stringify(KEY)} });
   return true;
 })()`);
@@ -198,7 +199,11 @@ const scopeReady = await ev(`(() => {
   return true;
 })()`);
 await sleep(250);
-rec("RAG-SCOPE-ENABLED", scopeReady, "");
+const authState = await ev(`(() => ({
+  checked: document.querySelector('[data-ai-rag-allowed]')?.checked === true,
+  generateDisabled: [...document.querySelectorAll('button')].find(n => n.textContent?.trim() === '检索并问答')?.disabled ?? null,
+}))()`);
+rec("RAG-SCOPE-ENABLED", scopeReady && authState.checked && authState.generateDisabled === false, JSON.stringify(authState));
 
 await ev(`(() => {
   const area = document.querySelector('.ai-instruction');
@@ -233,6 +238,15 @@ rec("RAG-ANSWER-CITED", result.answer.includes("[1]") && result.warning === "", 
 rec("RAG-SOURCE-PATH-LINE", result.sources.some((line) => line.includes("发布流程.md:")), JSON.stringify(result.sources));
 rec("RAG-PROMPT-HAS-LINE", prompt.includes("发布流程.md:") && prompt.includes("【问题】发布前需要做什么复核？"), "");
 rec("RAG-READONLY-NO-APPLY", !result.hasApply, "");
+
+await ev(`document.querySelector('.ai-rag-source-path')?.click()`);
+let selection = "";
+for (let i = 0; i < 20; i += 1) {
+  selection = await ev(`window.getSelection()?.toString() || ''`);
+  if (selection.includes("双人复核")) break;
+  await sleep(200);
+}
+rec("RAG-SOURCE-CLICK", selection.includes("双人复核"), selection);
 
 /* 无命中：保留当前工作区，直接换一个语料不存在的问题。 */
 for (let i = 0; i < 40; i += 1) {

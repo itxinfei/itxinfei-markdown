@@ -35,6 +35,7 @@ interface RagSearchResult {
   root: string;
   files: number;
   chunks: number;
+  truncated?: boolean;
   hits: RagHit[];
 }
 
@@ -76,7 +77,7 @@ const historyCount = ref(0);
 const ragSources = ref<RagHit[]>([]);
 const citationWarning = ref("");
 const ragAllowed = ref(localStorage.getItem("xinfeimd-rag-allowed") === "1");
-const ragMeta = ref<{ files: number; chunks: number } | null>(null);
+const ragMeta = ref<{ files: number; chunks: number; truncated: boolean } | null>(null);
 
 const enabled = ai.enabled;
 const endpoint = ai.endpoint;
@@ -413,13 +414,21 @@ async function sendWorkspace(job: { question?: string }): Promise<void> {
   }
   if (!search.hits.length) {
     result.value = null;
-    ragMeta.value = { files: search.files, chunks: search.chunks };
+    ragMeta.value = {
+      files: search.files,
+      chunks: search.chunks,
+      truncated: Boolean(search.truncated),
+    };
     errorText.value = "未找到依据";
     status.value = `已检索 ${search.files} 个 md / ${search.chunks} 段，未命中依据，未发送模型`;
     return;
   }
   ragSources.value = search.hits;
-  ragMeta.value = { files: search.files, chunks: search.chunks };
+  ragMeta.value = {
+    files: search.files,
+    chunks: search.chunks,
+    truncated: Boolean(search.truncated),
+  };
   const sources = search.hits
     .map(
       (hit, index) =>
@@ -785,6 +794,7 @@ onMounted(() => {
           <h4 class="ai-section-title">引用来源（路径 + 行号）</h4>
           <p v-if="ragMeta" class="ai-hint" data-ai-rag-meta>
             已索引 {{ ragMeta.files }} 个 Markdown / {{ ragMeta.chunks }} 段；点击来源打开并定位
+            <span v-if="ragMeta.truncated">（已达 64 MB 索引上限，部分文件未入索引）</span>
           </p>
           <ol class="ai-rag-source-list">
             <li v-for="(source, index) in ragSources" :key="source.path + source.start_line" class="ai-rag-source">

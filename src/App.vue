@@ -390,37 +390,38 @@ const commands = useEditorCommands(getEditorView);
    截图与度量证据，保持未打勾状态。 */
 const findReplace = useFindReplace(getEditorView, () => source.value);
 
-/* P-02：正文命中定位。把 Markdown 源查询映射到 ProseMirror 文档里的第一处文本，
-   不依赖源码行号与渲染行号的一一对应；重复词只定位首次命中。 */
-function locateMatch(view: NonNullable<ReturnType<typeof getEditorView>>, needle: string): number | null {
+/* P-02：正文命中定位。把 Markdown 源查询映射到 ProseMirror 文档里的文本，
+   不依赖源码行号与渲染行号的一一对应；occurrence 用于区分重复行。 */
+function locateMatches(view: NonNullable<ReturnType<typeof getEditorView>>, needle: string): number[] {
   const lower = needle.toLowerCase();
-  if (!lower) return null;
-  let found: number | null = null;
+  if (!lower) return [];
+  const found: number[] = [];
   view.state.doc.descendants((node, pos) => {
-    if (found !== null) return false;
     if (!node.isTextblock) return;
     const text = node.textContent;
-    const index = text.toLowerCase().indexOf(lower);
-    if (index < 0) return;
-    let remaining = index;
-    node.forEach((child, offset) => {
-      if (found !== null || !child.isText) return;
-      const length = child.textContent.length;
-      if (remaining <= length) found = pos + 1 + offset + remaining;
-      else remaining -= length;
-    });
-    if (found !== null) return false;
+    let index = text.toLowerCase().indexOf(lower);
+    while (index >= 0) {
+      let remaining = index;
+      node.forEach((child, offset) => {
+        if (!child.isText) return;
+        const length = child.textContent.length;
+        if (remaining <= length) found.push(pos + 1 + offset + remaining);
+        else remaining -= length;
+      });
+      index = text.toLowerCase().indexOf(lower, index + lower.length);
+    }
   });
   return found;
 }
 
-function revealMatch(needle: string, attempt = 0): void {
+function revealMatch(needle: string, attempt = 0, occurrence = 0): void {
   const view = getEditorView();
   if (!view) {
-    if (attempt < 4) window.setTimeout(() => revealMatch(needle, attempt + 1), 60);
+    if (attempt < 4) window.setTimeout(() => revealMatch(needle, attempt + 1, occurrence), 60);
     return;
   }
-  const pos = locateMatch(view, needle);
+  const matches = locateMatches(view, needle);
+  const pos = matches[occurrence] ?? matches[0] ?? null;
   if (pos === null) return;
   view.dispatch(
     view.state.tr
@@ -434,11 +435,18 @@ async function onOpenRagSource(path: string, line: number, snippet: string): Pro
   try {
     const content = await invoke<string>("read_text_file", { path });
     await onOpenFile(path, content);
+    /* 打开文件后编辑器内容替换是异步的；等两拍再定位，避免在旧文档里找行号。 */
+    await nextTick();
+    await nextTick();
     const lines = content.split(/\r?\n/);
     const target = (lines[line - 1] || snippet.split("\n").find((item) => item.trim()) || "")
       .replace(/^[#>\-*\s\d.、]+/, "")
       .trim();
-    if (target) revealMatch(target.slice(0, 60));
+    if (target) {
+      /* 同一行文本可能重复出现；按来源行之前的出现次数选对应序号，避免总落到第一处。 */
+      const occurrence = lines.slice(0, line - 1).join("\n").split(target).length - 1;
+      revealMatch(target.slice(0, 60), 0, Math.max(0, occurrence));
+    }
   } catch (error) {
     console.warn("打开 RAG 来源失败", path, error);
   }

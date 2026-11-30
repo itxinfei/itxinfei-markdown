@@ -6,6 +6,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 const MAX_FILES: usize = 2000;
 const MAX_FILE_BYTES: u64 = 2 * 1024 * 1024;
+/* 单个工作区索引的原文预算：避免 2000 个 2 MB 文件把内存打满。 */
+const MAX_TOTAL_BYTES: u64 = 64 * 1024 * 1024;
 const CHUNK_LINES: usize = 20;
 const CHUNK_OVERLAP: usize = 5;
 const EMBED_DIMS: usize = 128;
@@ -26,6 +28,7 @@ pub struct RagSearchResult {
     pub root: String,
     pub files: usize,
     pub chunks: usize,
+    pub truncated: bool,
     pub hits: Vec<RagHit>,
 }
 
@@ -148,14 +151,21 @@ fn skip_dir(name: &str) -> bool {
         )
 }
 
-fn collect_markdown(root: &Path, dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
+fn collect_markdown(
+    root: &Path,
+    dir: &Path,
+    depth: usize,
+    out: &mut Vec<PathBuf>,
+    total_bytes: &mut u64,
+    budget: u64,
+) -> bool {
     if depth > 8 || out.len() >= MAX_FILES {
-        return;
+        return false;
     }
-    let Ok(entries) = fs::read_dir(dir) else { return };
+    let Ok(entries) = fs::read_dir(dir) else { return false };
     for entry in entries.flatten() {
         if out.len() >= MAX_FILES {
-            return;
+            return false;
         }
         let path = entry.path();
         let Ok(file_type) = entry.file_type() else { continue };
@@ -166,8 +176,10 @@ fn collect_markdown(root: &Path, dir: &Path, depth: usize, out: &mut Vec<PathBuf
         let Ok(meta) = entry.metadata() else { continue };
         if file_type.is_dir() {
             let name = entry.file_name().to_string_lossy().to_string();
-            if !skip_dir(&name) {
-                collect_markdown(root, &path, depth + 1, out);
+            if !skip_dir(&name)
+                && collect_markdown(root, &path, depth + 1, out, total_bytes, budget)
+            {
+                return true;
             }
         } else if file_type.is_file() && meta.len() <= MAX_FILE_BYTES {
             let ext = path
@@ -176,10 +188,15 @@ fn collect_markdown(root: &Path, dir: &Path, depth: usize, out: &mut Vec<PathBuf
                 .unwrap_or("")
                 .to_lowercase();
             if ext == "md" || ext == "markdown" {
+                if *total_bytes + meta.len() > budget {
+                    return true;
+                }
+                *total_bytes += meta.len();
                 out.push(path);
             }
         }
     }
+    false
 }
 
 fn make_chunks(path: &Path, root: &Path) -> Vec<Chunk> {
@@ -271,7 +288,8 @@ fn search_documents(root: &Path, query: &str, limit: usize) -> Result<RagSearchR
     }
     let limit = limit.clamp(1, 10);
     let mut paths = Vec::new();
-    collect_markdown(&root, &root, 0, &mut paths);
+    let mut total_bytes = 0u64;
+    let truncated = collect_markdown(&root, &root, 0, &mut paths, &mut total_bytes, MAX_TOTAL_BYTES);
     paths.sort();
     let signature: Vec<(PathBuf, u64, u128)> = paths
         .iter()
@@ -323,6 +341,7 @@ fn search_documents(root: &Path, query: &str, limit: usize) -> Result<RagSearchR
             root: root.to_string_lossy().to_string(),
             files,
             chunks: total_chunks,
+            truncated,
             hits: Vec::new(),
         });
     }
@@ -332,6 +351,7 @@ fn search_documents(root: &Path, query: &str, limit: usize) -> Result<RagSearchR
             root: root.to_string_lossy().to_string(),
             files,
             chunks: total_chunks,
+            truncated,
             hits: Vec::new(),
         });
     }
@@ -405,6 +425,7 @@ fn search_documents(root: &Path, query: &str, limit: usize) -> Result<RagSearchR
         root: root.to_string_lossy().to_string(),
         files,
         chunks: total_chunks,
+        truncated,
         hits,
     })
 }
@@ -470,6 +491,25 @@ mod tests {
         .unwrap();
         let result = search_documents(&root, "的 是 了", 3).unwrap();
         assert!(result.hits.is_empty(), "停用词不应产生依据");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn collect_markdown_stops_at_total_budget() {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("xinfeimd-rag-budget-{stamp}"));
+        fs::create_dir_all(&root).unwrap();
+        let body = "x".repeat(120);
+        fs::write(root.join("a.md"), &body).unwrap();
+        fs::write(root.join("b.md"), &body).unwrap();
+        let mut paths = Vec::new();
+        let mut total = 0u64;
+        let truncated = collect_markdown(&root, &root, 0, &mut paths, &mut total, 130);
+        assert!(truncated, "超出预算应标记截断");
+        assert_eq!(paths.len(), 1, "预算只允许一个文件进入索引");
         let _ = fs::remove_dir_all(&root);
     }
 

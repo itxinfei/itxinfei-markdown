@@ -16,9 +16,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "xinfeimd-rag-ui-"));
 const docA = path.join(root, "发布流程.md");
 const docB = path.join(root, "无关记录.md");
+const filler = Array.from({ length: 30 }, (_, index) => `普通记录第 ${index + 1} 条，仅用于填充。`).join("\n");
 fs.writeFileSync(
   docA,
-  "# 发布流程\n\n## 发布前\n发布前必须完成双人复核。\n\n## 回滚\n回滚由值班同学执行。\n"
+  `# 发布流程\n\n## 发布前\n发布前必须完成双人复核。\n\n## 回滚\n回滚由值班同学执行。\n\n## 填充\n${filler}\n\n发布前必须完成双人复核。\n\n结尾。\n`
 );
 fs.writeFileSync(docB, "# 无关记录\n\n这是另一个不相关的文件。\n");
 
@@ -236,10 +237,11 @@ const ragRequest = requests.find((item) => String(item.body?.messages?.[1]?.cont
 const prompt = String(ragRequest?.body?.messages?.[1]?.content || "");
 rec("RAG-ANSWER-CITED", result.answer.includes("[1]") && result.warning === "", JSON.stringify(result));
 rec("RAG-SOURCE-PATH-LINE", result.sources.some((line) => line.includes("发布流程.md:")), JSON.stringify(result.sources));
+rec("RAG-SOURCE-LINE-SECOND-OCCURRENCE", result.sources.some((line) => line.startsWith("发布流程.md:41-")), JSON.stringify(result.sources));
 rec("RAG-PROMPT-HAS-LINE", prompt.includes("发布流程.md:") && prompt.includes("【问题】发布前需要做什么复核？"), "");
 rec("RAG-READONLY-NO-APPLY", !result.hasApply, "");
 
-await ev(`document.querySelector('.ai-rag-source-path')?.click()`);
+await ev(`[...document.querySelectorAll('.ai-rag-source-path')].find(n => n.textContent?.includes('发布流程.md:41-'))?.click()`);
 let selection = "";
 for (let i = 0; i < 20; i += 1) {
   selection = await ev(`window.getSelection()?.toString() || ''`);
@@ -247,6 +249,32 @@ for (let i = 0; i < 20; i += 1) {
   await sleep(200);
 }
 rec("RAG-SOURCE-CLICK", selection.includes("双人复核"), selection);
+const selectedOccurrence = await ev(`(() => {
+  const root = document.querySelector('.ProseMirror');
+  const sel = window.getSelection();
+  if (!root || !sel || !sel.rangeCount) return null;
+  const range = sel.getRangeAt(0);
+  const needle = '发布前必须完成双人复核。';
+  const first = root.textContent.indexOf(needle);
+  const last = root.textContent.lastIndexOf(needle);
+  let total = 0;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node) {
+    if (node === range.startContainer) {
+      return { start: total + range.startOffset, first, last };
+    }
+    total += node.textContent.length;
+    node = walker.nextNode();
+  }
+  return null;
+})()`);
+rec(
+  "RAG-SOURCE-CLICK-SECOND-OCCURRENCE",
+  selectedOccurrence && selectedOccurrence.last > selectedOccurrence.first
+    && selectedOccurrence.start >= selectedOccurrence.last,
+  JSON.stringify(selectedOccurrence)
+);
 
 await ev(`document.querySelector('.ai-rag-sources')?.scrollIntoView({ block: 'center' })`);
 await sleep(300);

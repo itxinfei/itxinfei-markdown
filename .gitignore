@@ -67,3 +67,14 @@ releases/*
 /docs/**/*.log
 
 /docs/.gate-*.json
+
+# ---- 本地临时产物（自动追加 2026-11-30）----
+# 本地临时产物与 AI 工具派生目录（2026-11-30）
+*.bak-*
+.cursor/
+.trae/
+.shot/
+_site/
+tmp-verify/
+.impeccable/
+.wrangler/

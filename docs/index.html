@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>心飞 Markdown · XINFEI NOTES — 本地优先的 Markdown 编辑器，落盘就是纯文本</title>
+<meta name="description" content="心飞 Markdown（xfmd）：Windows 桌面端本地优先 Markdown 编辑器，Tauri 2 + Vue 3 + Milkdown 7。装上就写、不要求登录、磁盘上是标准 .md、断网功能不缩水。当前 L1 阶段，按 Typora 0.9.98 的 77 条功能清单逐条验收。Apache-2.0。">
+<style>
+:root{
+  --ink:#1A1A1A;
+  --accent:#B5713C;
+  --accent-deep:#8F5729;
+  --bg:#FBF9F6;
+  --paper:#FFFFFF;
+  --paper-warm:#F4EFE7;
+  --muted:#6B6259;
+  --line:#E3DBCE;
+  --line-strong:#C8BCA8;
+  --code-bg:#1A1A1A;
+  --code-ink:#F2EDE4;
+  --radius-lg:12px;
+  --radius-md:6px;
+  --radius-sm:4px;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--space-16:64px;--space-24:96px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-size:16px;line-height:1.75}
+img{max-width:100%;display:block}
+a{color:var(--accent-deep);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:3px}
+code,pre,.mono{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace}
+.container{width:100%;max-width:1120px;margin:0 auto;padding-left:var(--space-4);padding-right:var(--space-4)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:var(--radius-sm)}
+
+/* ---------- 顶栏 ---------- */
+.nav{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav-inner{display:flex;align-items:center;gap:var(--space-4);min-height:64px;flex-wrap:wrap;padding-top:var(--space-2);padding-bottom:var(--space-2)}
+.brand{display:flex;align-items:center;gap:var(--space-3);font-weight:700;font-size:17px;color:var(--ink)}
+.brand:hover{text-decoration:none}
+.brand-mark{width:28px;height:28px;flex:0 0 auto;background:var(--ink);color:var(--bg);
+  display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius-sm);
+  font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:13px;font-weight:700}
+.brand-sub{font-size:12px;font-weight:600;letter-spacing:.16em;color:var(--accent-deep)}
+.nav-links{display:flex;gap:var(--space-4);margin-left:auto;flex-wrap:wrap}
+.nav-links a{color:var(--muted);font-size:15px}
+.nav-links a:hover{color:var(--ink);text-decoration:none}
+.nav-actions{display:flex;gap:var(--space-2)}
+
+/* ---------- 按钮 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);
+  padding:var(--space-2) var(--space-4);border-radius:var(--radius-md);
+  font-size:15px;font-weight:600;line-height:1.4;border:1px solid transparent}
+.btn:hover{text-decoration:none}
+.btn-primary{background:var(--ink);color:var(--bg)}
+.btn-primary:hover{background:#000000}
+.btn-outline{background:transparent;color:var(--ink);border-color:var(--ink)}
+.btn-outline:hover{background:var(--paper-warm)}
+.btn-sm{padding:var(--space-1) var(--space-3);font-size:14px}
+
+/* ---------- Hero：纸张格线 ---------- */
+.hero{border-bottom:1px solid var(--line);
+  background-color:var(--bg);
+  background-image:
+    linear-gradient(90deg,rgba(26,26,26,.045) 1px,transparent 1px),
+    linear-gradient(180deg,rgba(26,26,26,.045) 1px,transparent 1px);
+  background-size:32px 32px,32px 32px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--space-12);align-items:center;
+  padding-top:var(--space-16);padding-bottom:var(--space-16)}
+.eyebrow{margin:0 0 var(--space-3);font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;
+  font-size:13px;font-weight:700;letter-spacing:.16em;color:var(--accent-deep)}
+h1{margin:0 0 var(--space-4);font-size:38px;line-height:1.28;font-weight:800;letter-spacing:-.01em}
+.lead{margin:0 0 var(--space-6);font-size:17px;color:var(--muted);max-width:52ch}
+.badges{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-6)}
+.tag{display:inline-flex;align-items:center;gap:var(--space-1);font-size:13px;font-weight:600;
+  color:var(--ink);background:var(--paper);border:1px solid var(--line-strong);border-radius:var(--radius-sm);
+  padding:var(--space-1) var(--space-3)}
+.tag-accent{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tag-caramel{background:#F3E6D8;border-color:#DEC3A6;color:var(--accent-deep)}
+.cta-row{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-bottom:var(--space-8)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);
+  border-top:1px solid var(--line-strong);padding-top:var(--space-6)}
+.stat-num{font-size:32px;font-weight:800;line-height:1.1}
+.stat-lab{font-size:13px;color:var(--muted);margin-top:var(--space-1)}
+
+/* ---------- 编辑器样机 ---------- */
+.mock{margin:0;background:var(--paper);border:1px solid var(--line-strong);border-radius:var(--radius-lg);
+  box-shadow:0 24px 48px rgba(26,26,26,.10);overflow:hidden}
+.mock-bar{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-4);
+  background:var(--paper-warm);border-bottom:1px solid var(--line)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line-strong);flex:0 0 auto}
+.dot-a{background:#C98B5E}.dot-b{background:#D3B48A}.dot-c{background:#9DB8A4}
+.mock-title{margin-left:var(--space-2);font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:12px;color:var(--muted)}
+.mock-body{display:grid;grid-template-columns:minmax(0,132px) minmax(0,1fr)}
+.mock-side{border-right:1px solid var(--line);padding:var(--space-3) var(--space-2);background:#FCFAF7}
+.mock-file{display:block;width:100%;font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:12px;
+  color:var(--muted);padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm);margin-bottom:var(--space-1);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mock-file-active{background:#F0E6D8;color:var(--accent-deep);font-weight:700}
+.mock-edit{padding:var(--space-4) var(--space-6);min-height:280px}
+.md-line{display:flex;align-items:baseline;gap:var(--space-3);font-size:14px;line-height:2.1}
+.md-h{font-weight:800;font-size:18px}
+.md-hash{color:var(--accent);font-family:ui-monospace,"JetBrains Mono",Consolas,monospace}
+.md-bold{font-weight:700}
+.md-code{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:13px;
+  background:var(--paper-warm);border:1px solid var(--line);border-radius:var(--radius-sm);padding:0 var(--space-2)}
+.md-muted{color:var(--muted)}
+.caret{display:inline-block;width:8px;height:16px;background:var(--accent);vertical-align:-2px}
+.mock-foot{display:flex;gap:var(--space-4);padding:var(--space-2) var(--space-4);border-top:1px solid var(--line);
+  font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:11px;color:var(--muted)}
+.mock-foot span:last-child{margin-left:auto}
+.mock-cap{margin-top:var(--space-3);font-size:13px;color:var(--muted);text-align:center}
+
+/* ---------- 区块 ---------- */
+.section{padding-top:var(--space-16);padding-bottom:var(--space-16);border-bottom:1px solid var(--line)}
+.sec-head{max-width:700px;margin-bottom:var(--space-12)}
+.sec-no{margin:0 0 var(--space-2);font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;
+  font-size:13px;font-weight:700;letter-spacing:.16em;color:var(--accent-deep)}
+.sec-head h2{margin:0 0 var(--space-3);font-size:28px;line-height:1.3;font-weight:800}
+.sec-head p{margin:0;color:var(--muted)}
+
+/* ---------- 规矩列表（非卡片） ---------- */
+.rules{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-strong)}
+.rule{display:grid;grid-template-columns:minmax(0,56px) minmax(0,1fr);gap:var(--space-4);
+  padding:var(--space-6) 0;border-bottom:1px solid var(--line)}
+.rule-no{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:24px;font-weight:700;color:var(--accent)}
+.rule h3{margin:0 0 var(--space-2);font-size:18px;font-weight:800}
+.rule p{margin:0;color:var(--muted);font-size:15px;max-width:76ch}
+
+/* ---------- 能力表（两列横排条目） ---------- */
+.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--space-12);border-top:1px solid var(--line-strong)}
+.feat-item{padding:var(--space-6) 0;border-bottom:1px solid var(--line);display:flex;gap:var(--space-3);align-items:flex-start}
+.feat-item svg{flex:0 0 auto;width:20px;height:20px;color:var(--accent);margin-top:4px}
+.feat-item h3{margin:0 0 var(--space-1);font-size:16px;font-weight:700}
+.feat-item p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
+
+/* ---------- 链路 ---------- */
+.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-4);counter-reset:step}
+.flow li{border-top:2px solid var(--ink);padding-top:var(--space-3)}
+.flow li::before{counter-increment:step;content:"0" counter(step);
+  display:block;font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:13px;
+  font-weight:700;color:var(--accent-deep);margin-bottom:var(--space-2)}
+.flow h3{margin:0 0 var(--space-2);font-size:15px;font-weight:700}
+.flow p{margin:0;font-size:13px;color:var(--muted);line-height:1.6}
+
+/* ---------- 徽章 ---------- */
+.stack{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.stack-group{width:100%;margin-top:var(--space-4)}
+.stack-group:first-child{margin-top:0}
+.stack-label{width:100%;font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;
+  font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--muted);margin-bottom:var(--space-2)}
+.stack-flat{margin:0}
+
+/* ---------- 代码块 ---------- */
+.codeblock{position:relative;background:var(--code-bg);border-radius:var(--radius-lg);margin-bottom:var(--space-4)}
+.codeblock:last-child{margin-bottom:0}
+.codeblock-bar{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-4);
+  border-bottom:1px solid #333333}
+.codeblock-title{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:12px;
+  font-weight:700;letter-spacing:.12em;color:#C9A887}
+.copy-btn{margin-left:auto;background:#2A2A2A;color:#EFE7DA;border:1px solid #454545;
+  border-radius:var(--radius-sm);padding:var(--space-1) var(--space-3);
+  font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.copy-btn:hover{background:#363636}
+.copy-btn.is-copied{background:var(--accent);border-color:var(--accent);color:#FFFFFF}
+.codeblock pre{margin:0;padding:var(--space-4);overflow-x:auto}
+.codeblock code{font-size:13px;line-height:1.8;color:var(--code-ink);white-space:pre}
+.tok-c{color:#9C9C92}
+.tok-k{color:#E2B687}
+
+/* ---------- 提示 ---------- */
+.note{border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--paper);
+  padding:var(--space-4);font-size:14px;color:var(--muted)}
+.note strong{color:var(--ink)}
+.note-tight{margin-top:var(--space-6)}
+.note-caramel{border-left:4px solid var(--accent)}
+
+/* ---------- 页脚 ---------- */
+.footer{padding-top:var(--space-12);padding-bottom:var(--space-12);border-top:2px solid var(--ink);background:var(--paper)}
+.footer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-8)}
+.footer h4{margin:0 0 var(--space-3);font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;
+  font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--muted)}
+.footer ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-2);font-size:14px}
+.footer a{color:var(--ink)}
+.footer a:hover{color:var(--accent-deep)}
+.footer-meta{margin-top:var(--space-8);padding-top:var(--space-6);border-top:1px solid var(--line);
+  display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6);
+  font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:12px;color:var(--muted)}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1280px){
+  .hero-grid{gap:var(--space-8)}
+  .feat{gap:0 var(--space-8)}
+  .flow{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:var(--space-6)}
+}
+@media (max-width:768px){
+  .nav-inner{min-height:auto}
+  .nav-links{margin-left:0;width:100%;order:3}
+  .nav-actions{margin-left:auto}
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:var(--space-8);padding-top:var(--space-12);padding-bottom:var(--space-12)}
+  h1{font-size:28px}
+  .mock-body{grid-template-columns:minmax(0,1fr)}
+  .mock-side{border-right:0;border-bottom:1px solid var(--line);display:flex;gap:var(--space-1);overflow-x:auto}
+  .mock-file{white-space:nowrap}
+  .stats{grid-template-columns:minmax(0,1fr);gap:var(--space-4)}
+  .feat{grid-template-columns:minmax(0,1fr)}
+  .flow{grid-template-columns:minmax(0,1fr)}
+  .footer-grid{grid-template-columns:minmax(0,1fr)}
+  .section{padding-top:var(--space-12);padding-bottom:var(--space-12)}
+  .sec-head{margin-bottom:var(--space-8)}
+  .rule{grid-template-columns:minmax(0,40px) minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark">M</span>
+      心飞 Markdown<span class="brand-sub">XINFEI NOTES</span>
+    </a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#rules">设计规矩</a>
+      <a href="#chain">写作链路</a>
+      <a href="#stack">技术栈</a>
+      <a href="#start">快速开始</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-outline btn-sm" href="https://github.com/itxinfei/xfmd" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn-primary btn-sm" href="https://xfmd.pages.dev/" target="_blank" rel="noopener">Cloudflare Pages</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- 1. Hero -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <p class="eyebrow">LOCAL-FIRST MARKDOWN EDITOR · WINDOWS</p>
+        <h1>装上就写<br>落盘就是纯文本</h1>
+        <p class="lead">一个 Windows 桌面端的 Markdown 编辑器：不要求登录，不要求同步，不要求订阅。磁盘上永远是一个能直接用记事本打开的标准 <code>.md</code>，断网状态下功能不缩水，AI 相关能力默认关闭。</p>
+        <div class="badges">
+          <span class="tag tag-accent">v0.1.0</span>
+          <span class="tag tag-caramel">L1 开发中</span>
+          <span class="tag">Tauri 2</span>
+          <span class="tag">Milkdown 7</span>
+          <span class="tag">免登录 · 无云</span>
+          <span class="tag">Apache-2.0</span>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://xfmd.pages.dev/" target="_blank" rel="noopener">打开 Cloudflare Pages 站点</a>
+          <a class="btn btn-outline" href="https://github.com/itxinfei/xfmd" target="_blank" rel="noopener">GitHub 仓库</a>
+          <a class="btn btn-outline" href="https://itxinfei.github.io/xfmd/">GitHub Pages 本站</a>
+        </div>
+        <div class="stats">
+          <div><div class="stat-num">77</div><div class="stat-lab">Typora 0.9.98 功能验收项（T-xxx）</div></div>
+          <div><div class="stat-num">34</div><div class="stat-lab">前端源文件 · 4831 行</div></div>
+          <div><div class="stat-num">0</div><div class="stat-lab">账号、云同步、强制联网</div></div>
+        </div>
+      </div>
+      <figure class="mock">
+        <div class="mock-bar">
+          <span class="dot dot-a"></span><span class="dot dot-b"></span><span class="dot dot-c"></span>
+          <span class="mock-title">心飞 Markdown — 工作区笔记.md</span>
+        </div>
+        <div class="mock-body">
+          <div class="mock-side">
+            <span class="mock-file">README.md</span>
+            <span class="mock-file mock-file-active">工作区笔记.md</span>
+            <span class="mock-file">草稿.md</span>
+            <span class="mock-file">剪藏.md</span>
+          </div>
+          <div class="mock-edit">
+            <div class="md-line md-h"><span class="md-hash">#</span> 今日待办</div>
+            <div class="md-line"><span class="md-hash">- [x]</span> 核对 <span class="md-code">tokens.css</span> 变量</div>
+            <div class="md-line"><span class="md-hash">- [ ]</span> 补一段 <span class="md-bold">发布说明</span></div>
+            <div class="md-line md-muted">写到一半断电也不丢，落盘走事务 + 原子写入。<span class="caret"></span></div>
+          </div>
+        </div>
+        <div class="mock-foot"><span>Markdown</span><span>已保存到本地</span></div>
+        <figcaption class="mock-cap">界面结构与交互以仓库内 UI 设计规范为准，此处为版式示意</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 2. 设计规矩 -->
+  <section class="section" id="rules">
+    <div class="container">
+      <div class="sec-head">
+        <p class="sec-no">01 / 设计规矩</p>
+        <h2>三条不妥协的规矩</h2>
+        <p>README 里写明的三条取舍，放在最前面，因为它们决定了功能边界。</p>
+      </div>
+      <ol class="rules">
+        <li class="rule">
+          <div class="rule-no">01</div>
+          <div>
+            <h3>磁盘是唯一真相</h3>
+            <p>落盘只走一个出口：事务 → 原子写入 → 撤销栈。写到一半断电，文件要么是旧版本、要么是新版本，不会出现半截内容。外部程序改了同一个文件，编辑器不静默覆盖，先提示再决定。</p>
+          </div>
+        </li>
+        <li class="rule">
+          <div class="rule-no">02</div>
+          <div>
+            <h3>没有账号，没有云</h3>
+            <p>不注册、不登录、不上传。跨设备同步用 Syncthing、Git 或网盘，编辑器不掺和。你写的每个字最终落在哪个路径、以什么权限存在，完全清楚。</p>
+          </div>
+        </li>
+        <li class="rule">
+          <div class="rule-no">03</div>
+          <div>
+            <h3>AI 是插件，不是底座</h3>
+            <p>离线优先，插件跑在隔离环境里，崩了不影响输入、不影响已保存的文件。不接任何默认开启的联网能力。</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 3. 核心能力 -->
+  <section class="section" id="cap">
+    <div class="container">
+      <div class="sec-head">
+        <p class="sec-no">02 / 核心能力</p>
+        <h2>做到哪一步了，就写哪一步</h2>
+        <p>进度按 <code>docs/Typora功能清单.md</code> 的 77 条 T-xxx 逐条推进，不按「大概做完了」算。以下均已接通。</p>
+      </div>
+      <div class="feat">
+        <div class="feat-item">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 3h9l3 3v11H4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 9h6M7 12h6M7 15h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <div>
+            <h3>编辑器主链路与文档闭环</h3>
+            <p>Milkdown / ProseMirror 承接所见即所得，同时保留完整文档模型，撤销栈与自定义命令可挂。</p>
+          </div>
+        </div>
+        <div class="feat-item">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="2"/><path d="M10 6v4l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <div>
+            <h3>文件树与全文检索</h3>
+            <p>多文档切换之外，快速打开支持文件 / 正文双模式，Rust 侧倒排索引与增量刷新。</p>
+          </div>
+        </div>
+        <div class="feat-item">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2v16M10 6H6a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 10h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <div>
+            <h3>Git 面板与双链</h3>
+            <p>状态列表、逐文件 / 全部暂存、只提交已暂存、<code>pull --ff-only</code>、push；<code>[[...]]</code> 反链出链与 SVG 关系图。</p>
+          </div>
+        </div>
+        <div class="feat-item">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="2" stroke="currentColor" stroke-width="2"/><path d="M7 8h6M7 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <div>
+            <h3>Mermaid 与用户主题</h3>
+            <p>flowchart / sequence / class / state / gantt / pie 预览与源码折叠；导入 <code>.css</code> 主题只作用编辑区、切换不重启。</p>
+          </div>
+        </div>
+        <div class="feat-item">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 4h12v12H4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 9h12M9 4v12" stroke="currentColor" stroke-width="2"/></svg>
+          <div>
+            <h3>导出完整性</h3>
+            <p>实时 DOM 克隆，保留表格、任务、代码高亮、公式与告警块，本地图片内联为 data URL。</p>
+          </div>
+        </div>
+        <div class="feat-item">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3l7 3v5c0 4.4-3 7.4-7 8-4-.6-7-3.6-7-8V6z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7.5 10l2 2 3.5-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div>
+            <h3>离线拼写检查</h3>
+            <p>离线词表 + Worker 检查，中文不参与，偏好可关，导出时剔除波浪线。</p>
+          </div>
+        </div>
+      </div>
+      <p class="note note-caramel note-tight">未接通的条目在功能清单里有明确标记，不标 <code>BLOCKED</code> 就悄悄删掉（硬约束 C-02）；AI 侧栏 F-28 自测判 fail，不签字。进度口径以仓库 <code>docs/</code> 为准。</p>
+    </div>
+  </section>
+
+  <!-- 4. 业务链路 -->
+  <section class="section" id="chain">
+    <div class="container">
+      <div class="sec-head">
+        <p class="sec-no">03 / 写作链路</p>
+        <h2>从打开到导出的五步</h2>
+        <p>链路里没有服务器这一环，这是设计选择而不是缺功能。</p>
+      </div>
+      <ol class="flow">
+        <li><h3>打开工作区</h3><p>选一个本地文件夹，不需要注册，也不需要登录。</p></li>
+        <li><h3>边写边存</h3><p>事务 + 原子写入落到磁盘，崩溃或断电不留半截文件。</p></li>
+        <li><h3>断网继续</h3><p>所有基础能力离线可用，AI 相关默认关闭。</p></li>
+        <li><h3>本地检索与 Git</h3><p>全文检索命中正文，Git 面板处理版本，都不出本机。</p></li>
+        <li><h3>导出成品</h3><p>导出保留表格、任务列表、代码高亮、公式与告警块。</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 5. 技术栈 -->
+  <section class="section" id="stack">
+    <div class="container">
+      <div class="sec-head">
+        <p class="sec-no">04 / 技术栈</p>
+        <h2>壳、编辑器、框架</h2>
+        <p>版本号取自 README 徽章与仓库 package.json。</p>
+      </div>
+      <div class="stack">
+        <div class="stack-group">
+          <div class="stack-label">壳与框架</div>
+          <div class="stack stack-flat">
+            <span class="tag tag-accent">Tauri 2</span>
+            <span class="tag tag-accent">Vue 3</span>
+            <span class="tag tag-accent">TypeScript 5</span>
+            <span class="tag">Rust stable</span>
+            <span class="tag">Vite 8</span>
+            <span class="tag">Windows（主平台）</span>
+          </div>
+        </div>
+        <div class="stack-group">
+          <div class="stack-label">编辑内核</div>
+          <div class="stack stack-flat">
+            <span class="tag tag-caramel">Milkdown 7（ProseMirror）</span>
+            <span class="tag">所见即所得 + 完整文档模型</span>
+            <span class="tag">验收基线 Typora 0.9.98</span>
+          </div>
+        </div>
+        <div class="stack-group">
+          <div class="stack-label">许可与形态</div>
+          <div class="stack stack-flat">
+            <span class="tag">Apache-2.0</span>
+            <span class="tag">桌面安装包</span>
+            <span class="tag">本地 .md 纯文本</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 快速开始 -->
+  <section class="section" id="start">
+    <div class="container">
+      <div class="sec-head">
+        <p class="sec-no">05 / 快速开始</p>
+        <h2>本地跑起来</h2>
+        <p>环境：Node 20+、pnpm、Rust stable 工具链、Windows 上的 MSVC 构建工具。</p>
+      </div>
+      <div class="codeblock">
+        <div class="codeblock-bar">
+          <span class="codeblock-title">开发</span>
+          <button type="button" class="copy-btn" data-copy="#xfmd-code-1">复制</button>
+        </div>
+        <pre><code id="xfmd-code-1">pnpm install
+pnpm dev          <span class="tok-c"># Vite 热更新</span>
+pnpm tauri dev    <span class="tok-c"># 桌面端</span></code></pre>
+      </div>
+      <div class="codeblock">
+        <div class="codeblock-bar">
+          <span class="codeblock-title">打包发行版</span>
+          <button type="button" class="copy-btn" data-copy="#xfmd-code-2">复制</button>
+        </div>
+        <pre><code id="xfmd-code-2">pnpm build
+pnpm tauri build</code></pre>
+      </div>
+      <p class="note note-tight">质量门禁是这个项目的一部分：<code>pnpm gates</code> 跑 doc / ui / ui-evidence / stage1 / merge / security / release / baseline 九阶段，退出码有语义（0 继续、1 修完重跑、2 停下申请人类放行、3 报告错误），不支持 <code>--force</code>。</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <h4>REPOS</h4>
+        <ul>
+          <li><a href="https://gitee.com/itxinfei/xfmd" target="_blank" rel="noopener">Gitee · gitee.com/itxinfei/xfmd</a></li>
+          <li><a href="https://github.com/itxinfei/xfmd" target="_blank" rel="noopener">GitHub · github.com/itxinfei/xfmd</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>SITES</h4>
+        <ul>
+          <li><a href="https://itxinfei.github.io/xfmd/" target="_blank" rel="noopener">GitHub Pages · itxinfei.github.io/xfmd</a></li>
+          <li><a href="https://xfmd.pages.dev/" target="_blank" rel="noopener">Cloudflare Pages · xfmd.pages.dev</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>LICENSE / ROADMAP</h4>
+        <ul>
+          <li>Apache-2.0，见仓库 LICENSE 与 NOTICE</li>
+          <li>L1 功能覆盖（进行中）→ L2 插件体系 → L3 AI 能力</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-meta">
+      <span>对标 Typora 0.9.98 的功能与用法，不抄界面与代码</span>
+      <span>作者：心飞为你飞（itxinfei）</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  function fallbackCopy(el, btn) {
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    try { document.execCommand('copy'); markDone(btn); } catch (e) {}
+    finally { sel.removeAllRanges(); }
+  }
+  function markDone(btn) {
+    var old = btn.textContent;
+    btn.classList.add('is-copied');
+    btn.textContent = '已复制';
+    setTimeout(function () { btn.classList.remove('is-copied'); btn.textContent = old; }, 1600);
+  }
+  document.querySelectorAll('.copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var el = document.querySelector(btn.getAttribute('data-copy'));
+      if (!el) return;
+      var text = el.innerText;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { markDone(btn); }, function () { fallbackCopy(el, btn); });
+      } else {
+        fallbackCopy(el, btn);
+      }
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

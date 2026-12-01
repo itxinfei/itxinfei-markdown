@@ -4,27 +4,23 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { useSidebar } from "../composables/useSidebar";
 import OutlinePanel from "./OutlinePanel.vue";
 import FileTreePanel from "./FileTreePanel.vue";
-import LinkPanel from "./LinkPanel.vue";
-import KanbanPanel from "./KanbanPanel.vue";
 import AiPanel from "./AiPanel.vue";
 
 defineProps<{
   getEditorView: () => EditorView | null;
   replaceMarkdown: (from: number, to: number, markdown: string) => { ok: boolean; error?: string };
   currentDocPath?: string;
-  docContent: string;
 }>();
 const emit = defineEmits<{
   (e: "open-file", path: string, content: string): void;
   (e: "open-rag-source", path: string, line: number, snippet: string): void;
-  (e: "replace-doc", markdown: string): void;
   (e: "command", id: string): void;
 }>();
 
 const { effectiveVisible, activeView, width, setSidebarView, setSidebarWidth } = useSidebar();
 
-/* CR-33：头部「文件 / 大纲 / 链接」三个 tab。侧栏开合走原生「视图」菜单，
-   打开文件夹走「文件」菜单与面板空状态按钮，头部不放任何图标。 */
+/* 顶部只保留「文件 / 大纲」两个常驻视图；链接与看板已移入原生「视图」菜单，
+   以独立弹窗打开（CR-108）。侧栏开合走原生菜单，头部不放图标。 */
 
 const resizing = ref(false);
 let startX = 0;
@@ -82,28 +78,6 @@ function onResizeEnd(): void {
             <span class="seg-label">大纲</span>
             <span class="seg-border"></span>
           </button>
-          <button
-            class="seg-tab"
-            :class="{ active: activeView === 'links' }"
-            role="tab"
-            :aria-selected="activeView === 'links'"
-            aria-label="链接"
-            @click="setSidebarView('links')"
-          >
-            <span class="seg-label">链接</span>
-            <span class="seg-border"></span>
-          </button>
-          <button
-            class="seg-tab"
-            :class="{ active: activeView === 'kanban' }"
-            role="tab"
-            :aria-selected="activeView === 'kanban'"
-            aria-label="看板"
-            @click="setSidebarView('kanban')"
-          >
-            <span class="seg-label">看板</span>
-            <span class="seg-border"></span>
-          </button>
         </div>
       </header>
 
@@ -112,12 +86,6 @@ function onResizeEnd(): void {
           <FileTreePanel @open-file="(p, c) => emit('open-file', p, c)" />
         </div>
         <OutlinePanel v-show="activeView === 'outline'" :get-editor-view="getEditorView" />
-        <LinkPanel v-show="activeView === 'links'" :doc-path="currentDocPath" @open-file="(p, c) => emit('open-file', p, c)" />
-        <KanbanPanel
-          v-show="activeView === 'kanban'"
-          :content="docContent"
-          @change="(markdown) => emit('replace-doc', markdown)"
-        />
         <AiPanel
           v-show="activeView === 'ai'"
           :get-editor-view="getEditorView"

@@ -19,6 +19,9 @@ import RecoveryPanel from "./components/RecoveryPanel.vue";
 import SelectionToolbar from "./components/SelectionToolbar.vue";
 import WritingStatsPanel from "./components/WritingStatsPanel.vue";
 import RemoteCloneDialog from "./components/RemoteCloneDialog.vue";
+import PanelDialog from "./components/PanelDialog.vue";
+import LinkPanel from "./components/LinkPanel.vue";
+import KanbanPanel from "./components/KanbanPanel.vue";
 /* CR-77：内置使用文档（F1 打开，离线可用）。 */
 import { HELP_DOC, HELP_DOC_NAME } from "./content/helpDoc";
 import { useGitDiff } from "./composables/useGitDiff";
@@ -125,6 +128,9 @@ const templateOpen = ref(false);
 const statsOpen = ref(false);
 /* P-11：远程仓库只读拉取。 */
 const remoteOpen = ref(false);
+/* CR-108：链接关系 / 看板从侧栏移出，改由「视图」菜单打开独立弹窗。 */
+const linksOpen = ref(false);
+const kanbanOpen = ref(false);
 
 /* CR-37 导出：HTML 落盘 + 覆盖上次导出（T-014 / T-017）。 */
 const { exportHtml, exportOverwrite } = useExport({
@@ -744,6 +750,12 @@ function onRemoteCloned(path: string): void {
   showNotice("已拉取远程仓库");
 }
 
+/* CR-108：从链接弹窗打开目标文档后收起弹窗，避免遮住正文。 */
+function onLinkPanelOpen(path: string, content: string): void {
+  linksOpen.value = false;
+  onOpenFile(path, content);
+}
+
 function dispatchMenu(id: string): void {
   switch (id) {
     /* 文件 */
@@ -963,6 +975,13 @@ function dispatchMenu(id: string): void {
     case "view-files":
       setSidebarView("files");
       break;
+    /* CR-108：链接关系 / 看板改为独立弹窗，不再占用侧栏标签。 */
+    case "view-links":
+      linksOpen.value = true;
+      break;
+    case "view-kanban":
+      kanbanOpen.value = true;
+      break;
     /* CR-45：Git diff 改为状态栏浮层开关（CR-44 的侧栏第三标签已移除）；
        view-git-diff 来自视图菜单/Ctrl+Shift+G，toggle-git-diff 来自状态栏字段 */
     case "view-git-diff":
@@ -1137,6 +1156,9 @@ function onGlobalKeydown(event: KeyboardEvent): void {
     else if (statsOpen.value) statsOpen.value = false;
     /* P-11：远程拉取 Esc 关闭。 */
     else if (remoteOpen.value) remoteOpen.value = false;
+    /* CR-108：链接关系 / 看板弹窗 Esc 关闭。 */
+    else if (linksOpen.value) linksOpen.value = false;
+    else if (kanbanOpen.value) kanbanOpen.value = false;
     return;
   }
   if (event.key === "F3" && findReplace.visible.value) {
@@ -1427,10 +1449,8 @@ const zoomStyle = computed(() => String(zoom.value));
       :get-editor-view="getEditorView"
       :replace-markdown="replaceMarkdown"
       :current-doc-path="filePath"
-      :doc-content="currentDoc"
       @open-file="onOpenFile"
       @open-rag-source="onOpenRagSource"
-      @replace-doc="replaceWholeDoc"
       @command="dispatchMenu"
     />
     <div class="workspace">
@@ -1563,6 +1583,12 @@ const zoomStyle = computed(() => String(zoom.value));
       @close="statsOpen = false"
     />
     <RemoteCloneDialog :open="remoteOpen" @close="remoteOpen = false" @cloned="onRemoteCloned" />
+    <PanelDialog :open="linksOpen" title="链接关系" :width="820" @close="linksOpen = false">
+      <LinkPanel :doc-path="filePath" @open-file="onLinkPanelOpen" />
+    </PanelDialog>
+    <PanelDialog :open="kanbanOpen" title="看板" :width="960" @close="kanbanOpen = false">
+      <KanbanPanel :content="currentDoc" @change="replaceWholeDoc" />
+    </PanelDialog>
     <TemplatePicker
       :open="templateOpen"
       @close="templateOpen = false"

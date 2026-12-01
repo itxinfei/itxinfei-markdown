@@ -10,7 +10,8 @@
 - P-03 Git 面板写操作：状态 / 分支 / upstream / ahead-behind、逐文件与全部暂存、只提交已暂存、`pull --ff-only`、push 与中文失败提示；分叉时不覆盖工作区。
 - P-04 双链：Rust 纯文件扫描 `[[...]]`（忽略 code、唯一文件名/相对路径解析），侧栏「链接」视图展示反链/出链/未解析与 SVG 关系图；`.md` 改名后旧引用进入未解析并明确告警。
 - P-05 模板：模板以普通 `.md` 存应用配置目录，首次写会议纪要/周报/技术方案；保存/导入/导出/插入均保持 Markdown；`编辑 → 插入模板…` 打开 540px 管理面板。
-- P-07 看板：侧栏新增「看板」视图，解析第一张 GFM 表格为待办/进行中/已完成三列；拖拽改状态、卡片标题直接编辑、列内新建卡片；只改目标单元格，表格外正文原样保留。边界：仅首张表、触屏拖拽未覆盖、整篇回写可能重置撤销栈。
+- P-07 看板：解析第一张 GFM 表格为待办/进行中/已完成三列；拖拽改状态、卡片标题直接编辑、列内新建卡片；只改目标单元格，表格外正文原样保留。边界：仅首张表、触屏拖拽未覆盖、整篇回写可能重置撤销栈。
+- 侧栏减负（CR-108）：顶部只保留「文件 / 大纲」；「链接关系」从侧栏标签移到原生「视图」菜单，「看板」同址，均以独立弹窗打开（820px / 960px）。弹窗内反链/出链、点击跳转、三列看板拖拽/改名/新建全部保留，链接跳转后自动收起；历史 `links/kanban` 侧栏视图值回退大纲。
 - P-08 每日笔记 + P-12 写作统计：`文件 → 每日笔记`（Ctrl+Shift+D）按本地 `YYYY-MM-DD.md` 创建或只读打开，已有文件绝不覆盖；`写作统计` 与状态栏同口径（CJK 单字 + 连续 ASCII），显示字符/行/段落/标题/阅读分钟、目标字数进度，并可导出 Markdown 报告。边界：无独立日记目录偏好；导出原生保存框未自动点击验证。
 - P-09 思维导图：段落菜单与右键「插入」增加标准 ` ```mermaid mindmap ` 模板，复用 Mermaid 渲染器，磁盘仍是普通 Markdown，无私有存储。
 - P-10 中文拼写与标点：视图层波浪线覆盖常见错字、叠字、连续标点，支持自定义词表；跳过代码块/公式/行内代码/链接，偏好可关，导出剔除装饰。边界：保守子集，不含「的地得」上下文判断。
@@ -35,6 +36,7 @@
 - 真实窗口 `node scripts/verify-p03.mjs` 12/12（临时仓库 + bare 远端）；`pnpm build` 通过；G-06 PASS，G-02 待按 CR 重取基线。
 - Rust `cargo test --lib links` 3/3；真实窗口 `node scripts/verify-p04.mjs` 6/6；`pnpm build` 与 G-06 通过。
 - Rust `cargo test --lib templates` 2/2；真实窗口 `node scripts/verify-p05.mjs` 5/5；`pnpm build` 与 G-06 通过。
+- 真实窗口 `node scripts/verify-cr108.mjs` 8/8（侧栏仅文件/大纲、链接弹窗 1 反链 1 出链、点击跳转、看板 3 列 2 卡、改标题写盘、双弹窗 Esc）；`verify-p07-kanban.mjs` 改走新入口回归 6/6；`pnpm build`、`cargo check` 通过。
 - 真实窗口 `node scripts/verify-p07-kanban.mjs` 6/6、`verify-p08-p12.mjs` 9/9、`verify-p09-mindmap.mjs` 4/4、`verify-p10-cncheck.mjs` 7/7、`verify-p11-remote.mjs` 6/6（真实 Gitee 克隆 + 来源校验 + 工作区干净）；`pnpm build`、`cargo check` 通过。**F-28/F-30 评测暂停，未改阈值、不签字**。
 - 真实窗口 `node scripts/verify-w03.mjs` 6/6；`node scripts/capture-f02.mjs` 42/42；`pnpm build` 与 G-06 通过。
 - 真实窗口 `node scripts/verify-export-rich.mjs` 9/9；`node scripts/verify-mermaid.mjs` 7/7；`node scripts/verify-theme-import.mjs` 11/11；`node scripts/verify-spellcheck.mjs` 5/5；`node scripts/verify-ai.mjs` 15/15；`node tests/ai/eval/eval-ai.mjs --validate --self-test` 数据集 14/14 + 度量 6/6（模型阈值 not-run）；`pnpm build` 通过。

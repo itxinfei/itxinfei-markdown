@@ -72,7 +72,7 @@ await ev(`(() => {
   localStorage.setItem('xinfeimd-workspace-root', ${JSON.stringify(root)});
   localStorage.setItem('xinfeimd-quick-open-root', ${JSON.stringify(root)});
   localStorage.setItem('xinfeimd-sidebar-visible', '1');
-  localStorage.setItem('xinfeimd-sidebar-view', 'kanban');
+  localStorage.setItem('xinfeimd-sidebar-view', 'files');
   localStorage.setItem('xinfeimd-sidebar-width', '400');
   localStorage.setItem('xinfeimd-theme', 'light');
   return true;
@@ -98,6 +98,13 @@ for (let i = 0; i < 40; i += 1) {
   await sleep(200);
 }
 await sleep(600);
+/* CR-108：看板已从侧栏标签移入「视图」菜单，改为独立弹窗。 */
+await ev(`window.__TAURI_INTERNALS__.invoke('plugin:event|emit', { event: 'menu-command', payload: 'view-kanban' })`);
+for (let i = 0; i < 40; i += 1) {
+  if (await ev(`Boolean(document.querySelector('.panel-title')?.textContent?.includes('看板') && document.querySelector('.kanban-panel'))`)) break;
+  await sleep(200);
+}
+await sleep(400);
 
 const records = [];
 function rec(name, pass, detail) {

@@ -277,9 +277,6 @@ pub fn run() {
                 "view-files" => {
                     emit_to_focused(app, "sidebar-command", "view-files");
                 }
-                "view-kanban" => {
-                    emit_to_focused(app, "sidebar-command", "view-kanban");
-                }
                 // CR-44：Git diff 视图（无原生加速器，Ctrl+Shift+G 由前端接管，D-27）
                 "view-git-diff" => {
                     emit_to_focused(app, "sidebar-command", "view-git-diff");
@@ -2065,8 +2062,9 @@ fn build_menu<R: tauri::Runtime>(
        Ctrl+Shift+2 Articles 面板不存在——CR-31 减法后文件视图即树，标注不适用）。 */
     let v_outline = CheckMenuItem::with_id(app, "view-outline", "大纲(&O)", true, false, Some("CmdOrCtrl+Shift+1"))?;
     let v_files = CheckMenuItem::with_id(app, "view-files", "文件树(&T)", true, false, Some("CmdOrCtrl+Shift+3"))?;
-    /* P-07：看板视图（无加速器，鼠标可达；快捷键冲突留给后续批次）。 */
-    let v_kanban = CheckMenuItem::with_id(app, "view-kanban", "看板(&K)", true, false, None::<&str>)?;
+    /* CR-108：链接关系与看板移出侧栏顶部标签，改为「视图」菜单打开的独立弹窗。 */
+    let v_links = MenuItem::with_id(app, "view-links", "链接关系(&L)…", true, None::<&str>)?;
+    let v_kanban = MenuItem::with_id(app, "view-kanban", "看板(&K)…", true, None::<&str>)?;
     /* CR-44：Git Diff（无加速器，快捷键 Ctrl+Shift+G 由前端接管——D-27 单一归属）。 */
     let v_git = CheckMenuItem::with_id(app, "view-git-diff", "Git 变更对比(&D)", true, false, None::<&str>)?;
     let v_focus = CheckMenuItem::with_id(app, "view-focus", "专注模式(&F)", true, false, Some("F8"))?;
@@ -2093,6 +2091,7 @@ fn build_menu<R: tauri::Runtime>(
             &v_sidebar,
             &v_outline,
             &v_files,
+            &v_links,
             &v_kanban,
             &v_git,
             &PredefinedMenuItem::separator(app)?,

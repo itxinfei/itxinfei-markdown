@@ -22,6 +22,7 @@ import { mathRenderPlugin } from "../plugins/mathRender";
 import { mermaidRenderPlugin } from "../plugins/mermaidRender";
 /* CR-96 / F-21：英文拼写检查（离线词表装饰，CJK 不参与）。 */
 import { spellcheckPlugin } from "../plugins/spellcheckRender";
+import { chineseCheckPlugin } from "../plugins/chineseCheck";
 /* CR-87：代码块语言选择与语法高亮（视图层 Decoration，不改 Markdown 数据）。 */
 import { codeBlockLanguagePlugin } from "../plugins/codeBlockLanguage";
 /* UI-F08：表格列宽拖拽；与 GFM tableEditing 共用 prosemirror-tables 状态。 */
@@ -70,6 +71,7 @@ const { get, loading } = useEditor(
       .use(mathRenderPlugin)
       .use(mermaidRenderPlugin)
       .use(spellcheckPlugin)
+      .use(chineseCheckPlugin)
       .use(codeBlockLanguagePlugin)
       .use(tableColumnResizePlugin)
 );

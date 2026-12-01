@@ -7,7 +7,7 @@
 import { computed, ref } from "vue";
 import { listen } from "@tauri-apps/api/event";
 
-export type SidebarView = "outline" | "files" | "links" | "ai";
+export type SidebarView = "outline" | "files" | "links" | "kanban" | "ai";
 
 const VISIBLE_KEY = "xinfeimd-sidebar-visible";
 const VIEW_KEY = "xinfeimd-sidebar-view";
@@ -29,8 +29,8 @@ function loadVisible(): boolean {
 function loadView(): SidebarView {
   const v = localStorage.getItem(VIEW_KEY);
   /* CR-45：历史遗留的 "git" 视图值回退到 outline；CR-83 新增 ai 离线面板视图。
-     P-04 新增 links 双链视图。 */
-  return v === "files" || v === "ai" || v === "links" ? v : "outline";
+     P-04 新增 links 双链视图；P-07 新增 kanban 表格看板视图。 */
+  return v === "files" || v === "ai" || v === "links" || v === "kanban" ? v : "outline";
 }
 function loadWidth(): number {
   const raw = Number(localStorage.getItem(WIDTH_KEY));
@@ -123,6 +123,9 @@ export async function bindSidebarMenu(): Promise<void> {
         break;
       case "view-files":
         setSidebarView("files");
+        break;
+      case "view-kanban":
+        setSidebarView("kanban");
         break;
       /* CR-45：view-git-diff 改由 App 层处理（状态栏浮层开关），不再属于侧栏视图 */
       default:

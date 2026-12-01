@@ -56,6 +56,9 @@ const themeName = ref(getImportedThemeName());
 const autosave = ref(localStorage.getItem("xinfeimd-autosave") !== "0");
 /* F-21 / CR-96：系统拼写检查默认开启，中文不参与。 */
 const spellcheck = ref(localStorage.getItem("xinfeimd-spellcheck") !== "0");
+/* P-10：中文拼写/标点默认开启；自定义词表一行一条「错词=建议」。 */
+const cncheck = ref(localStorage.getItem("xinfeimd-cncheck") !== "0");
+const cnExtra = ref(localStorage.getItem("xinfeimd-cncheck-extra") || "");
 const crashDraft = ref(localStorage.getItem(DRAFT_ENABLED_KEY) !== "0");
 const wheelZoom = ref(localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0");
 const defaultView = ref<"files" | "outline">(activeView.value === "files" ? "files" : "outline");
@@ -139,6 +142,8 @@ watch(
       themeName.value = getImportedThemeName();
       autosave.value = localStorage.getItem("xinfeimd-autosave") !== "0";
       spellcheck.value = localStorage.getItem("xinfeimd-spellcheck") !== "0";
+      cncheck.value = localStorage.getItem("xinfeimd-cncheck") !== "0";
+      cnExtra.value = localStorage.getItem("xinfeimd-cncheck-extra") || "";
       wheelZoom.value = localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0";
       defaultView.value = activeView.value === "files" ? "files" : "outline";
       exportDirMode.value =
@@ -196,6 +201,8 @@ function restoreDefaults(): void {
   themeName.value = "";
   autosave.value = true;
   spellcheck.value = true;
+  cncheck.value = true;
+  cnExtra.value = "";
   crashDraft.value = true;
   wheelZoom.value = true;
   defaultView.value = "outline";
@@ -214,7 +221,8 @@ function restoreDefaults(): void {
   customExports.value = [];
   /* 无记录即默认的键：直接删记录，让读侧回到定义处默认值。 */
   for (const key of [
-    "xinfeimd-selection-toolbar", "xinfeimd-spellcheck", "xinfeimd-autosave", DRAFT_ENABLED_KEY,
+    "xinfeimd-selection-toolbar", "xinfeimd-spellcheck", "xinfeimd-cncheck", "xinfeimd-cncheck-extra",
+    "xinfeimd-autosave", DRAFT_ENABLED_KEY,
     "xinfeimd-ctrl-wheel-zoom", "xinfeimd-export-dir", "xinfeimd-export-custom-dir",
     "xinfeimd-export-after", "xinfeimd-frontmatter-export", "xinfeimd-image-root",
     "xinfeimd-image-width", "xinfeimd-image-upload", "xinfeimd-image-upload-cmd",
@@ -280,6 +288,21 @@ function toggleSpellcheck(): void {
   if (spellcheck.value) localStorage.removeItem("xinfeimd-spellcheck");
   else localStorage.setItem("xinfeimd-spellcheck", "0");
   window.dispatchEvent(new CustomEvent("xinfeimd:spellcheck-change"));
+}
+
+function toggleCncheck(): void {
+  cncheck.value = !cncheck.value;
+  if (cncheck.value) localStorage.removeItem("xinfeimd-cncheck");
+  else localStorage.setItem("xinfeimd-cncheck", "0");
+  window.dispatchEvent(new CustomEvent("xinfeimd:cncheck-change"));
+}
+
+function onCnExtraInput(event: Event): void {
+  const value = (event.target as HTMLTextAreaElement).value;
+  cnExtra.value = value;
+  if (value.trim()) localStorage.setItem("xinfeimd-cncheck-extra", value);
+  else localStorage.removeItem("xinfeimd-cncheck-extra");
+  window.dispatchEvent(new CustomEvent("xinfeimd:cncheck-change"));
 }
 
 function toggleWheelZoom(): void {
@@ -556,6 +579,26 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
             <span class="prefs-knob"></span>
           </button>
           <p class="prefs-hint prefs-hint-wrap">本机 WebView2 无英文词典，改用内置离线词表；中文不参与，不联网、不上传正文。</p>
+        </section>
+
+        <section v-show="tab === 'editor'" class="prefs-group prefs-group--row">
+          <h3 class="prefs-label">中文拼写与标点</h3>
+          <button class="prefs-switch" data-pref="cncheck" :class="{ on: cncheck }" type="button" role="switch" :aria-checked="cncheck" @click="toggleCncheck">
+            <span class="prefs-switch-text">常见错别字、叠字与连续标点（本地规则）</span>
+            <span class="prefs-knob"></span>
+          </button>
+          <p class="prefs-hint prefs-hint-wrap">只做视图波浪线，不改 Markdown 标记；不进入代码块、公式与链接。规则与词表全在本地。</p>
+          <label class="prefs-field prefs-field--stack">
+            <span>自定义词表（一行一条，错词=建议）</span>
+            <textarea
+              class="prefs-css-input"
+              data-pref="cncheck-extra"
+              spellcheck="false"
+              placeholder="在次=再次&#10;按装=安装"
+              :value="cnExtra"
+              @input="onCnExtraInput"
+            ></textarea>
+          </label>
         </section>
 
         <section v-show="tab === 'editor'" class="prefs-group prefs-group--row">

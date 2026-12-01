@@ -17,6 +17,8 @@ import GitDiffPopup from "./components/GitDiffPopup.vue";
 import ConflictDialog from "./components/ConflictDialog.vue";
 import RecoveryPanel from "./components/RecoveryPanel.vue";
 import SelectionToolbar from "./components/SelectionToolbar.vue";
+import WritingStatsPanel from "./components/WritingStatsPanel.vue";
+import RemoteCloneDialog from "./components/RemoteCloneDialog.vue";
 /* CR-77：内置使用文档（F1 打开，离线可用）。 */
 import { HELP_DOC, HELP_DOC_NAME } from "./content/helpDoc";
 import { useGitDiff } from "./composables/useGitDiff";
@@ -42,6 +44,8 @@ import {
   IMAGE_UPLOAD_NOTICE_EVENT,
 } from "./composables/useImageUpload";
 import { usePlugins } from "./composables/usePlugins";
+/* P-12：统计口径与状态栏共用，避免两处各写一套。 */
+import { countWords, formatLocalDate } from "./utils/textStats";
 
 /* 恢复主题、绑定原生菜单事件（主题 + 侧边栏 + 全量命令）。 */
 initTheme();
@@ -117,6 +121,10 @@ const prefsOpen = ref(false);
 /* CR-77：帮助 → 关于，自研中文弹窗替代无反应的系统预定义项。 */
 const aboutOpen = ref(false);
 const templateOpen = ref(false);
+/* P-08 / P-12：文件菜单入口。 */
+const statsOpen = ref(false);
+/* P-11：远程仓库只读拉取。 */
+const remoteOpen = ref(false);
 
 /* CR-37 导出：HTML 落盘 + 覆盖上次导出（T-014 / T-017）。 */
 const { exportHtml, exportOverwrite } = useExport({
@@ -658,6 +666,84 @@ function insertTemplate(body: string): void {
   showNotice("已插入模板");
 }
 
+/* P-09：插入 Mermaid mindmap 模板；只写入标准 md 代码块，渲染交给 mermaidRender。
+   走整篇 writeMarkdown 是为了让 Milkdown 按 fenced code 重新解析；
+   直接 insertText 只会得到一段字面反引号文本。 */
+function insertMindmap(): void {
+  const block = [
+    "```mermaid",
+    "mindmap",
+    "  root((中心主题))",
+    "    分支一",
+    "      要点 A",
+    "    分支二",
+    "      要点 B",
+    "```",
+  ].join("\n");
+  const current = (editorRef.value?.readMarkdown() ?? currentDoc.value).trimEnd();
+  replaceWholeDoc(`${current}\n\n${block}\n`);
+  showNotice("已插入思维导图模板");
+}
+
+/* P-07：看板改标题/拖状态后整篇回写编辑器；仍是标准 Markdown 表格。
+   writeMarkdown 是程序化写入，不触发编辑器 change 事件，因此同步 currentDoc 与脏标记。 */
+function replaceWholeDoc(markdown: string): void {
+  editorRef.value?.writeMarkdown(markdown);
+  currentDoc.value = markdown;
+  documentManager.markDirty(markdown);
+}
+
+/* P-08：每日笔记。目录优先级：当前文档所在目录 → 工作区根 → 快速打开根。
+   磁盘已有当天文件则只读打开；没有才按标准 Markdown 模板创建。 */
+async function openDailyNote(): Promise<void> {
+  const root =
+    docDir.value ||
+    localStorage.getItem("xinfeimd-workspace-root") ||
+    localStorage.getItem("xinfeimd-quick-open-root") ||
+    "";
+  if (!root) {
+    showNotice("请先保存文档或打开一个文件夹，再创建每日笔记");
+    return;
+  }
+  const date = formatLocalDate();
+  const sep = root.includes("\\") ? "\\" : "/";
+  const path = `${root.replace(/[\\/]$/, "")}${sep}${date}.md`;
+  try {
+    const exists = await invoke<boolean>("path_exists", { path });
+    let content: string;
+    if (exists) {
+      content = await invoke<string>("read_text_file", { path });
+      showNotice(`已打开 ${date}.md`);
+    } else {
+      content = [
+        `# ${date} 日记`,
+        "",
+        `> 日期：${date}`,
+        "",
+        "## 今日记录",
+        "",
+        "## 明日计划",
+        "",
+      ].join("\n");
+      await invoke("save_text_file", { path, content });
+      showNotice(`已创建 ${date}.md`);
+    }
+    await onOpenFile(path, content);
+  } catch (error) {
+    showNotice(`每日笔记失败：${String(error)}`);
+  }
+}
+
+/* P-11：克隆成功即切到文件树并加载该目录，不自动推送。 */
+function onRemoteCloned(path: string): void {
+  remoteOpen.value = false;
+  localStorage.setItem("xinfeimd-workspace-root", path);
+  localStorage.setItem("xinfeimd-quick-open-root", path);
+  setSidebarView("files");
+  window.dispatchEvent(new CustomEvent("xinfeimd:folder-open", { detail: path }));
+  showNotice("已拉取远程仓库");
+}
+
 function dispatchMenu(id: string): void {
   switch (id) {
     /* 文件 */
@@ -682,6 +768,15 @@ function dispatchMenu(id: string): void {
       break;
     case "file-save-as":
       void documentManager.saveFileAs();
+      break;
+    case "file-daily-note":
+      void openDailyNote();
+      break;
+    case "file-writing-stats":
+      statsOpen.value = true;
+      break;
+    case "file-clone-remote":
+      remoteOpen.value = true;
       break;
     /* CR-37：导出 HTML 与覆盖上次导出（T-014）。 */
     case "file-export-html":
@@ -806,6 +901,9 @@ function dispatchMenu(id: string): void {
       break;
     case "para-math":
       commands.mathBlock();
+      break;
+    case "para-mindmap":
+      insertMindmap();
       break;
     case "para-ul":
       commands.bulletList();
@@ -1035,6 +1133,10 @@ function onGlobalKeydown(event: KeyboardEvent): void {
     else if (prefsOpen.value) prefsOpen.value = false;
     /* CR-77：关于弹窗 Esc 关闭。 */
     else if (aboutOpen.value) aboutOpen.value = false;
+    /* P-12：写作统计 Esc 关闭。 */
+    else if (statsOpen.value) statsOpen.value = false;
+    /* P-11：远程拉取 Esc 关闭。 */
+    else if (remoteOpen.value) remoteOpen.value = false;
     return;
   }
   if (event.key === "F3" && findReplace.visible.value) {
@@ -1244,13 +1346,7 @@ watch(currentDoc, () => {
   }, AUTOSAVE_DELAY);
 });
 
-/* 字数口径：中文字符各计 1，连续英文/数字串各计 1。 */
-function countWords(md: string): number {
-  const cjk = (md.match(/[一-鿿㐀-䶿]/g) || []).length;
-  const words = (md.match(/[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*/g) || []).length;
-  return cjk + words;
-}
-
+/* 字数口径见 utils/textStats（P-12 与状态栏共用）。 */
 const wordCount = computed(() => countWords(currentDoc.value));
 /* UI-L04：换行类型从当前内容识别；编码按 read_text_file 的 UTF-8 实现事实展示。 */
 const lineEnding = computed(() => {
@@ -1331,8 +1427,10 @@ const zoomStyle = computed(() => String(zoom.value));
       :get-editor-view="getEditorView"
       :replace-markdown="replaceMarkdown"
       :current-doc-path="filePath"
+      :doc-content="currentDoc"
       @open-file="onOpenFile"
       @open-rag-source="onOpenRagSource"
+      @replace-doc="replaceWholeDoc"
       @command="dispatchMenu"
     />
     <div class="workspace">
@@ -1416,6 +1514,7 @@ const zoomStyle = computed(() => String(zoom.value));
           <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-blockquote')">引用</button>
           <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-code')">代码块</button>
           <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-math')">公式块</button>
+          <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-mindmap')">思维导图</button>
           <div class="ctx-sep"></div>
           <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-ul')">无序列表</button>
           <button class="ctx-item" type="button" role="menuitem" @click="runEditorMenu('para-ol')">有序列表</button>
@@ -1457,6 +1556,13 @@ const zoomStyle = computed(() => String(zoom.value));
       @restore-defaults="view.zoomReset()"
     />
     <AboutModal :open="aboutOpen" @close="aboutOpen = false" />
+    <WritingStatsPanel
+      :open="statsOpen"
+      :content="currentDoc"
+      :doc-path="filePath"
+      @close="statsOpen = false"
+    />
+    <RemoteCloneDialog :open="remoteOpen" @close="remoteOpen = false" @cloned="onRemoteCloned" />
     <TemplatePicker
       :open="templateOpen"
       @close="templateOpen = false"

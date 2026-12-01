@@ -62,6 +62,26 @@ async function openFolder(): Promise<void> {
   }
 }
 
+/* P-11：远程拉取后直接按指定目录建立树，不再弹目录选择。 */
+async function openFolderAt(path: string): Promise<void> {
+  notice.value = "";
+  if (!isTauri()) {
+    notice.value = "文件树需在 Tauri 桌面窗口中使用";
+    return;
+  }
+  loading.value = true;
+  try {
+    const node = await invoke<FileNodeData | null>("open_folder_tree_at", { path });
+    if (node) {
+      applyTree(node);
+    }
+  } catch (error) {
+    notice.value = String(error);
+  } finally {
+    loading.value = false;
+  }
+}
+
 /* 统一应用新树：保留已展开集合（根始终展开），清空失效选中。 */
 function applyTree(node: FileNodeData): void {
   root.value = node;
@@ -297,13 +317,21 @@ async function onProgrammaticLoad(event: Event): Promise<void> {
     notice.value = String(error);
   }
 }
+function onFolderOpen(event: Event): void {
+  const path = (event as CustomEvent<string | undefined>).detail;
+  if (typeof path === "string" && path.trim()) {
+    void openFolderAt(path);
+  } else {
+    void openFolder();
+  }
+}
 window.addEventListener("click", onGlobalClick);
 window.addEventListener("xinfeimd:tree-load", onProgrammaticLoad);
-window.addEventListener("xinfeimd:folder-open", openFolder);
+window.addEventListener("xinfeimd:folder-open", onFolderOpen);
 onBeforeUnmount(() => {
   window.removeEventListener("click", onGlobalClick);
   window.removeEventListener("xinfeimd:tree-load", onProgrammaticLoad);
-  window.removeEventListener("xinfeimd:folder-open", openFolder);
+  window.removeEventListener("xinfeimd:folder-open", onFolderOpen);
 });</script>
 
 <template>

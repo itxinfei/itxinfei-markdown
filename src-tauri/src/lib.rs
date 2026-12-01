@@ -176,6 +176,9 @@ pub fn run() {
             rename_file_entry,
             trash_file_entry,
             read_text_file,
+            path_exists,
+            git_clone_remote,
+            open_folder_tree_at,
             read_image_data_url,
             open_external,
             save_image_file,
@@ -273,6 +276,9 @@ pub fn run() {
                 }
                 "view-files" => {
                     emit_to_focused(app, "sidebar-command", "view-files");
+                }
+                "view-kanban" => {
+                    emit_to_focused(app, "sidebar-command", "view-kanban");
                 }
                 // CR-44：Git diff 视图（无原生加速器，Ctrl+Shift+G 由前端接管，D-27）
                 "view-git-diff" => {
@@ -396,6 +402,125 @@ fn open_folder_tree() -> Result<Option<FileNode>, String> {
 #[tauri::command]
 fn read_text_file(path: String) -> Result<String, String> {
     fs::read_to_string(&path).map_err(|error| error.to_string())
+}
+
+/* P-08：每日笔记先确认磁盘现状，已存在则只读打开，绝不覆盖当天内容。 */
+#[tauri::command]
+fn path_exists(path: String) -> bool {
+    std::path::Path::new(path.trim()).is_file()
+}
+
+/* P-11：只读克隆公开/私有仓库。鉴权完全交给系统 Git 凭据管理器，
+   应用不接收、不保存任何 token；不提供 push。 */
+#[derive(serde::Serialize)]
+struct GitCloneReport {
+    path: String,
+    name: String,
+    head: String,
+}
+
+fn repo_name_from_url(url: &str) -> Result<String, String> {
+    let text = url.trim().trim_end_matches('/');
+    let tail = text.rsplit(['/', ':']).next().unwrap_or("");
+    let name = tail.trim_end_matches(".git");
+    if name.is_empty() || name == "." || name == ".." || name.contains('\\') || name.contains('/') {
+        return Err("无法从 URL 解析仓库名".into());
+    }
+    Ok(name.to_string())
+}
+
+fn validate_clone_url(url: &str) -> Result<(), String> {
+    let text = url.trim();
+    if text.is_empty() || text.len() > 500 {
+        return Err("仓库地址为空或过长".into());
+    }
+    /* 拒绝把账号密码写进 URL；私有仓库走系统凭据管理器。 */
+    if let Some(scheme_end) = text.find("://") {
+        let authority = &text[scheme_end + 3..];
+        let host_end = authority.find('/').unwrap_or(authority.len());
+        if authority[..host_end].contains('@') {
+            return Err("地址不能包含账号密码，请使用系统 Git 凭据".into());
+        }
+    }
+    let allowed = text.starts_with("https://")
+        || text.starts_with("http://")
+        || text.starts_with("ssh://")
+        || text.starts_with("git@");
+    if !allowed {
+        return Err("仅支持 https/http/ssh 或 git@ 地址".into());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn git_clone_remote(url: String, dest_dir: String) -> Result<GitCloneReport, String> {
+    validate_clone_url(&url)?;
+    let parent = std::path::Path::new(dest_dir.trim());
+    if !parent.is_dir() {
+        return Err("目标目录不存在".into());
+    }
+    let name = repo_name_from_url(&url)?;
+    let target = parent.join(&name);
+    if target.exists() {
+        return Err(format!("目标已存在：{}", target.to_string_lossy()));
+    }
+
+    let mut command = std::process::Command::new("git");
+    command
+        .arg("clone")
+        .arg("--depth")
+        .arg("1")
+        .arg("--single-branch")
+        .arg("--")
+        .arg(url.trim())
+        .arg(&target)
+        .env("GIT_TERMINAL_PROMPT", "0");
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000);
+    }
+    let output = command.output().map_err(|error| format!("启动 git 失败: {}", error))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        return Err(format!("克隆失败：{}{}", stdout.trim(), stderr.trim()));
+    }
+    let head = std::process::Command::new("git")
+        .arg("-C")
+        .arg(&target)
+        .arg("rev-parse")
+        .arg("--short")
+        .arg("HEAD")
+        .output()
+        .ok()
+        .filter(|value| value.status.success())
+        .map(|value| String::from_utf8_lossy(&value.stdout).trim().to_string())
+        .unwrap_or_default();
+    Ok(GitCloneReport {
+        path: target.to_string_lossy().to_string(),
+        name,
+        head,
+    })
+}
+
+/* P-11：克隆完成后直接以该目录建立文件树，无需再弹目录选择。 */
+#[tauri::command]
+fn open_folder_tree_at(path: String) -> Result<Option<FileNode>, String> {
+    let root = std::path::Path::new(path.trim());
+    if !root.is_dir() {
+        return Err("目录不存在".into());
+    }
+    let name = root
+        .file_name()
+        .map(|value| value.to_string_lossy().to_string())
+        .unwrap_or_default();
+    Ok(Some(FileNode {
+        name,
+        path: root.to_string_lossy().to_string(),
+        is_dir: true,
+        children: scan_dir(root, 1),
+    }))
 }
 
 /* CR-93：导出 HTML 时把本地图片内联为 data URL，换目录仍可见。
@@ -1714,6 +1839,28 @@ fn build_menu<R: tauri::Runtime>(
        （Close Window / Quit / About），不随系统语言本地化，中文界面会出现英文菜单项。 */
     let f_close = PredefinedMenuItem::close_window(app, Some("关闭窗口(&C)"))?;
     let f_quit = PredefinedMenuItem::quit(app, Some("退出(&U)"))?;
+    let f_daily = MenuItem::with_id(
+        app,
+        "file-daily-note",
+        "每日笔记(&D)",
+        true,
+        Some("CmdOrCtrl+Shift+D"),
+    )?;
+    let f_stats = MenuItem::with_id(
+        app,
+        "file-writing-stats",
+        "写作统计(&S)…",
+        true,
+        None::<&str>,
+    )?;
+    /* P-11：只读克隆远程仓库，鉴权走系统 Git 凭据。 */
+    let f_clone = MenuItem::with_id(
+        app,
+        "file-clone-remote",
+        "从远程仓库拉取…",
+        true,
+        None::<&str>,
+    )?;
     let file = Submenu::with_items(
         app,
         "文件(&F)",
@@ -1723,12 +1870,15 @@ fn build_menu<R: tauri::Runtime>(
             &f_new_win,
             &f_open,
             &f_open_folder,
+            &f_clone,
             &f_quick,
             &f_reopen,
             &f_import,
             &PredefinedMenuItem::separator(app)?,
             &f_save,
             &f_save_as,
+            &f_daily,
+            &f_stats,
             &PredefinedMenuItem::separator(app)?,
             &export_menu,
             &f_print,
@@ -1831,6 +1981,8 @@ fn build_menu<R: tauri::Runtime>(
     let p_alert_caution = MenuItem::with_id(app, "para-alert-caution", "告警块：Caution", true, None::<&str>)?;
     let p_code = MenuItem::with_id(app, "para-code", "代码块(&C)", true, None::<&str>)?;
     let p_math = MenuItem::with_id(app, "para-math", "公式块(&M)", true, None::<&str>)?;
+    /* P-09：一键插入 Mermaid mindmap 模板，仍是标准 fenced code。 */
+    let p_mindmap = MenuItem::with_id(app, "para-mindmap", "思维导图(&D)", true, None::<&str>)?;
     let p_ul = MenuItem::with_id(app, "para-ul", "无序列表(&U)", true, None::<&str>)?;
     let p_ol = MenuItem::with_id(app, "para-ol", "有序列表(&O)", true, None::<&str>)?;
     let p_task = MenuItem::with_id(app, "para-task", "任务列表(&K)", true, None::<&str>)?;
@@ -1857,6 +2009,7 @@ fn build_menu<R: tauri::Runtime>(
             &p_alert_caution,
             &p_code,
             &p_math,
+            &p_mindmap,
             &PredefinedMenuItem::separator(app)?,
             &p_ul,
             &p_ol,
@@ -1912,6 +2065,8 @@ fn build_menu<R: tauri::Runtime>(
        Ctrl+Shift+2 Articles 面板不存在——CR-31 减法后文件视图即树，标注不适用）。 */
     let v_outline = CheckMenuItem::with_id(app, "view-outline", "大纲(&O)", true, false, Some("CmdOrCtrl+Shift+1"))?;
     let v_files = CheckMenuItem::with_id(app, "view-files", "文件树(&T)", true, false, Some("CmdOrCtrl+Shift+3"))?;
+    /* P-07：看板视图（无加速器，鼠标可达；快捷键冲突留给后续批次）。 */
+    let v_kanban = CheckMenuItem::with_id(app, "view-kanban", "看板(&K)", true, false, None::<&str>)?;
     /* CR-44：Git Diff（无加速器，快捷键 Ctrl+Shift+G 由前端接管——D-27 单一归属）。 */
     let v_git = CheckMenuItem::with_id(app, "view-git-diff", "Git 变更对比(&D)", true, false, None::<&str>)?;
     let v_focus = CheckMenuItem::with_id(app, "view-focus", "专注模式(&F)", true, false, Some("F8"))?;
@@ -1938,6 +2093,7 @@ fn build_menu<R: tauri::Runtime>(
             &v_sidebar,
             &v_outline,
             &v_files,
+            &v_kanban,
             &v_git,
             &PredefinedMenuItem::separator(app)?,
             &v_focus,

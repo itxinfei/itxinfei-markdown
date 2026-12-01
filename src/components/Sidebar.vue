@@ -5,16 +5,19 @@ import { useSidebar } from "../composables/useSidebar";
 import OutlinePanel from "./OutlinePanel.vue";
 import FileTreePanel from "./FileTreePanel.vue";
 import LinkPanel from "./LinkPanel.vue";
+import KanbanPanel from "./KanbanPanel.vue";
 import AiPanel from "./AiPanel.vue";
 
 defineProps<{
   getEditorView: () => EditorView | null;
   replaceMarkdown: (from: number, to: number, markdown: string) => { ok: boolean; error?: string };
   currentDocPath?: string;
+  docContent: string;
 }>();
 const emit = defineEmits<{
   (e: "open-file", path: string, content: string): void;
   (e: "open-rag-source", path: string, line: number, snippet: string): void;
+  (e: "replace-doc", markdown: string): void;
   (e: "command", id: string): void;
 }>();
 
@@ -90,6 +93,17 @@ function onResizeEnd(): void {
             <span class="seg-label">链接</span>
             <span class="seg-border"></span>
           </button>
+          <button
+            class="seg-tab"
+            :class="{ active: activeView === 'kanban' }"
+            role="tab"
+            :aria-selected="activeView === 'kanban'"
+            aria-label="看板"
+            @click="setSidebarView('kanban')"
+          >
+            <span class="seg-label">看板</span>
+            <span class="seg-border"></span>
+          </button>
         </div>
       </header>
 
@@ -99,6 +113,11 @@ function onResizeEnd(): void {
         </div>
         <OutlinePanel v-show="activeView === 'outline'" :get-editor-view="getEditorView" />
         <LinkPanel v-show="activeView === 'links'" :doc-path="currentDocPath" @open-file="(p, c) => emit('open-file', p, c)" />
+        <KanbanPanel
+          v-show="activeView === 'kanban'"
+          :content="docContent"
+          @change="(markdown) => emit('replace-doc', markdown)"
+        />
         <AiPanel
           v-show="activeView === 'ai'"
           :get-editor-view="getEditorView"

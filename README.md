@@ -7,6 +7,16 @@
 <h4 align="center">本地优先的 Markdown 编辑器 —— 装上就写，落盘就是纯文本，断网不缩水</h4>
 
 <p align="center">
+  <b>GitHub Pages</b>　
+  <a href="https://itxinfei.github.io/xfmd/"><b>🌐 官网</b></a>
+</p>
+
+<p align="center">
+  <b>Cloudflare</b>　
+  <a href="https://xfmd-1ot.pages.dev/"><b>🌐 官网</b></a>
+</p>
+
+<p align="center">
   <a href="https://gitee.com/itxinfei/xfmd/stargazers"><img src="https://gitee.com/itxinfei/xfmd/badge/star.svg?theme=gvp" alt="star"></a>
   <a href="https://gitee.com/itxinfei/xfmd/members"><img src="https://gitee.com/itxinfei/xfmd/badge/fork.svg?theme=gvp" alt="fork"></a>
   <img src="https://img.shields.io/badge/version-v0.1.0-brightgreen.svg" alt="version">

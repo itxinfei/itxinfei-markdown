@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>心飞 Markdown · 桌面端演示</title>
+<meta name="description" content="心飞 Markdown 桌面编辑器演示：文稿列表、编辑与预览。">
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="../assets/demo.css">
+</head>
+<body>
+<div id="app"></div>
+<script id="demo-data" type="application/json">{"mode":"desktop","layout":"editor","project":"xfmd","name":"心飞 Markdown","glyph":"MD","brand":"#B5713C","title":"心飞 Markdown · 桌面端","subtitle":"本地优先 · 实时预览","docs":[{"name":"项目周报 12-02.md","time":"11:20","html":"\u003ch3>项目周报 · 2026-12-02\u003c/h3>\u003cp>本周完成登录模块联调、权限表补齐与演示站统一模板，下周进入回归测试。\u003c/p>\u003cul>\u003cli>登录模块：接口联调完成，前端已合入\u003c/li>\u003cli>权限：角色表补齐 18 个，菜单校验上线\u003c/li>\u003cli>演示站：12 个项目统一模板，双平台部署\u003c/li>\u003c/ul>\u003cp>风险：xfdj 原型入库仍受 pre-commit 限制，需另定发布路径。\u003c/p>\u003cdiv class=\"md-code\">## 下周计划\n- 回归测试 12-03 起\n- 压测 12-05\n- 发布评审 12-08\u003c/div>"},{"name":"接口说明.md","time":"昨天","html":"\u003ch3>接口说明 · v1.2\u003c/h3>\u003cp>统一响应结构，错误码按模块分段，分页参数固定 page/size。\u003c/p>\u003cdiv class=\"md-code\">GET /api/v1/orders?page=1&amp;size=20\nAuthorization: Bearer &lt;token&gt;\u003c/div>\u003cp>返回字段：code / message / data / traceId。\u003c/p>"},{"name":"部署清单.md","time":"11-30","html":"\u003ch3>部署清单\u003c/h3>\u003cul>\u003cli>MySQL 8.4.13 · 主从已就绪\u003c/li>\u003cli>Redis 8.10.3 · 哨兵模式\u003c/li>\u003cli>Nacos 3.3.1 · 三节点\u003c/li>\u003cli>RustFS · S3 兼容对象存储\u003c/li>\u003c/ul>\u003cp>发布顺序：配置中心 → 网关 → 业务服务 → 前端静态站。\u003c/p>"},{"name":"待办.md","time":"11-28","html":"\u003ch3>待办\u003c/h3>\u003cul>\u003cli>补齐 11 个项目演示页（进行中）\u003c/li>\u003cli>xfwl 客户端「进行中的订单」卡住，待查\u003c/li>\u003cli>xfdj 原型发布路径待定\u003c/li>\u003cli>官网演示入口逐个复查\u003c/li>\u003c/ul>"}]}</script>
+<script src="../assets/demo.js"></script>
+</body>
+</html>

@@ -81,3 +81,8 @@ tmp-verify/
 
 # AI 工具规则文件（本地生成，不入库）
 /AGENTS.md
+
+# --- 演示站入库放行（2026-12-02）---
+!/docs/
+!/docs/demo/
+!/docs/demo/**

@@ -13,7 +13,7 @@
 
 <p align="center">
   <b>Cloudflare</b>　
-  <a href="https://xfmd-1ot.pages.dev/"><b>🌐 官网</b></a>
+  <a href="https://itxinfei-xfmd.pages.dev/xfmd/"><b>🌐 官网</b></a>
 </p>
 
 <p align="center">

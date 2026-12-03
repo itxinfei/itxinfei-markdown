@@ -7,7 +7,7 @@
 import { computed, ref } from "vue";
 import { listen } from "@tauri-apps/api/event";
 
-export type SidebarView = "outline" | "files" | "ai";
+export type SidebarView = "outline" | "files";
 
 const VISIBLE_KEY = "xinfeimd-sidebar-visible";
 const VIEW_KEY = "xinfeimd-sidebar-view";
@@ -28,9 +28,9 @@ function loadVisible(): boolean {
 }
 function loadView(): SidebarView {
   const v = localStorage.getItem(VIEW_KEY);
-  /* CR-45：历史遗留的 "git" 视图值回退到 outline；CR-83 新增 ai 离线面板视图。
-     CR-108：links / kanban 已移出侧栏，历史值统一回退 outline。 */
-  return v === "files" || v === "ai" ? v : "outline";
+  /* CR-45：历史遗留的 "git" 视图值回退到 outline；CR-113 删除 AI 视图后，
+     历史残留的 "ai" 值同样回退 outline。CR-108：links / kanban 已移出侧栏。 */
+  return v === "files" ? v : "outline";
 }
 function loadWidth(): number {
   const raw = Number(localStorage.getItem(WIDTH_KEY));

@@ -394,9 +394,6 @@ function getEditorView() {
   return editorRef.value?.getView() ?? null;
 }
 
-function replaceMarkdown(from: number, to: number, markdown: string): { ok: boolean; error?: string } {
-  return editorRef.value?.replaceMarkdown(from, to, markdown) ?? { ok: false, error: "编辑器未就绪" };
-}
 const commands = useEditorCommands(getEditorView);
 
 /* UI-L03 / UI-K04 / UI-W01 / UI-K11：查找替换条与快速打开均为编辑区浮层，
@@ -443,27 +440,6 @@ function revealMatch(needle: string, attempt = 0, occurrence = 0): void {
       .scrollIntoView()
   );
   view.focus();
-}
-
-async function onOpenRagSource(path: string, line: number, snippet: string): Promise<void> {
-  try {
-    const content = await invoke<string>("read_text_file", { path });
-    await onOpenFile(path, content);
-    /* 打开文件后编辑器内容替换是异步的；等两拍再定位，避免在旧文档里找行号。 */
-    await nextTick();
-    await nextTick();
-    const lines = content.split(/\r?\n/);
-    const target = (lines[line - 1] || snippet.split("\n").find((item) => item.trim()) || "")
-      .replace(/^[#>\-*\s\d.、]+/, "")
-      .trim();
-    if (target) {
-      /* 同一行文本可能重复出现；按来源行之前的出现次数选对应序号，避免总落到第一处。 */
-      const occurrence = lines.slice(0, line - 1).join("\n").split(target).length - 1;
-      revealMatch(target.slice(0, 60), 0, Math.max(0, occurrence));
-    }
-  } catch (error) {
-    console.warn("打开 RAG 来源失败", path, error);
-  }
 }
 
 async function onOpenFile(path: string, content: string, match?: string): Promise<void> {
@@ -1447,10 +1423,7 @@ const zoomStyle = computed(() => String(zoom.value));
          文件名与脏标记由状态栏呈现，DOM 顶部零占用。 -->
     <Sidebar
       :get-editor-view="getEditorView"
-      :replace-markdown="replaceMarkdown"
-      :current-doc-path="filePath"
       @open-file="onOpenFile"
-      @open-rag-source="onOpenRagSource"
       @command="dispatchMenu"
     />
     <div class="workspace">

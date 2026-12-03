@@ -1,22 +1,21 @@
 /*
- * UI-L02 物理按键证据采集器（等待人工按 Ctrl+Shift+1 / Ctrl+Shift+3）。
+ * UI-L02 物理按键证据采集器（v2，轮询法）。
  *
- * 与 verify-l02.mjs 的区别：本脚本**不投递任何 IPC 事件**，只监听原生「视图」
- * 菜单 emit 的 `sidebar-command` 事件并记录到达时间与当时的视图状态。
- * 因此日志里出现的每一条记录，只可能来自：① 用户按快捷键；② 用户点原生菜单。
- * 两者都是真实物理输入，均可作为 L02「快捷键逐项生效」的人工证据。
+ * v1 用 event listen 注册回调，实测捕获 0 条、无法区分「没按」与「监听没装上」。
+ * v2 改为轮询可见状态：每 400ms 读一次 sidebarView / sidebarVisible / 侧栏宽度。
+ * 脚本本身不投递任何 IPC、不注入键盘事件，因此任何一次状态跳变只可能来自：
+ *   ① 用户按了 Ctrl+Shift+1/3/L；② 用户点了原生「视图」菜单；③ 用户点了侧栏标签。
+ * 三者都是真实物理输入，日志里同时记录 document.hasFocus() 以便区分窗口是否在前台。
  *
- * 用法（应用已以 CDP 9222 运行时）：
- *   node scripts/watch-l02-keys.mjs            # 默认监听 180 秒
- *   node scripts/watch-l02-keys.mjs --seconds=600
- * 输出：docs/benchmarks/ui-contrast/ui-l02-keypress.log（逐行 JSON）+ 控制台回显。
+ * 用法：node scripts/watch-l02-keys.mjs --seconds=600
+ * 输出：docs/benchmarks/ui-contrast/ui-l02-keypress.log（每次跳变一行 JSON）
  */
 import fs from "node:fs";
 import path from "node:path";
 
 const PORT = Number(process.env.TAURI_CDP_PORT || 9222);
 const argSec = process.argv.find((a) => a.startsWith("--seconds="));
-const SECONDS = argSec ? Number(argSec.split("=")[1]) : 180;
+const SECONDS = argSec ? Number(argSec.split("=")[1]) : 600;
 const OUT = path.join(process.cwd(), "docs", "benchmarks", "ui-contrast", "ui-l02-keypress.log");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -35,9 +34,9 @@ async function connect() {
           if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); }
         };
         const send = (method, params = {}) => new Promise((r) => {
-          const i2 = ++id;
-          pend.set(i2, r);
-          ws.send(JSON.stringify({ id: i2, method, params }));
+          const n = ++id;
+          pend.set(n, r);
+          ws.send(JSON.stringify({ id: n, method, params }));
         });
         const ev = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }))?.result?.result?.value;
         await send("Runtime.enable");
@@ -51,41 +50,37 @@ async function connect() {
 
 const { ev } = await connect();
 
-/* 安装监听：把每次原生菜单事件写入 window.__l02Keys，同时带上当前视图与时间。
-   注意：这里只 listen，不 emit；也没有任何键盘事件被脚本注入。 */
-await ev(`(() => {
-  if (window.__l02Keys) return 'already';
-  window.__l02Keys = [];
-  const push = (payload) => {
-    const s = document.querySelector('#app')?.__vue_app__?._instance?.setupState;
-    window.__l02Keys.push({
-      t: new Date().toISOString(),
-      payload,
-      view: s?.sidebarView ?? null,
-      visible: s?.sidebarVisible ?? null,
-      sidebarW: Math.round(document.querySelector('.sidebar')?.getBoundingClientRect().width ?? -1),
-    });
-    console.log('[L02-KEY]', payload);
+const state = () => ev(`(() => {
+  const s = document.querySelector('#app')?.__vue_app__?._instance?.setupState;
+  const side = document.querySelector('.sidebar');
+  return {
+    t: new Date().toISOString(),
+    view: s?.sidebarView ?? null,
+    visible: s?.sidebarVisible ?? null,
+    sidebarW: Math.round(side?.getBoundingClientRect().width ?? -1),
+    focused: document.hasFocus(),
   };
-  window.__TAURI_INTERNALS__?.invoke('plugin:event|listen', {
-    event: 'sidebar-command', target: { kind: 'Webview', label: 'main' },
-    handler: window.__TAURI_INTERNALS__.transformCallback(push),
-  }).catch(() => {});
-  return 'installed';
 })()`);
 
-console.log(`监听 ${SECONDS}s，请在窗口里按 Ctrl+Shift+1 / Ctrl+Shift+3（或点原生菜单「视图」）…`);
+let prev = await state();
+console.log(`监听 ${SECONDS}s（每 400ms 轮询）。当前状态:`, JSON.stringify(prev));
+console.log("请现在到窗口里按 Ctrl+Shift+1 / Ctrl+Shift+3…");
+
 const started = Date.now();
-let last = 0;
+let hits = 0;
+let focusSeen = 0;
 while (Date.now() - started < SECONDS * 1000) {
-  await sleep(1000);
-  const rows = await ev("window.__l02Keys || []");
-  if (Array.isArray(rows) && rows.length !== last) {
-    for (const r of rows.slice(last)) {
-      fs.appendFileSync(OUT, JSON.stringify(r) + "\n");
-      console.log("捕获:", JSON.stringify(r));
-    }
-    last = rows.length;
+  await sleep(400);
+  let cur;
+  try { cur = await state(); } catch { break; }
+  if (!cur) break;
+  if (cur.focused) focusSeen += 1;
+  if (cur.view !== prev.view || cur.visible !== prev.visible || Math.abs(cur.sidebarW - prev.sidebarW) > 2) {
+    const row = { ...cur, from: { view: prev.view, visible: prev.visible, sidebarW: prev.sidebarW } };
+    fs.appendFileSync(OUT, JSON.stringify(row) + "\n");
+    hits += 1;
+    console.log("捕获跳变:", cur.view, "visible=" + cur.visible, "w=" + cur.sidebarW, "focused=" + cur.focused);
+    prev = cur;
   }
 }
-console.log(`结束：共捕获 ${last} 条 -> ${OUT}`);
+console.log(`结束：捕获 ${hits} 次跳变；窗口处于前台采样 ${focusSeen} 次 -> ${OUT}`);

@@ -32,6 +32,7 @@
 
 ### 验证
 
+- CR-109 UI 证据收口（真实 Tauri 桌面窗口 CDP 9222）：`node scripts/verify-l06.mjs` 11/11、`verify-f08.mjs` 6/6、`verify-k05.mjs` 5/5，`verify-l02.mjs` 6/6（原生加速器 CmdOrCtrl+Shift+1/3 登记 + IPC 等价事件切换 + 折叠态居中 0px）；L02 物理按键因 Windows 前台窗口抢占未注入成功，维持未打勾待人工按一次；`pnpm build`、G-06 通过；UI 打勾 67→70/73，G-08 仍 BLOCK。
 - 真实窗口 `node scripts/verify-p02.mjs` 5/5；Rust `cargo test --lib` 4/4；`pnpm build` 与 `pnpm gates:ui` 通过。
 - 真实窗口 `node scripts/verify-p03.mjs` 12/12（临时仓库 + bare 远端）；`pnpm build` 通过；G-06 PASS，G-02 待按 CR 重取基线。
 - Rust `cargo test --lib links` 3/3；真实窗口 `node scripts/verify-p04.mjs` 6/6；`pnpm build` 与 G-06 通过。

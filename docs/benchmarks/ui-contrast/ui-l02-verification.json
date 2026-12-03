@@ -1,0 +1,119 @@
+{
+  "meta": {
+    "cr": "CR-109",
+    "requirement": "UI-L02",
+    "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+    "command": "node scripts/verify-l02.mjs",
+    "produced_at": "2026-12-03T11:29:46.205Z",
+    "producer": "ci",
+    "summary": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    }
+  },
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L02-ACCEL-STATIC",
+      "verdict": "pass",
+      "measured": "{\"outlineAccel\":true,\"filesAccel\":true}",
+      "threshold": "原生视图菜单：大纲 = CmdOrCtrl+Shift+1、文件树 = CmdOrCtrl+Shift+3",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-l02.mjs",
+      "produced_at": "2026-12-03T11:29:46.205Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l02-verification.json",
+        "ui-l02-outline.png",
+        "ui-l02-files.png",
+        "ui-l02-collapsed.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L02-SINGLE-OWNER",
+      "verdict": "pass",
+      "measured": "{\"frontendDuplicateDigitHandler\":false}",
+      "threshold": "快捷键单一归属：前端无 Ctrl+Shift+1/3 重复处理",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-l02.mjs",
+      "produced_at": "2026-12-03T11:29:46.205Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l02-verification.json",
+        "ui-l02-outline.png",
+        "ui-l02-files.png",
+        "ui-l02-collapsed.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L02-VIEW-OUTLINE",
+      "verdict": "pass",
+      "measured": "{\"view\":\"outline\",\"visible\":true,\"sidebarW\":359,\"files\":{\"w\":0,\"h\":0,\"display\":\"none\"},\"aiPanel\":{\"w\":0,\"h\":0,\"display\":\"none\"},\"outline\":{\"w\":358,\"h\":707,\"display\":\"block\"},\"pm\":{\"center\":779.5,\"width\":761},\"winW\":1200}",
+      "threshold": "view-outline → activeView=outline、侧栏展开",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-l02.mjs",
+      "produced_at": "2026-12-03T11:29:46.205Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l02-verification.json",
+        "ui-l02-outline.png",
+        "ui-l02-files.png",
+        "ui-l02-collapsed.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L02-VIEW-FILES",
+      "verdict": "pass",
+      "measured": "{\"view\":\"files\",\"visible\":true,\"sidebarW\":359,\"files\":{\"w\":358,\"h\":707,\"display\":\"block\"},\"aiPanel\":{\"w\":0,\"h\":0,\"display\":\"none\"},\"outline\":{\"w\":0,\"h\":0,\"display\":\"none\"},\"pm\":{\"center\":779.5,\"width\":761},\"winW\":1200}",
+      "threshold": "view-files → activeView=files、文件树可见",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-l02.mjs",
+      "produced_at": "2026-12-03T11:29:46.205Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l02-verification.json",
+        "ui-l02-outline.png",
+        "ui-l02-files.png",
+        "ui-l02-collapsed.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L02-COLLAPSE-CENTER",
+      "verdict": "pass",
+      "measured": "{\"sidebarW\":0,\"pmCenter\":600,\"winCenter\":600,\"offset\":0}",
+      "threshold": "折叠后侧栏宽 0、编辑区水平居中偏差 ≤1px",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-l02.mjs",
+      "produced_at": "2026-12-03T11:29:46.205Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l02-verification.json",
+        "ui-l02-outline.png",
+        "ui-l02-files.png",
+        "ui-l02-collapsed.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "L02-ERRORS",
+      "verdict": "pass",
+      "measured": "{\"exceptions\":[],\"consoleErrors\":[]}",
+      "threshold": "视图切换与折叠期间无未捕获异常与 console error",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-l02.mjs",
+      "produced_at": "2026-12-03T11:29:46.205Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-l02-verification.json",
+        "ui-l02-outline.png",
+        "ui-l02-files.png",
+        "ui-l02-collapsed.png"
+      ]
+    }
+  ]
+}

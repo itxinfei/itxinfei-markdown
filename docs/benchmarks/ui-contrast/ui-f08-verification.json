@@ -1,0 +1,118 @@
+{
+  "meta": {
+    "cr": "UI-F08",
+    "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+    "command": "node scripts/verify-f08.mjs",
+    "produced_at": "2026-12-03T11:31:04.324Z"
+  },
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "F08-FILE",
+      "verdict": "pass",
+      "measured": "{\"count\":1,\"height\":\"1px\",\"width\":\"761px\",\"background\":\"rgb(58, 118, 179)\",\"shadow\":\"none\",\"visible\":\"block\",\"contentWidth\":701,\"blocks\":0}",
+      "threshold": "文件拖拽只出现 1 条 1px 线、无阴影、无大色块",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-f08.mjs",
+      "produced_at": "2026-12-03T11:31:04.324Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-f08-verification.json",
+        "ui-f08-file-drag.png",
+        "ui-f08-image-drag.png",
+        "ui-f08-table-drag.png",
+        "f08-drag-insert-line.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "F08-IMAGE",
+      "verdict": "pass",
+      "measured": "{\"count\":1,\"height\":\"1px\",\"background\":\"rgb(58, 118, 179)\",\"shadow\":\"none\",\"blocks\":0}",
+      "threshold": "图片拖入复用同一条 1px 线，无第二种高亮",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-f08.mjs",
+      "produced_at": "2026-12-03T11:31:04.324Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-f08-verification.json",
+        "ui-f08-file-drag.png",
+        "ui-f08-image-drag.png",
+        "ui-f08-table-drag.png",
+        "f08-drag-insert-line.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "F08-DROP",
+      "verdict": "pass",
+      "measured": "{\"before\":1,\"after\":2,\"hidden\":\"none\",\"activeName\":\"dropped.md\",\"doc\":\"# Dropped\\n\\nfrom file\",\"lineDisplay\":\"none\"}",
+      "threshold": "dragleave/drop 后线收起；拖入 .md 新建未保存标签并载入内容",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-f08.mjs",
+      "produced_at": "2026-12-03T11:31:04.324Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-f08-verification.json",
+        "ui-f08-file-drag.png",
+        "ui-f08-image-drag.png",
+        "ui-f08-table-drag.png",
+        "f08-drag-insert-line.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "F08-TABLE",
+      "verdict": "pass",
+      "measured": "{\"count\":1,\"width\":\"1px\",\"background\":\"rgb(58, 118, 179)\",\"shadow\":\"none\",\"visiblePluginHandles\":0,\"cursor\":true}",
+      "threshold": "表格拖拽只有 1 条 1px 线，插件重复 handle 全隐藏，光标 col-resize",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-f08.mjs",
+      "produced_at": "2026-12-03T11:31:04.324Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-f08-verification.json",
+        "ui-f08-file-drag.png",
+        "ui-f08-image-drag.png",
+        "ui-f08-table-drag.png",
+        "f08-drag-insert-line.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "F08-TABLE-DRAG",
+      "verdict": "pass",
+      "measured": "{\"before\":100,\"during\":{\"count\":1,\"cellWidths\":[180,100,100],\"visiblePluginHandles\":0}}",
+      "threshold": "拖拽中仍只有 1 条线；首列实际加宽 ≥40px",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-f08.mjs",
+      "produced_at": "2026-12-03T11:31:04.324Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-f08-verification.json",
+        "ui-f08-file-drag.png",
+        "ui-f08-image-drag.png",
+        "ui-f08-table-drag.png",
+        "f08-drag-insert-line.md"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "F08-ERRORS",
+      "verdict": "pass",
+      "measured": "{\"exceptions\":[],\"consoleErrors\":[]}",
+      "threshold": "文件/图片/表格拖拽期间无未捕获异常与 console error",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-f08.mjs",
+      "produced_at": "2026-12-03T11:31:04.324Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-f08-verification.json",
+        "ui-f08-file-drag.png",
+        "ui-f08-image-drag.png",
+        "ui-f08-table-drag.png",
+        "f08-drag-insert-line.md"
+      ]
+    }
+  ]
+}

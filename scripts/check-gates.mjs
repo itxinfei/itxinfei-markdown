@@ -587,10 +587,19 @@ const uiTokens = { nakedColors: [], offScale: [], specMissing: [], extra: [] };
     const nonEmpty = (v) => v !== null && v !== undefined && v !== ''
       && (typeof v !== 'object' || (Array.isArray(v) ? v.length > 0 : Object.keys(v).length > 0));
     const evDir = P('docs', 'evidence', 'stability');
+    /* CR-110：方案里已书面判 N/A 且带 CR 编号的演练项免交证据文件（如 S-07 按 CR-65：
+       V1.0 不含虚拟滚动，R3 组合冲突不成立）。只认「该行含 N/A（CR-xx）」的书面结论，
+       空备注/口头豁免一律不认；其余缺失仍按原判据判失败。 */
+    const naExempt = [];
+    const isNotApplicable = (key) => new RegExp('^\\| ' + key + ' \\|.*N/A（CR-\\d+）', 'm').test(plan);
     for (let i = 1; i <= 8; i += 1) {
       const key = 'S-' + String(i).padStart(2, '0');
       const f = path.join(evDir, key + '.json');
-      if (!fs.existsSync(f)) { problems.push(key + ' 证据缺失'); continue; }
+      if (!fs.existsSync(f)) {
+        if (isNotApplicable(key)) { naExempt.push(key); continue; }
+        problems.push(key + ' 证据缺失');
+        continue;
+      }
       let ev;
       try { ev = JSON.parse(read(f)); }
       catch { problems.push(key + ' JSON 解析失败'); continue; }
@@ -611,7 +620,8 @@ const uiTokens = { nakedColors: [], offScale: [], specMissing: [], extra: [] };
     }
     if (!fs.existsSync(path.join(evDir, 'recovery.log'))) problems.push('recovery.log 缺失');
     if (problems.length) fail(id, name, problems.slice(0, 10).join('；') + (problems.length > 10 ? '；…共 ' + problems.length + ' 项' : ''), 'docs/evidence/stability/');
-    else ok(id, name, '方案章节齐备、FD/S 编号连续、S-01～S-08 十字段证据齐备且 producer=ci/human', 'docs/evidence/stability/');
+    else ok(id, name, '方案章节齐备、FD/S 编号连续、S-01～S-08 十字段证据齐备且 producer=ci/human'
+      + (naExempt.length ? '；N/A 免交 ' + naExempt.join('/') : ''), 'docs/evidence/stability/');
   }
 }
 

@@ -32,6 +32,7 @@
 
 ### 验证
 
+- CR-110 门禁口径修正：G-13 允许「方案已书面判 N/A 且带 CR 编号」的演练项免交证据文件，S-07 按 CR-65 免交后 G-13 报错由 3 项收敛为 `S-02 / S-05` 两项（仍 FAIL，未放宽）；UI-L05 数值对齐 270px / 180～400px；`--stage=doc|ui|ui-evidence` 三门禁 PASS，`--stage=release` 11 PASS / 1 FAIL / 3 BLOCK。
 - CR-109 UI 证据收口（真实 Tauri 桌面窗口 CDP 9222）：`node scripts/verify-l06.mjs` 11/11、`verify-f08.mjs` 6/6、`verify-k05.mjs` 5/5，`verify-l02.mjs` 6/6（原生加速器 CmdOrCtrl+Shift+1/3 登记 + IPC 等价事件切换 + 折叠态居中 0px）；L02 物理按键因 Windows 前台窗口抢占未注入成功，维持未打勾待人工按一次；`pnpm build`、G-06 通过；UI 打勾 67→70/73，G-08 仍 BLOCK。
 - 真实窗口 `node scripts/verify-p02.mjs` 5/5；Rust `cargo test --lib` 4/4；`pnpm build` 与 `pnpm gates:ui` 通过。
 - 真实窗口 `node scripts/verify-p03.mjs` 12/12（临时仓库 + bare 远端）；`pnpm build` 通过；G-06 PASS，G-02 待按 CR 重取基线。

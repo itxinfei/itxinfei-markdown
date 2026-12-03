@@ -30,7 +30,7 @@
 
 ### 优化
 
-- 首屏瘦身（CR-113）：偏好设置 / 关于 / 写作统计 / 远程克隆 / 模板 / Git diff / 链接关系 / 看板 8 个低频弹窗改为 `defineAsyncComponent`，模板补 `v-if` 打开前不实例化；删除 AI 遗留的 `replaceMarkdown` 死代码链路。首屏 JS 1186.7→1134.2 KB、CSS 108.9→76.0 KB；idle 工作集 184.91→171.14 MB（-13.77 MB / -7.4%），JS 堆 17.6 MB / DOM 170 节点；真实窗口 5/5（`node scripts/verify-cr113-lazy-panels.mjs`）。
+- 首屏瘦身（CR-113）：偏好设置 / 关于 / 写作统计 / 远程克隆 / 模板 / Git diff / 链接关系 / 看板 8 个低频弹窗改为 `defineAsyncComponent`，模板补 `v-if` 打开前不实例化；删除 AI 遗留的 `replaceMarkdown` 死代码链路。首屏 JS 1186.7→1134.2 KB、CSS 108.9→76.0 KB；idle 工作集 184.91→171.14 MB（-13.77 MB / -7.4%），JS 堆 17.6 MB / DOM 170 节点；真实窗口 5/5（`node scripts/verify-cr113-lazy-panels.mjs`）。release 构建（`tauri build --no-bundle`）复测：首屏 JS 1,150.15 kB / CSS 77.18 kB，8 个弹窗各自独立 chunk（PreferencesModal 27.42 kB 等）；idle 工作集 **184.91→161.15 MB（-23.76 MB / -12.9%，release 口径）**，G-15 由 FAIL 回 PASS（release 11 PASS / 1 FAIL / 3 BLOCK）；release 真机探针 `node scripts/verify-cr113-release.mjs` PASS（空闲仅 2 个 JS chunk、点侧栏「设置」后 +1 个 chunk 并正常弹出、JS 堆 7.2 MB / 321 节点）。
 
 ### 验证
 

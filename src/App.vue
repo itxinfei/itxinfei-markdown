@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
@@ -8,20 +8,22 @@ import MilkdownEditor from "./components/MilkdownEditor.vue";
 import TabBar from "./components/TabBar.vue";
 import StatusBar from "./components/StatusBar.vue";
 import Sidebar from "./components/Sidebar.vue";
-import FindReplaceBar from "./components/FindReplaceBar.vue";
 import QuickOpen from "./components/QuickOpen.vue";
-import PreferencesModal from "./components/PreferencesModal.vue";
-import AboutModal from "./components/AboutModal.vue";
-import TemplatePicker from "./components/TemplatePicker.vue";
-import GitDiffPopup from "./components/GitDiffPopup.vue";
+import FindReplaceBar from "./components/FindReplaceBar.vue";
 import ConflictDialog from "./components/ConflictDialog.vue";
 import RecoveryPanel from "./components/RecoveryPanel.vue";
 import SelectionToolbar from "./components/SelectionToolbar.vue";
-import WritingStatsPanel from "./components/WritingStatsPanel.vue";
-import RemoteCloneDialog from "./components/RemoteCloneDialog.vue";
-import PanelDialog from "./components/PanelDialog.vue";
-import LinkPanel from "./components/LinkPanel.vue";
-import KanbanPanel from "./components/KanbanPanel.vue";
+/* 低频弹窗与面板按需加载：启动路径只保留常驻组件，避免把偏好/看板/关系图
+   等一次性模块打进首屏包（改前首屏 chunk 1.19 MB，其中含 cytoscape 432 KB）。 */
+const PreferencesModal = defineAsyncComponent(() => import("./components/PreferencesModal.vue"));
+const AboutModal = defineAsyncComponent(() => import("./components/AboutModal.vue"));
+const TemplatePicker = defineAsyncComponent(() => import("./components/TemplatePicker.vue"));
+const GitDiffPopup = defineAsyncComponent(() => import("./components/GitDiffPopup.vue"));
+const WritingStatsPanel = defineAsyncComponent(() => import("./components/WritingStatsPanel.vue"));
+const RemoteCloneDialog = defineAsyncComponent(() => import("./components/RemoteCloneDialog.vue"));
+const PanelDialog = defineAsyncComponent(() => import("./components/PanelDialog.vue"));
+const LinkPanel = defineAsyncComponent(() => import("./components/LinkPanel.vue"));
+const KanbanPanel = defineAsyncComponent(() => import("./components/KanbanPanel.vue"));
 /* CR-77：内置使用文档（F1 打开，离线可用）。 */
 import { HELP_DOC, HELP_DOC_NAME } from "./content/helpDoc";
 import { useGitDiff } from "./composables/useGitDiff";
@@ -1542,27 +1544,30 @@ const zoomStyle = computed(() => String(zoom.value));
     />
     <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
     <PreferencesModal
+      v-if="prefsOpen"
       :open="prefsOpen"
       @close="prefsOpen = false"
       @readonly-change="readOnly = $event"
       @toolbar-change="onToolbarChange"
       @restore-defaults="view.zoomReset()"
     />
-    <AboutModal :open="aboutOpen" @close="aboutOpen = false" />
+    <AboutModal v-if="aboutOpen" :open="aboutOpen" @close="aboutOpen = false" />
     <WritingStatsPanel
+      v-if="statsOpen"
       :open="statsOpen"
       :content="currentDoc"
       :doc-path="filePath"
       @close="statsOpen = false"
     />
-    <RemoteCloneDialog :open="remoteOpen" @close="remoteOpen = false" @cloned="onRemoteCloned" />
-    <PanelDialog :open="linksOpen" title="链接关系" :width="820" @close="linksOpen = false">
+    <RemoteCloneDialog v-if="remoteOpen" :open="remoteOpen" @close="remoteOpen = false" @cloned="onRemoteCloned" />
+    <PanelDialog v-if="linksOpen" :open="linksOpen" title="链接关系" :width="820" @close="linksOpen = false">
       <LinkPanel :doc-path="filePath" @open-file="onLinkPanelOpen" />
     </PanelDialog>
-    <PanelDialog :open="kanbanOpen" title="看板" :width="960" @close="kanbanOpen = false">
+    <PanelDialog v-if="kanbanOpen" :open="kanbanOpen" title="看板" :width="960" @close="kanbanOpen = false">
       <KanbanPanel :content="currentDoc" @change="replaceWholeDoc" />
     </PanelDialog>
     <TemplatePicker
+      v-if="templateOpen"
       :open="templateOpen"
       @close="templateOpen = false"
       @insert="insertTemplate"

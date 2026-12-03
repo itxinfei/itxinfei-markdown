@@ -28,6 +28,10 @@
 
 - AI 能力域整体删除（CR-112，用户 2026-12-03 指令「AI 功能删除，相关的文档也删除」）：侧栏 AI 第三视图与 `AiPanel.vue` / `useAi.ts`、Rust `ai` 模块与 7 个 `ai_*` 命令、`keyring` / `reqwest` / `futures-util` / `tokio` 依赖全部移除；PRD 4.11 / 4.12 两节、UI-F10 / UI-K06 的 AI 条款、功能清单 L3 口径、7 份 AI 证据与 14 张 AI 截图/JSON 同步删除。`rag_search` 底层检索保留但无 UI 入口。
 
+### 优化
+
+- 首屏瘦身（CR-113）：偏好设置 / 关于 / 写作统计 / 远程克隆 / 模板 / Git diff / 链接关系 / 看板 8 个低频弹窗改为 `defineAsyncComponent`，模板补 `v-if` 打开前不实例化；删除 AI 遗留的 `replaceMarkdown` 死代码链路。首屏 JS 1186.7→1134.2 KB、CSS 108.9→76.0 KB；idle 工作集 184.91→171.14 MB（-13.77 MB / -7.4%），JS 堆 17.6 MB / DOM 170 节点；真实窗口 5/5（`node scripts/verify-cr113-lazy-panels.mjs`）。
+
 ### 验证
 
 - CR-111 UI-H03 关闭：Win32 `GetMenu` / `GetSubMenu` / `GetMenuItemRect` 实测原生菜单——7 个顶层菜单（21/26/24/8/16/2/2 项）、仅「文件 → 导出 → 自定义导出」3 层、菜单项行高 19px；按 UI-K03 登记例外 EX-01 / EX-02（`docs/evidence/ui-exceptions.md`，2/6）；右键 DOM 菜单 28px、快捷键右边界差 0 沿用 CR-86；H03 ☑，打勾 67→68/73，G-08 仍 BLOCK（68/73）。
@@ -72,3 +76,4 @@
 - initial commit
 
 > 本文件由此前的提交历史整理，共 14 次提交。后续版本按实际发布节点追加。
+

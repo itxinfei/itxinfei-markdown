@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, watch } from "vue";
 import { Milkdown, useEditor } from "@milkdown/vue";
-import { Editor, rootCtx, defaultValueCtx, editorViewCtx, parserCtx } from "@milkdown/kit/core";
+import { Editor, rootCtx, defaultValueCtx, editorViewCtx } from "@milkdown/kit/core";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { TextSelection } from "@milkdown/kit/prose/state";
-import { Slice, type Node as PmNode } from "@milkdown/kit/prose/model";
 import { commonmark, imageAttr } from "@milkdown/kit/preset/commonmark";
 import { gfm } from "@milkdown/kit/preset/gfm";
-import { getMarkdown, replaceAll, markdownToSlice } from "@milkdown/kit/utils";
+import { getMarkdown, replaceAll } from "@milkdown/kit/utils";
 import { history } from "@milkdown/kit/plugin/history";
 import { indent } from "@milkdown/kit/plugin/indent";
 import { clipboard } from "@milkdown/kit/plugin/clipboard";
@@ -474,75 +473,11 @@ function getView(): EditorView | null {
   return view;
 }
 
-/* F-28：AI 建议按 Markdown 解析后替换选区，不再把 `## 标题`、`- 要点`
-   当普通字符插进段落。行内建议（单段落）插入 inline Slice，保留加粗/斜体/链接；
-   块级建议（标题、列表、代码、多段）替换整个文本块，避免块节点塞进段落。
-   仍走 ProseMirror 事务，历史插件可撤销；不自动写盘。 */
-function replaceMarkdown(from: number, to: number, markdown: string): { ok: boolean; error?: string } {
-  const editor = get();
-  if (!editor) return { ok: false, error: "编辑器未就绪" };
-  if (!markdown.trim()) return { ok: false, error: "建议为空" };
-  let outcome: { ok: boolean; error?: string } = { ok: false, error: "替换未执行" };
-  try {
-    editor.action((ctx) => {
-      const view = ctx.get(editorViewCtx);
-      const doc = view.state.doc;
-      if (from < 0 || to > doc.content.size || from > to) {
-        outcome = { ok: false, error: "选区已失效，请重新生成" };
-        return;
-      }
-      const parsed = ctx.get(parserCtx)(markdown) as PmNode | null;
-      if (!parsed) {
-        outcome = { ok: false, error: "建议无法解析为 Markdown" };
-        return;
-      }
-      const $from = doc.resolve(from);
-      const $to = doc.resolve(to);
-      const sameTextblock = $from.sameParent($to) && $from.parent.isTextblock;
-      const inlineParagraph = parsed.childCount === 1 && parsed.firstChild?.type.name === "paragraph";
-      if (sameTextblock && inlineParagraph) {
-        view.dispatch(
-          view.state.tr
-            .replace(from, to, new Slice(parsed.firstChild!.content, 0, 0))
-            .scrollIntoView()
-        );
-        outcome = { ok: true };
-        return;
-      }
-      let blockFrom = from;
-      let blockTo = to;
-      if (sameTextblock && from === $from.start() && to === $to.end()) {
-        blockFrom = $from.before();
-        blockTo = $to.after();
-      } else if (!sameTextblock && from === $from.start() && to === $to.end()) {
-        blockFrom = $from.before();
-        blockTo = $to.after();
-      } else {
-        outcome = { ok: false, error: "该建议含标题或列表，请整段选中后再应用" };
-        return;
-      }
-      view.dispatch(
-        view.state.tr.replace(blockFrom, blockTo, markdownToSlice(markdown)(ctx)).scrollIntoView()
-      );
-      outcome = { ok: true };
-    });
-  } catch (error) {
-    return { ok: false, error: String(error) };
-  }
-  if (outcome.ok) {
-    if (contentEmitTimer) clearTimeout(contentEmitTimer);
-    contentEmitTimer = setTimeout(() => {
-      contentEmitTimer = null;
-      emit("update:modelValue", readMarkdown());
-    }, 80);
-  }
-  return outcome;
-}
-
-defineExpose({ readMarkdown, writeMarkdown, getView, setEditable, replaceMarkdown });
+defineExpose({ readMarkdown, writeMarkdown, getView, setEditable });
 </script>
 
 <template>
   <!-- CR-80 / UI-C06、C07：editor-content 是用户 CSS / 平台预设的唯一作用域根 -->
   <Milkdown class="milkdown-host editor-content" />
 </template>
+

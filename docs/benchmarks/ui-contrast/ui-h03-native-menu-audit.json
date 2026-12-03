@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "cr": "CR-110",
+    "requirement": "UI-H03",
+    "environment": "Tauri 2 原生窗口（Win32 HMENU 实测，100% DPI）+ CDP 9222 DOM 侧数据",
+    "command": "Win32 GetMenu / GetSubMenu / GetMenuItemRect 探针 + ui-cr86-verification.json",
+    "probe": "PowerShell 7 + user32 P/Invoke",
+    "produced_at": "2026-12-03T13:25:03.044Z",
+    "producer": "ci",
+    "summary": "2 项不满足：原生菜单存在第 3 层嵌套（文件→导出→自定义导出）；原生菜单项行高由 OS 绘制为 19px，与规范 28px 冲突"
+  },
+  "native": {
+    "topMenus": 7,
+    "titles": [
+      "文件(&F)",
+      "编辑(&E)",
+      "段落(&P)",
+      "格式(&O)",
+      "视图(&V)",
+      "主题(&T)",
+      "帮助(&H)"
+    ],
+    "itemCounts": [
+      21,
+      26,
+      24,
+      8,
+      16,
+      2,
+      2
+    ],
+    "maxDepth": 3,
+    "depthFailPath": [
+      "文件(&F)",
+      "导出(&X)",
+      "自定义导出(&Z)"
+    ],
+    "nativeItemRowH": 19,
+    "menuBarRect": "GetMenuBarInfo 返回空（结构体位域打包未对齐，未采用）"
+  },
+  "dom": {
+    "rightClickRowH": 28,
+    "shortcutRightEdgeSpread": 0,
+    "shortcutColor": "rgb(107,114,128)",
+    "minWidth": 180,
+    "source": "ui-cr86-verification.json"
+  },
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "H03-DEPTH",
+      "verdict": "fail",
+      "measured": "{\"maxDepth\":3,\"path\":\"文件→导出→自定义导出\"}",
+      "threshold": "原生菜单层级 ≤2 层",
+      "producer": "ci"
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "H03-NATIVE-ROW-H",
+      "verdict": "fail",
+      "measured": "{\"nativeItemRowH\":19,\"source\":\"Win32 GetMenuItemRect\"}",
+      "threshold": "菜单项行高 28px",
+      "producer": "ci"
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "H03-DOM-ROW-H",
+      "verdict": "pass",
+      "measured": "{\"rowH\":28,\"rightEdgeSpread\":0,\"minWidth\":180}",
+      "threshold": "右键菜单行高 28px、快捷键右边界差 ≤1px",
+      "producer": "ci"
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "H03-CLICK-PATH",
+      "verdict": "pending",
+      "measured": "{\"topMenus\":7,\"subItems\":[21,26,24,8,16,2,2]}",
+      "threshold": "任一常用功能 ≤2 次点击可达（需逐命令走查）",
+      "producer": "ci"
+    }
+  ]
+}

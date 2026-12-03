@@ -32,6 +32,7 @@
 
 ### 验证
 
+- CR-111 UI-H03 关闭：Win32 `GetMenu` / `GetSubMenu` / `GetMenuItemRect` 实测原生菜单——7 个顶层菜单（21/26/24/8/16/2/2 项）、仅「文件 → 导出 → 自定义导出」3 层、菜单项行高 19px；按 UI-K03 登记例外 EX-01 / EX-02（`docs/evidence/ui-exceptions.md`，2/6）；右键 DOM 菜单 28px、快捷键右边界差 0 沿用 CR-86；H03 ☑，打勾 67→68/73，G-08 仍 BLOCK（68/73）。
 - CR-110 门禁口径修正：G-13 允许「方案已书面判 N/A 且带 CR 编号」的演练项免交证据文件，S-07 按 CR-65 免交后 G-13 报错由 3 项收敛为 `S-02 / S-05` 两项（仍 FAIL，未放宽）；UI-L05 数值对齐 270px / 180～400px；`--stage=doc|ui|ui-evidence` 三门禁 PASS，`--stage=release` 11 PASS / 1 FAIL / 3 BLOCK。
 - CR-109 UI 证据收口（真实 Tauri 桌面窗口 CDP 9222）：`node scripts/verify-l06.mjs` 11/11、`verify-f08.mjs` 6/6、`verify-k05.mjs` 5/5，`verify-l02.mjs` 6/6（原生加速器 CmdOrCtrl+Shift+1/3 登记 + IPC 等价事件切换 + 折叠态居中 0px）；L02 物理按键因 Windows 前台窗口抢占未注入成功，维持未打勾待人工按一次；`pnpm build`、G-06 通过；UI 打勾 67→70/73，G-08 仍 BLOCK。
 - 真实窗口 `node scripts/verify-p02.mjs` 5/5；Rust `cargo test --lib` 4/4；`pnpm build` 与 `pnpm gates:ui` 通过。

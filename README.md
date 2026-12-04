@@ -8,12 +8,14 @@
 
 <p align="center">
   <b>GitHub Pages</b>　
-  <a href="https://itxinfei.github.io/xfmd/"><b>🌐 官网</b></a>
+  <a href="https://itxinfei.github.io/xfmd/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei.github.io/xfmd/demo/desktop/"><b>💻 桌面演示</b></a>
 </p>
 
 <p align="center">
   <b>Cloudflare</b>　
-  <a href="https://itxinfei-xfmd.pages.dev/xfmd/"><b>🌐 官网</b></a>
+  <a href="https://itxinfei-xfmd.pages.dev/xfmd/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-xfmd.pages.dev/xfmd/demo/desktop/"><b>💻 桌面演示</b></a>
 </p>
 
 <p align="center">

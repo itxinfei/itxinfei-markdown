@@ -30,7 +30,7 @@ const REPEATED = /(的的|了了|是是|在在|地地|得得)/g;
 const PUNCT = /([，。；：])\1/g;
 
 function enabled(): boolean {
-  return localStorage.getItem("xinfeimd-cncheck") !== "0";
+  return localStorage.getItem("xinfeimd-cncheck") === "1";
 }
 
 function customRules(): Array<[string, string]> {

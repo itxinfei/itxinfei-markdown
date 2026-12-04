@@ -1,0 +1,21 @@
+{
+  "schema": "xinfeimd.ui-probe/1",
+  "produced_at": "2026-12-03T14:45:52.293Z",
+  "build": "release (tauri build --no-bundle)",
+  "idle_no_modal_mounted": true,
+  "idle_masks": {
+    "prefs": false,
+    "stats": false,
+    "clone": false,
+    "template": false,
+    "panel": false,
+    "about": false
+  },
+  "settings_clicked": true,
+  "prefs_open_after_click": true,
+  "js_chunks_before": 2,
+  "js_chunks_after": 3,
+  "heap_mb": 7.2,
+  "nodes": 321,
+  "verdict": "PASS"
+}

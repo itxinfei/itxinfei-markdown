@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, watch } from "vue";
 import { Milkdown, useEditor } from "@milkdown/vue";
-import { Editor, rootCtx, defaultValueCtx, editorViewCtx, parserCtx } from "@milkdown/kit/core";
+import { Editor, rootCtx, defaultValueCtx, editorViewCtx } from "@milkdown/kit/core";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { TextSelection } from "@milkdown/kit/prose/state";
-import { Slice, type Node as PmNode } from "@milkdown/kit/prose/model";
 import { commonmark, imageAttr } from "@milkdown/kit/preset/commonmark";
 import { gfm } from "@milkdown/kit/preset/gfm";
-import { getMarkdown, replaceAll, markdownToSlice } from "@milkdown/kit/utils";
+import { getMarkdown, replaceAll } from "@milkdown/kit/utils";
 import { history } from "@milkdown/kit/plugin/history";
 import { indent } from "@milkdown/kit/plugin/indent";
 import { clipboard } from "@milkdown/kit/plugin/clipboard";
@@ -121,13 +120,13 @@ function emitContentChanged(fromInput = false): void {
 let cachedView: EditorView | null = null;
 let contentObserver: MutationObserver | null = null;
 
-/* F-21 / CR-96：拼写检查走 WebView2 系统能力，中文不参与。
-   - 默认开启，偏好键 xinfeimd-spellcheck=0 可关；
-   - 只加 spellcheck/lang 属性，不注入自定义词典，也不读取正文外发；
-   - lang=en-US：系统词典只检英文，CJK 文本按浏览器规则跳过。 */
+/* F-21 / CR-96：英文拼写检查走离线词表装饰。
+   - CR-114 起默认关闭，偏好键 xinfeimd-spellcheck=1 才开启；
+   - 只做视图装饰，不注入自定义词典，也不读取正文外发；
+   - 原生拼写一律关闭，避免与技术词误判叠加双重下划线。 */
 const SPELLCHECK_EVENT = "xinfeimd:spellcheck-change";
 function applySpellcheck(view: EditorView): void {
-  const enabled = localStorage.getItem("xinfeimd-spellcheck") !== "0";
+  const enabled = localStorage.getItem("xinfeimd-spellcheck") === "1";
   /* 本机 WebView2 未安装英文词典时原生拼写检查不产生标记；
      这里关闭原生，统一由 CR-96 离线词表装饰负责，避免双重下划线。 */
   view.dom.setAttribute("spellcheck", "false");
@@ -474,75 +473,11 @@ function getView(): EditorView | null {
   return view;
 }
 
-/* F-28：AI 建议按 Markdown 解析后替换选区，不再把 `## 标题`、`- 要点`
-   当普通字符插进段落。行内建议（单段落）插入 inline Slice，保留加粗/斜体/链接；
-   块级建议（标题、列表、代码、多段）替换整个文本块，避免块节点塞进段落。
-   仍走 ProseMirror 事务，历史插件可撤销；不自动写盘。 */
-function replaceMarkdown(from: number, to: number, markdown: string): { ok: boolean; error?: string } {
-  const editor = get();
-  if (!editor) return { ok: false, error: "编辑器未就绪" };
-  if (!markdown.trim()) return { ok: false, error: "建议为空" };
-  let outcome: { ok: boolean; error?: string } = { ok: false, error: "替换未执行" };
-  try {
-    editor.action((ctx) => {
-      const view = ctx.get(editorViewCtx);
-      const doc = view.state.doc;
-      if (from < 0 || to > doc.content.size || from > to) {
-        outcome = { ok: false, error: "选区已失效，请重新生成" };
-        return;
-      }
-      const parsed = ctx.get(parserCtx)(markdown) as PmNode | null;
-      if (!parsed) {
-        outcome = { ok: false, error: "建议无法解析为 Markdown" };
-        return;
-      }
-      const $from = doc.resolve(from);
-      const $to = doc.resolve(to);
-      const sameTextblock = $from.sameParent($to) && $from.parent.isTextblock;
-      const inlineParagraph = parsed.childCount === 1 && parsed.firstChild?.type.name === "paragraph";
-      if (sameTextblock && inlineParagraph) {
-        view.dispatch(
-          view.state.tr
-            .replace(from, to, new Slice(parsed.firstChild!.content, 0, 0))
-            .scrollIntoView()
-        );
-        outcome = { ok: true };
-        return;
-      }
-      let blockFrom = from;
-      let blockTo = to;
-      if (sameTextblock && from === $from.start() && to === $to.end()) {
-        blockFrom = $from.before();
-        blockTo = $to.after();
-      } else if (!sameTextblock && from === $from.start() && to === $to.end()) {
-        blockFrom = $from.before();
-        blockTo = $to.after();
-      } else {
-        outcome = { ok: false, error: "该建议含标题或列表，请整段选中后再应用" };
-        return;
-      }
-      view.dispatch(
-        view.state.tr.replace(blockFrom, blockTo, markdownToSlice(markdown)(ctx)).scrollIntoView()
-      );
-      outcome = { ok: true };
-    });
-  } catch (error) {
-    return { ok: false, error: String(error) };
-  }
-  if (outcome.ok) {
-    if (contentEmitTimer) clearTimeout(contentEmitTimer);
-    contentEmitTimer = setTimeout(() => {
-      contentEmitTimer = null;
-      emit("update:modelValue", readMarkdown());
-    }, 80);
-  }
-  return outcome;
-}
-
-defineExpose({ readMarkdown, writeMarkdown, getView, setEditable, replaceMarkdown });
+defineExpose({ readMarkdown, writeMarkdown, getView, setEditable });
 </script>
 
 <template>
   <!-- CR-80 / UI-C06、C07：editor-content 是用户 CSS / 平台预设的唯一作用域根 -->
   <Milkdown class="milkdown-host editor-content" />
 </template>
+

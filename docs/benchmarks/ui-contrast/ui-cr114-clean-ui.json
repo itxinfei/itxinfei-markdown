@@ -1,0 +1,68 @@
+{
+  "schema": "xinfeimd.ui-verification/1",
+  "produced_at": "2026-12-04T08:54:08.544Z",
+  "producer": "ci",
+  "cr": "CR-114",
+  "records": [
+    {
+      "id": "CR114-01",
+      "desc": "默认态无拼写波浪线",
+      "measured": 0,
+      "threshold": "= 0",
+      "pass": true
+    },
+    {
+      "id": "CR114-02",
+      "desc": "表格无竖线",
+      "measured": "0px/0px",
+      "threshold": "0px / 0px",
+      "pass": true
+    },
+    {
+      "id": "CR114-03",
+      "desc": "表格只用横线分层（末行无下边线）",
+      "measured": "td=0px th=2px",
+      "threshold": "td 1px 或 0px(末行) / th 2px",
+      "pass": true
+    },
+    {
+      "id": "CR114-04",
+      "desc": "代码块无 32px 常驻头部",
+      "measured": "8px",
+      "threshold": "8px",
+      "pass": true
+    },
+    {
+      "id": "CR114-05",
+      "desc": "语言选择器默认隐藏",
+      "measured": "0",
+      "threshold": "0",
+      "pass": true
+    },
+    {
+      "id": "CR114-06",
+      "desc": "正文与侧栏正常渲染",
+      "measured": 153,
+      "threshold": "> 100",
+      "pass": true
+    }
+  ],
+  "summary": "6/6",
+  "verdict": "PASS",
+  "measurements": {
+    "spellErrors": 0,
+    "tdBorderLeft": "0px",
+    "tdBorderRight": "0px",
+    "tdBorderBottom": "0px",
+    "thBorderBottom": "2px",
+    "prePaddingTop": "8px",
+    "preHeight": 39.6,
+    "pickerOpacity": "0",
+    "nodes": 153,
+    "spellPref": "0",
+    "cnPref": null
+  },
+  "evidence": [
+    "docs/benchmarks/ui-contrast/ui-cr114-after.png"
+  ]
+}

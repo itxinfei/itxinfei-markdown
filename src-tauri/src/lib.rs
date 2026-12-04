@@ -5,14 +5,15 @@ mod search;
 mod links;
 /* P-05 模板系统：普通 .md 存应用配置目录，可导入导出。 */
 mod templates;
-/* F-29：AI 模型接入，密钥存系统凭据库、网络请求走 Rust。 */
-mod ai;
 /* F-30：工作区本地检索，返回文件路径 + 行号。 */
 mod rag;
 /* CR-62：S-06 崩溃恢复草稿区与渲染进程崩溃守卫。 */
 mod drafts;
 #[cfg(windows)]
 mod crashguard;
+/* CR-114：WebView2 内置能力开关（拼写检查、默认右键菜单）。 */
+#[cfg(windows)]
+mod web_settings;
 /* CR-61：S-06 恢复时延 spike，仅 debug 构建编译，release 零字节。 */
 #[cfg(debug_assertions)]
 mod spike;
@@ -20,7 +21,7 @@ mod spike;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Read;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicUsize;
 use std::sync::Mutex;
 use tauri::Emitter;
@@ -163,13 +164,6 @@ pub fn run() {
             templates::save_template,
             templates::import_template,
             templates::export_template,
-            ai::ai_set_key,
-            ai::ai_key_status,
-            ai::ai_clear_key,
-            ai::ai_export_log,
-            ai::ai_test_connection,
-            ai::ai_chat,
-            ai::ai_chat_stream,
             rag::rag_search,
             rescan_folder_tree,
             create_file_entry,
@@ -177,18 +171,11 @@ pub fn run() {
             trash_file_entry,
             read_text_file,
             path_exists,
-            git_clone_remote,
             open_folder_tree_at,
             read_image_data_url,
             open_external,
             save_image_file,
             upload_image,
-            git_head_text,
-            git_status,
-            git_stage,
-            git_commit,
-            git_pull,
-            git_push,
             pick_file_path,
             import_theme_css,
             pick_save_path,
@@ -249,6 +236,9 @@ pub fn run() {
                CR-61 spike 已证明 runtime 不会自己重载页面。 */
             #[cfg(windows)]
             crashguard::install(app.handle().clone(), app_data.clone());
+            /* CR-114：关闭 WebView2 默认右键菜单（与自定义菜单重入）。 */
+            #[cfg(windows)]
+            web_settings::apply(app.handle());
             /* CR-61：S-06 时延 spike（仅 debug；不设 XINFEIMD_SPIKE_WATCHDOG 时零执行）。 */
             #[cfg(debug_assertions)]
             spike::start_watchdog(app.handle().clone());
@@ -276,10 +266,6 @@ pub fn run() {
                 }
                 "view-files" => {
                     emit_to_focused(app, "sidebar-command", "view-files");
-                }
-                // CR-44：Git diff 视图（无原生加速器，Ctrl+Shift+G 由前端接管，D-27）
-                "view-git-diff" => {
-                    emit_to_focused(app, "sidebar-command", "view-git-diff");
                 }
                 "file-new" => {
                     emit_to_focused(app, "file-command", "new");
@@ -407,99 +393,6 @@ fn path_exists(path: String) -> bool {
     std::path::Path::new(path.trim()).is_file()
 }
 
-/* P-11：只读克隆公开/私有仓库。鉴权完全交给系统 Git 凭据管理器，
-   应用不接收、不保存任何 token；不提供 push。 */
-#[derive(serde::Serialize)]
-struct GitCloneReport {
-    path: String,
-    name: String,
-    head: String,
-}
-
-fn repo_name_from_url(url: &str) -> Result<String, String> {
-    let text = url.trim().trim_end_matches('/');
-    let tail = text.rsplit(['/', ':']).next().unwrap_or("");
-    let name = tail.trim_end_matches(".git");
-    if name.is_empty() || name == "." || name == ".." || name.contains('\\') || name.contains('/') {
-        return Err("无法从 URL 解析仓库名".into());
-    }
-    Ok(name.to_string())
-}
-
-fn validate_clone_url(url: &str) -> Result<(), String> {
-    let text = url.trim();
-    if text.is_empty() || text.len() > 500 {
-        return Err("仓库地址为空或过长".into());
-    }
-    /* 拒绝把账号密码写进 URL；私有仓库走系统凭据管理器。 */
-    if let Some(scheme_end) = text.find("://") {
-        let authority = &text[scheme_end + 3..];
-        let host_end = authority.find('/').unwrap_or(authority.len());
-        if authority[..host_end].contains('@') {
-            return Err("地址不能包含账号密码，请使用系统 Git 凭据".into());
-        }
-    }
-    let allowed = text.starts_with("https://")
-        || text.starts_with("http://")
-        || text.starts_with("ssh://")
-        || text.starts_with("git@");
-    if !allowed {
-        return Err("仅支持 https/http/ssh 或 git@ 地址".into());
-    }
-    Ok(())
-}
-
-#[tauri::command]
-fn git_clone_remote(url: String, dest_dir: String) -> Result<GitCloneReport, String> {
-    validate_clone_url(&url)?;
-    let parent = std::path::Path::new(dest_dir.trim());
-    if !parent.is_dir() {
-        return Err("目标目录不存在".into());
-    }
-    let name = repo_name_from_url(&url)?;
-    let target = parent.join(&name);
-    if target.exists() {
-        return Err(format!("目标已存在：{}", target.to_string_lossy()));
-    }
-
-    let mut command = std::process::Command::new("git");
-    command
-        .arg("clone")
-        .arg("--depth")
-        .arg("1")
-        .arg("--single-branch")
-        .arg("--")
-        .arg(url.trim())
-        .arg(&target)
-        .env("GIT_TERMINAL_PROMPT", "0");
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x08000000);
-    }
-    let output = command.output().map_err(|error| format!("启动 git 失败: {}", error))?;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        return Err(format!("克隆失败：{}{}", stdout.trim(), stderr.trim()));
-    }
-    let head = std::process::Command::new("git")
-        .arg("-C")
-        .arg(&target)
-        .arg("rev-parse")
-        .arg("--short")
-        .arg("HEAD")
-        .output()
-        .ok()
-        .filter(|value| value.status.success())
-        .map(|value| String::from_utf8_lossy(&value.stdout).trim().to_string())
-        .unwrap_or_default();
-    Ok(GitCloneReport {
-        path: target.to_string_lossy().to_string(),
-        name,
-        head,
-    })
-}
 
 /* P-11：克隆完成后直接以该目录建立文件树，无需再弹目录选择。 */
 #[tauri::command]
@@ -977,385 +870,6 @@ fn run_custom_export(
 
 /* ============ 文件打开 / 保存命令 ============ */
 
-/* CR-44 Git diff 视图：只读执行一条 git 子命令（设计硬规则：仅允许 rev-parse /
-   show 两条只读子命令，零写操作；不触碰 .git 目录，一切经 git 子命令）。
-   - 显式 -c core.quotepath=false（预验证实测：默认行为因环境而异，中文路径会被八进制转义）；
-   - 3 秒超时（预验证口径），超时 kill 进程；
-   - stdout 只按 UTF-8 文本返回，非 UTF-8（二进制）按 binary 错误分类。 */
-fn run_git(dir: &Path, args: &[&str]) -> Result<String, String> {
-    use std::process::{Command, Stdio};
-    use std::time::{Duration, Instant};
-
-    let mut child = Command::new("git")
-        .arg("-c")
-        .arg("core.quotepath=false")
-        .arg("-C")
-        .arg(dir)
-        .args(args)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|_| "no-git".to_string())?;
-
-    let deadline = Instant::now() + Duration::from_millis(3000);
-    let status;
-    loop {
-        match child.try_wait() {
-            Ok(Some(s)) => {
-                status = Some(s);
-                break;
-            }
-            Ok(None) => {
-                if Instant::now() >= deadline {
-                    let _ = child.kill();
-                    return Err("timeout".into());
-                }
-                std::thread::sleep(Duration::from_millis(20));
-            }
-            Err(_) => return Err("spawn-failed".into()),
-        }
-    }
-    let status = status.expect("loop exits only with status");
-    let mut stdout = String::new();
-    if let Some(mut pipe) = child.stdout.take() {
-        pipe.read_to_string(&mut stdout).map_err(|_| "binary".to_string())?;
-    }
-    if !status.success() {
-        return Err(format!("exit-{}", status.code().unwrap_or(-1)));
-    }
-    Ok(stdout)
-}
-
-/* CR-44：当前文档 vs 最近一次提交（HEAD）的旧文本。
-   分类错误（no-git / not-repo / not-in-repo / binary / timeout / invoke-failed）
-   均以结构化结果返回，前端据此呈现空态，不报错、不 panic。 */
-#[derive(Serialize)]
-struct GitHeadResult {
-    repo_root: Option<String>,
-    tracked: bool,
-    text: Option<String>,
-    error: Option<String>,
-}
-
-#[tauri::command]
-fn git_head_text(doc_path: String) -> Result<GitHeadResult, String> {
-    let failed = |error: &str| GitHeadResult {
-        repo_root: None,
-        tracked: false,
-        text: None,
-        error: Some(error.to_string()),
-    };
-    let path = PathBuf::from(doc_path.trim());
-    if doc_path.trim().is_empty() || !path.is_file() {
-        return Ok(failed("not-file"));
-    }
-    let doc_dir = match path.parent() {
-        Some(dir) => dir.to_path_buf(),
-        None => return Ok(failed("not-file")),
-    };
-
-    /* 1. 是否在 Git 仓库内 */
-    let root_output = match run_git(&doc_dir, &["rev-parse", "--show-toplevel"]) {
-        Ok(output) => output,
-        Err(e) if e == "no-git" || e == "timeout" || e == "binary" => return Ok(failed(&e)),
-        Err(_) => return Ok(failed("not-repo")), /* exit-128 = not a git repository */
-    };
-    let root = PathBuf::from(root_output.trim());
-    let canonical_doc = match path.canonicalize() {
-        Ok(p) => p,
-        Err(_) => return Ok(failed("not-file")),
-    };
-    let canonical_root = match root.canonicalize() {
-        Ok(p) => p,
-        Err(_) => return Ok(failed("not-repo")),
-    };
-
-    /* 2. relpath 计算并做前缀校验（防路径穿越：必须仍在 repo_root 内） */
-    let rel = match canonical_doc.strip_prefix(&canonical_root) {
-        Ok(rel) => rel,
-        Err(_) => return Ok(failed("not-in-repo")),
-    };
-    let relpath = rel
-        .components()
-        .map(|c| c.as_os_str().to_string_lossy().to_string())
-        .collect::<Vec<_>>()
-        .join("/");
-    if relpath.is_empty() || relpath.contains("..") {
-        return Ok(failed("not-in-repo"));
-    }
-
-    /* 3. 取 HEAD 版本文本；未跟踪或仓库无 HEAD → tracked=false（旧文本视为空） */
-    match run_git(&canonical_root, &["show", &format!("HEAD:{relpath}")]) {
-        Ok(text) => Ok(GitHeadResult {
-            repo_root: Some(canonical_root.to_string_lossy().to_string()),
-            tracked: true,
-            text: Some(text),
-            error: None,
-        }),
-        Err(e) if e.starts_with("exit-") => Ok(GitHeadResult {
-            repo_root: Some(canonical_root.to_string_lossy().to_string()),
-            tracked: false,
-            text: None,
-            error: None,
-        }),
-        Err(e) => Ok(failed(&e)),
-    }
-}
-
-
-/* ============ P-03 Git 面板：status / stage / commit / pull / push ============
-   安全口径：
-   - 一切经 git 子命令，不直接读写 .git，不拼接 shell；
-   - 写操作超时 30s，超时 kill；路径先做仓库根校验与相对路径穿越校验；
-   - commit 只提交已暂存内容，不自动 stage；pull 固定 --ff-only，冲突/分叉时
-     明确失败，不静默覆盖工作区；
-   - 不修改任何未跟踪文件内容。 */
-
-#[derive(Serialize)]
-struct GitStatusEntry {
-    path: String,
-    code: String,
-    staged: bool,
-    untracked: bool,
-}
-
-#[derive(Serialize)]
-struct GitRepoStatus {
-    repo_root: Option<String>,
-    branch: Option<String>,
-    upstream: Option<String>,
-    ahead: u32,
-    behind: u32,
-    entries: Vec<GitStatusEntry>,
-    staged_count: u32,
-    error: Option<String>,
-}
-
-impl GitRepoStatus {
-    fn failed(error: &str) -> Self {
-        Self {
-            repo_root: None,
-            branch: None,
-            upstream: None,
-            ahead: 0,
-            behind: 0,
-            entries: Vec::new(),
-            staged_count: 0,
-            error: Some(error.to_string()),
-        }
-    }
-}
-
-fn git_repo_root(doc_path: &str) -> Result<PathBuf, String> {
-    let path = PathBuf::from(doc_path.trim());
-    if doc_path.trim().is_empty() || !path.is_file() {
-        return Err("not-file".into());
-    }
-    let doc_dir = path.parent().ok_or_else(|| "not-file".to_string())?;
-    let root = run_git(doc_dir, &["rev-parse", "--show-toplevel"])
-        .map_err(|error| match error.as_str() {
-            "no-git" | "timeout" | "binary" => error,
-            _ => "not-repo".into(),
-        })?;
-    PathBuf::from(root.trim())
-        .canonicalize()
-        .map_err(|_| "not-repo".to_string())
-}
-
-fn git_repo_from_arg(repo_root: &str) -> Result<PathBuf, String> {
-    let root = PathBuf::from(repo_root.trim());
-    if repo_root.trim().is_empty() || !root.is_dir() {
-        return Err("not-repo".into());
-    }
-    root.canonicalize().map_err(|_| "not-repo".to_string())
-}
-
-fn valid_repo_relative(path: &str) -> Result<(), String> {
-    if path.trim().is_empty() {
-        return Err("empty-path".into());
-    }
-    let candidate = Path::new(path);
-    if candidate.is_absolute() {
-        return Err("absolute-path".into());
-    }
-    for component in candidate.components() {
-        match component {
-            Component::Normal(_) | Component::CurDir => {}
-            _ => return Err("path-escape".into()),
-        }
-    }
-    Ok(())
-}
-
-fn run_git_action(dir: &Path, args: &[&str]) -> Result<String, String> {
-    use std::process::{Command, Stdio};
-    use std::time::{Duration, Instant};
-
-    let mut child = Command::new("git")
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .arg("-c")
-        .arg("core.quotepath=false")
-        .arg("-C")
-        .arg(dir)
-        .args(args)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|_| "no-git".to_string())?;
-
-    let deadline = Instant::now() + Duration::from_secs(30);
-    let status;
-    loop {
-        match child.try_wait() {
-            Ok(Some(s)) => {
-                status = Some(s);
-                break;
-            }
-            Ok(None) => {
-                if Instant::now() >= deadline {
-                    let _ = child.kill();
-                    return Err("timeout".into());
-                }
-                std::thread::sleep(Duration::from_millis(30));
-            }
-            Err(_) => return Err("spawn-failed".into()),
-        }
-    }
-    let status = status.expect("loop exits only with status");
-    let mut stdout = String::new();
-    let mut stderr = String::new();
-    if let Some(mut pipe) = child.stdout.take() {
-        pipe.read_to_string(&mut stdout).map_err(|_| "binary".to_string())?;
-    }
-    if let Some(mut pipe) = child.stderr.take() {
-        pipe.read_to_string(&mut stderr).map_err(|_| "binary".to_string())?;
-    }
-    let message = stderr.trim();
-    if !status.success() {
-        return Err(if message.is_empty() {
-            format!("git-exit-{}", status.code().unwrap_or(-1))
-        } else {
-            message.to_string()
-        });
-    }
-    if stdout.trim().is_empty() {
-        Ok(message.to_string())
-    } else {
-        Ok(stdout.trim().to_string())
-    }
-}
-
-#[tauri::command]
-fn git_status(doc_path: String) -> Result<GitRepoStatus, String> {
-    let root = match git_repo_root(&doc_path) {
-        Ok(root) => root,
-        Err(error) => return Ok(GitRepoStatus::failed(&error)),
-    };
-    let branch = run_git(&root, &["rev-parse", "--abbrev-ref", "HEAD"])
-        .ok()
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty());
-    let upstream = run_git(&root, &["rev-parse", "--abbrev-ref", "@{upstream}"])
-        .ok()
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty());
-    let (ahead, behind) = if upstream.is_some() {
-        run_git(
-            &root,
-            &["rev-list", "--left-right", "--count", "HEAD...@{upstream}"],
-        )
-        .ok()
-        .and_then(|value| {
-            let parts: Vec<&str> = value.split_whitespace().collect();
-            if parts.len() == 2 {
-                Some((
-                    parts[0].parse::<u32>().unwrap_or(0),
-                    parts[1].parse::<u32>().unwrap_or(0),
-                ))
-            } else {
-                None
-            }
-        })
-        .unwrap_or((0, 0))
-    } else {
-        (0, 0)
-    };
-    let status_text = match run_git(&root, &["status", "--porcelain"]) {
-        Ok(value) => value,
-        Err(error) => return Ok(GitRepoStatus::failed(&error)),
-    };
-    let mut entries = Vec::new();
-    for line in status_text.lines().filter(|line| !line.trim().is_empty()) {
-        let code: String = line.chars().take(2).collect();
-        let path: String = line.chars().skip(3).collect();
-        if path.trim().is_empty() {
-            continue;
-        }
-        let untracked = code.starts_with("??");
-        let staged = code
-            .chars()
-            .next()
-            .map(|ch| ch != ' ' && ch != '?')
-            .unwrap_or(false);
-        entries.push(GitStatusEntry {
-            path,
-            code,
-            staged,
-            untracked,
-        });
-    }
-    let staged_count = entries.iter().filter(|entry| entry.staged).count() as u32;
-    Ok(GitRepoStatus {
-        repo_root: Some(root.to_string_lossy().to_string()),
-        branch,
-        upstream,
-        ahead,
-        behind,
-        entries,
-        staged_count,
-        error: None,
-    })
-}
-
-#[tauri::command]
-fn git_stage(repo_root: String, paths: Vec<String>) -> Result<String, String> {
-    if paths.is_empty() {
-        return Err("empty-path".into());
-    }
-    let root = git_repo_from_arg(&repo_root)?;
-    let mut git_args = vec!["add".to_string(), "-A".to_string(), "--".to_string()];
-    for path in &paths {
-        valid_repo_relative(path)?;
-        git_args.push(path.clone());
-    }
-    let args: Vec<&str> = git_args.iter().map(String::as_str).collect();
-    run_git_action(&root, &args)
-}
-
-#[tauri::command]
-fn git_commit(repo_root: String, message: String) -> Result<String, String> {
-    let text = message.trim();
-    if text.is_empty() {
-        return Err("empty-message".into());
-    }
-    let root = git_repo_from_arg(&repo_root)?;
-    let message_arg = format!("--message={text}");
-    run_git_action(&root, &["commit", &message_arg])
-}
-
-#[tauri::command]
-fn git_pull(repo_root: String) -> Result<String, String> {
-    let root = git_repo_from_arg(&repo_root)?;
-    run_git_action(&root, &["pull", "--ff-only"])
-}
-
-#[tauri::command]
-fn git_push(repo_root: String) -> Result<String, String> {
-    let root = git_repo_from_arg(&repo_root)?;
-    run_git_action(&root, &["push"])
-}
-
-
 /* 弹出原生文件选择器（仅 .md），用户取消时返回 None。 */
 #[tauri::command]
 fn pick_file_path() -> Result<Option<String>, String> {
@@ -1763,13 +1277,6 @@ fn build_menu<R: tauri::Runtime>(
 ) -> tauri::Result<Menu<R>> {
     /* ============ 文件(&F) ============ */
     let f_new = MenuItem::with_id(app, "file-new", "新建(&N)", true, Some("CmdOrCtrl+N"))?;
-    let f_new_win = MenuItem::with_id(
-        app,
-        "file-new-window",
-        "新建窗口(&W)",
-        true,
-        Some("CmdOrCtrl+Shift+N"),
-    )?;
     let f_open = MenuItem::with_id(app, "file-open", "打开(&O)…", true, Some("CmdOrCtrl+O"))?;
     /* CR-33：「打开文件夹」唯一入口放在文件菜单（Typora 同款），
        侧栏头部不再放图标，面板空状态的文字按钮保留。 */
@@ -1780,6 +1287,9 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+Shift+O"),
     )?;
+    /* CR-117：Git 相关功能整体移除，「从远程仓库拉取」不再提供。 */
+    let open_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![&f_open, &f_open_folder];
+    let open_menu = Submenu::with_items(app, "打开(&O)", true, &open_items)?;
     let f_quick = MenuItem::with_id(
         app,
         "file-quick-open",
@@ -1850,24 +1360,14 @@ fn build_menu<R: tauri::Runtime>(
         true,
         None::<&str>,
     )?;
-    /* P-11：只读克隆远程仓库，鉴权走系统 Git 凭据。 */
-    let f_clone = MenuItem::with_id(
-        app,
-        "file-clone-remote",
-        "从远程仓库拉取…",
-        true,
-        None::<&str>,
-    )?;
+    /* P-11：只读克隆远程仓库，鉴权走系统 Git 凭据（CR-115 起挂在「打开」子菜单下）。 */
     let file = Submenu::with_items(
         app,
         "文件(&F)",
         true,
         &[
             &f_new,
-            &f_new_win,
-            &f_open,
-            &f_open_folder,
-            &f_clone,
+            &open_menu,
             &f_quick,
             &f_reopen,
             &f_import,
@@ -1916,7 +1416,7 @@ fn build_menu<R: tauri::Runtime>(
        避免一次按键触发「原生加速器 + 前端监听」两次。菜单项保留为鼠标可达入口。 */
     let e_paste_plain = MenuItem::with_id(app, "edit-paste-plain", "粘贴为纯文本", true, None::<&str>)?;
     let e_copy_md = MenuItem::with_id(app, "edit-copy-markdown", "复制为 Markdown", true, None::<&str>)?;
-    let e_copy_html = MenuItem::with_id(app, "edit-copy-html", "复制为 HTML", true, None::<&str>)?;
+    /* CR-116：原生菜单去掉「复制为 HTML」以压缩项数，右键菜单（DOM）仍保留同一命令入口。 */
     let e_template = MenuItem::with_id(app, "edit-insert-template", "插入模板…", true, None::<&str>)?;
     let e_sel_line = MenuItem::with_id(app, "edit-select-line", "选择当前行", true, None::<&str>)?;
     let e_sel_word = MenuItem::with_id(app, "edit-select-word", "选择当前词", true, None::<&str>)?;
@@ -1927,6 +1427,21 @@ fn build_menu<R: tauri::Runtime>(
     let e_goto_end = MenuItem::with_id(app, "edit-goto-end", "跳到文档末尾", true, None::<&str>)?;
     /* T-027：跳到选区（Ctrl+J 由前端监听处理，无原生加速器）。 */
     let e_jump_sel = MenuItem::with_id(app, "edit-jump-selection", "跳到选区", true, None::<&str>)?;
+    /* CR-115：选择 / 跳转类 8 项收进「选择(&S)」子菜单，编辑菜单顶层从 26 项降到 18 项。
+       子项 id 不变，前端处理逻辑不动。 */
+    let sel_sep = PredefinedMenuItem::separator(app)?;
+    let sel_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![
+        &e_sel_line,
+        &e_sel_word,
+        &e_sel_para,
+        &e_sel_mark,
+        &e_del_word,
+        &sel_sep,
+        &e_goto_start,
+        &e_goto_end,
+        &e_jump_sel,
+    ];
+    let sel_menu = Submenu::with_items(app, "选择(&S)", true, &sel_items)?;
     let edit = Submenu::with_items(
         app,
         "编辑(&E)",
@@ -1940,24 +1455,15 @@ fn build_menu<R: tauri::Runtime>(
             &e_paste,
             &e_paste_plain,
             &e_copy_md,
-            &e_copy_html,
             &PredefinedMenuItem::separator(app)?,
             &e_template,
             &e_del,
             &PredefinedMenuItem::separator(app)?,
             &e_all,
-            &e_sel_line,
-            &e_sel_word,
-            &e_sel_mark,
-            &e_del_word,
-            &e_sel_para,
+            &sel_menu,
             &PredefinedMenuItem::separator(app)?,
             &e_find,
             &e_replace,
-            &PredefinedMenuItem::separator(app)?,
-            &e_goto_start,
-            &e_goto_end,
-            &e_jump_sel,
         ],
     )?;
 
@@ -1978,13 +1484,23 @@ fn build_menu<R: tauri::Runtime>(
     let p_alert_caution = MenuItem::with_id(app, "para-alert-caution", "告警块：Caution", true, None::<&str>)?;
     let p_code = MenuItem::with_id(app, "para-code", "代码块(&C)", true, None::<&str>)?;
     let p_math = MenuItem::with_id(app, "para-math", "公式块(&M)", true, None::<&str>)?;
-    /* P-09：一键插入 Mermaid mindmap 模板，仍是标准 fenced code。 */
+    /* P-09：一键插入 Mermaid mindmap 模板（CR-115 起不再占段落菜单顶层，
+       该模板本质是一段标准 fenced code，与「代码块」同源，保留 id 供右键菜单复用）。 */
     let p_mindmap = MenuItem::with_id(app, "para-mindmap", "思维导图(&D)", true, None::<&str>)?;
     let p_ul = MenuItem::with_id(app, "para-ul", "无序列表(&U)", true, None::<&str>)?;
     let p_ol = MenuItem::with_id(app, "para-ol", "有序列表(&O)", true, None::<&str>)?;
     let p_task = MenuItem::with_id(app, "para-task", "任务列表(&K)", true, None::<&str>)?;
     let p_indent = MenuItem::with_id(app, "para-indent", "增加缩进(&I)", true, None::<&str>)?;
     let p_outdent = MenuItem::with_id(app, "para-outdent", "减少缩进(&D)", true, None::<&str>)?;
+    /* CR-115：五种 GitHub Alert 收进「告警块(&A)」子菜单，段落菜单顶层少 4 项。 */
+    let alert_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![
+        &p_alert_note,
+        &p_alert_tip,
+        &p_alert_important,
+        &p_alert_warning,
+        &p_alert_caution,
+    ];
+    let alert_menu = Submenu::with_items(app, "告警块(&A)", true, &alert_items)?;
     let para = Submenu::with_items(
         app,
         "段落(&P)",
@@ -1999,11 +1515,7 @@ fn build_menu<R: tauri::Runtime>(
             &p_h6,
             &PredefinedMenuItem::separator(app)?,
             &p_quote,
-            &p_alert_note,
-            &p_alert_tip,
-            &p_alert_important,
-            &p_alert_warning,
-            &p_alert_caution,
+            &alert_menu,
             &p_code,
             &p_math,
             &p_mindmap,
@@ -2065,8 +1577,7 @@ fn build_menu<R: tauri::Runtime>(
     /* CR-108：链接关系与看板移出侧栏顶部标签，改为「视图」菜单打开的独立弹窗。 */
     let v_links = MenuItem::with_id(app, "view-links", "链接关系(&L)…", true, None::<&str>)?;
     let v_kanban = MenuItem::with_id(app, "view-kanban", "看板(&K)…", true, None::<&str>)?;
-    /* CR-44：Git Diff（无加速器，快捷键 Ctrl+Shift+G 由前端接管——D-27 单一归属）。 */
-    let v_git = CheckMenuItem::with_id(app, "view-git-diff", "Git 变更对比(&D)", true, false, None::<&str>)?;
+    /* CR-117：Git 变更对比已整体移除（用户「不要 git 相关的功能」），视图菜单不再有该项。 */
     let v_focus = CheckMenuItem::with_id(app, "view-focus", "专注模式(&F)", true, false, Some("F8"))?;
     let v_type = CheckMenuItem::with_id(app, "view-typewriter", "打字机模式(&P)", true, false, Some("F9"))?;
     let v_full = CheckMenuItem::with_id(app, "view-fullscreen", "全屏(&G)", true, false, Some("F11"))?;
@@ -2079,10 +1590,16 @@ fn build_menu<R: tauri::Runtime>(
         Some("CmdOrCtrl+/"),
     )?;
     /* T-054：缩放键位由前端全局监听处理（D-27 单一归属，避免双触发）；
-       原生菜单只放无加速器入口供鼠标可达。 */
+       原生菜单只放无加速器入口供鼠标可达。CR-115：三项收进「缩放(&Z)」子菜单。 */
     let v_in = MenuItem::with_id(app, "view-zoom-in", "放大", true, None::<&str>)?;
     let v_out = MenuItem::with_id(app, "view-zoom-out", "缩小", true, None::<&str>)?;
     let v_reset = MenuItem::with_id(app, "view-zoom-reset", "实际大小", true, None::<&str>)?;
+    let zoom_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![&v_in, &v_out, &v_reset];
+    let zoom_menu = Submenu::with_items(app, "缩放(&Z)", true, &zoom_items)?;
+    /* CR-116：主题由独立顶层菜单并入「视图」末尾（仍为 2 层，不进子菜单第三层）。
+       CR-81 / P0：两项互斥勾选，当前主题由前端同步勾选。 */
+    let t_light = CheckMenuItem::with_id(app, "theme-light", "浅色(&L)", true, false, None::<&str>)?;
+    let t_dark = CheckMenuItem::with_id(app, "theme-dark", "深色(&D)", true, false, None::<&str>)?;
     let view = Submenu::with_items(
         app,
         "视图(&V)",
@@ -2093,7 +1610,6 @@ fn build_menu<R: tauri::Runtime>(
             &v_files,
             &v_links,
             &v_kanban,
-            &v_git,
             &PredefinedMenuItem::separator(app)?,
             &v_focus,
             &v_type,
@@ -2101,18 +1617,15 @@ fn build_menu<R: tauri::Runtime>(
             &PredefinedMenuItem::separator(app)?,
             &v_source,
             &PredefinedMenuItem::separator(app)?,
-            &v_in,
-            &v_out,
-            &v_reset,
+            &zoom_menu,
+            &PredefinedMenuItem::separator(app)?,
+            &t_light,
+            &t_dark,
         ],
     )?;
 
-    /* ============ 主题(&T) ============ */
-    // 主题列表后续从用户主题目录动态生成；先放两个自研占位项。
-    // CR-81 / P0：两项改为互斥勾选项，当前主题由前端同步勾选。
-    let t_light = CheckMenuItem::with_id(app, "theme-light", "浅色(&L)", true, false, None::<&str>)?;
-    let t_dark = CheckMenuItem::with_id(app, "theme-dark", "深色(&D)", true, false, None::<&str>)?;
-    let theme = Submenu::with_items(app, "主题(&T)", true, &[&t_light, &t_dark])?;
+    /* ============ 主题 ============
+       CR-116：主题项（浅色 / 深色）已并入「视图」菜单末尾，不再单独占一个顶层菜单。 */
 
     /* ============ 帮助(&H) ============ */
     /* CR-77：不用系统预定义 about——metadata 为空时 Windows 上点击无反应，
@@ -2122,8 +1635,5 @@ fn build_menu<R: tauri::Runtime>(
     let h_docs = MenuItem::with_id(app, "help-docs", "使用文档(&D)", true, Some("F1"))?;
     let help = Submenu::with_items(app, "帮助(&H)", true, &[&h_about, &h_docs])?;
 
-    Menu::with_items(
-        app,
-        &[&file, &edit, &para, &format, &view, &theme, &help],
-    )
+    Menu::with_items(app, &[&file, &edit, &para, &format, &view, &help])
 }

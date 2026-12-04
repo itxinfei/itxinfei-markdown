@@ -26,7 +26,7 @@ const missCache = new Map<string, boolean>();
 let misspelled = new Set<string>();
 
 function enabled(): boolean {
-  return localStorage.getItem("xinfeimd-spellcheck") !== "0";
+  return localStorage.getItem("xinfeimd-spellcheck") === "1";
 }
 
 function workerInstance(): SpellWorker {

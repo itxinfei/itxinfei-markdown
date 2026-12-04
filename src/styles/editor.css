@@ -147,11 +147,10 @@
   border-radius: 0;
 }
 
-/* CR-87：代码块语言选择器。选择器绝对定位在预留的头部，不覆盖代码正文；
-   pre 的 has-code-lang 类由 codeBlockLanguage 插件的 node decoration 注入。 */
+/* CR-87：代码块语言选择器。CR-114：改为悬停/聚焦代码块时才出现，
+   并浮在右上角（不再用 padding-top 预留 32px 常驻头部，代码块顶部不再有大片空白）。 */
 .milkdown-host .ProseMirror pre.has-code-lang {
   position: relative;
-  padding-top: 32px;
 }
 .code-lang-picker {
   position: absolute;
@@ -159,6 +158,12 @@
   right: 8px;
   z-index: 2;
   display: inline-flex;
+  opacity: 0;
+  transition: opacity var(--dur-hover);
+}
+.milkdown-host .ProseMirror pre:hover > .code-lang-picker,
+.milkdown-host .ProseMirror pre:focus-within > .code-lang-picker {
+  opacity: 1;
 }
 .code-lang-select {
   height: 22px;
@@ -306,7 +311,8 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
-/* 表格：github 全网格 + 斑马纹，单元格 6px 13px */
+/* 表格：GitHub / Typora 风格——只有横线，无竖线、无斑马纹。
+   CR-114：此前是全网格 + nth-child 斑马纹，视觉像 Excel，与 Typora 差距最大的一处。 */
 .milkdown-host .ProseMirror table {
   margin: 0 0 var(--sp-block);
   border-collapse: collapse;
@@ -316,14 +322,16 @@
 .milkdown-host .ProseMirror td {
   position: relative;
   padding: var(--sp-table-cell-pad-y) var(--sp-table-cell-pad-x);
-  border: var(--border-w) solid var(--border-table);
+  border: 0;
+  border-bottom: var(--border-w) solid var(--border-table);
   text-align: left;
 }
 .milkdown-host .ProseMirror th {
   font-weight: var(--fw-semibold);
+  border-bottom-width: 2px;
 }
-.milkdown-host .ProseMirror tr:nth-child(2n) td {
-  background: var(--bg-table-stripe);
+.milkdown-host .ProseMirror tr:last-child td {
+  border-bottom: 0;
 }
 
 /* 分割线 */

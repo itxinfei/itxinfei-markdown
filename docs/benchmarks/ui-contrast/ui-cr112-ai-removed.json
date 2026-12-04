@@ -1,0 +1,70 @@
+{
+  "cr": "CR-112",
+  "ran_at": "2026-12-03T14:26:26.730Z",
+  "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+  "command": "node scripts/verify-cr112-ai-removed.mjs",
+  "records": [
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR112-FOOTER-TWO-ENTRIES",
+      "verdict": "pass",
+      "measured": "{\"footerCount\":2,\"labels\":[\"主页\",\"设置\"]}",
+      "threshold": "侧栏底部 2 个入口，且不含 AI 按钮",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-cr112-ai-removed.mjs",
+      "produced_at": "2026-12-03T14:26:26.730Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr112-ai-removed.json",
+        "docs/benchmarks/ui-contrast/ui-cr112-ai-removed.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR112-NO-AI-DOM",
+      "verdict": "pass",
+      "measured": "{\"aiPanelNode\":false}",
+      "threshold": "DOM 中不存在 .ai-panel",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-cr112-ai-removed.mjs",
+      "produced_at": "2026-12-03T14:26:26.730Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr112-ai-removed.json",
+        "docs/benchmarks/ui-contrast/ui-cr112-ai-removed.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR112-VIEW-NO-AI",
+      "verdict": "pass",
+      "measured": "{\"sidebarView\":\"files\"}",
+      "threshold": "当前侧栏视图不属于 AI 视图",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-cr112-ai-removed.mjs",
+      "produced_at": "2026-12-03T14:26:26.730Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr112-ai-removed.json",
+        "docs/benchmarks/ui-contrast/ui-cr112-ai-removed.png"
+      ]
+    },
+    {
+      "gate_id": "G-08",
+      "requirement_id": "CR112-STALE-AI-FALLBACK",
+      "verdict": "pass",
+      "measured": "{\"stored\":\"ai\",\"effective\":\"outline\"}",
+      "threshold": "残留 'ai' 值重载后回退 outline",
+      "environment": "Tauri 2 桌面窗口 Windows WebView2, CDP :9222, dev, 1200×780",
+      "command": "node scripts/verify-cr112-ai-removed.mjs",
+      "produced_at": "2026-12-03T14:26:26.730Z",
+      "producer": "ci",
+      "evidence_files": [
+        "docs/benchmarks/ui-contrast/ui-cr112-ai-removed.json",
+        "docs/benchmarks/ui-contrast/ui-cr112-ai-removed.png"
+      ]
+    }
+  ],
+  "pass": 4,
+  "total": 4
+}

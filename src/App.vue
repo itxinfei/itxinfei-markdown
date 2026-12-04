@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
@@ -8,23 +8,22 @@ import MilkdownEditor from "./components/MilkdownEditor.vue";
 import TabBar from "./components/TabBar.vue";
 import StatusBar from "./components/StatusBar.vue";
 import Sidebar from "./components/Sidebar.vue";
-import FindReplaceBar from "./components/FindReplaceBar.vue";
 import QuickOpen from "./components/QuickOpen.vue";
-import PreferencesModal from "./components/PreferencesModal.vue";
-import AboutModal from "./components/AboutModal.vue";
-import TemplatePicker from "./components/TemplatePicker.vue";
-import GitDiffPopup from "./components/GitDiffPopup.vue";
+import FindReplaceBar from "./components/FindReplaceBar.vue";
 import ConflictDialog from "./components/ConflictDialog.vue";
 import RecoveryPanel from "./components/RecoveryPanel.vue";
 import SelectionToolbar from "./components/SelectionToolbar.vue";
-import WritingStatsPanel from "./components/WritingStatsPanel.vue";
-import RemoteCloneDialog from "./components/RemoteCloneDialog.vue";
-import PanelDialog from "./components/PanelDialog.vue";
-import LinkPanel from "./components/LinkPanel.vue";
-import KanbanPanel from "./components/KanbanPanel.vue";
+/* 低频弹窗与面板按需加载：启动路径只保留常驻组件，避免把偏好/看板/关系图
+   等一次性模块打进首屏包（改前首屏 chunk 1.19 MB，其中含 cytoscape 432 KB）。 */
+const PreferencesModal = defineAsyncComponent(() => import("./components/PreferencesModal.vue"));
+const AboutModal = defineAsyncComponent(() => import("./components/AboutModal.vue"));
+const TemplatePicker = defineAsyncComponent(() => import("./components/TemplatePicker.vue"));
+const WritingStatsPanel = defineAsyncComponent(() => import("./components/WritingStatsPanel.vue"));
+const PanelDialog = defineAsyncComponent(() => import("./components/PanelDialog.vue"));
+const LinkPanel = defineAsyncComponent(() => import("./components/LinkPanel.vue"));
+const KanbanPanel = defineAsyncComponent(() => import("./components/KanbanPanel.vue"));
 /* CR-77：内置使用文档（F1 打开，离线可用）。 */
 import { HELP_DOC, HELP_DOC_NAME } from "./content/helpDoc";
-import { useGitDiff } from "./composables/useGitDiff";
 import { initTheme, bindThemeMenu, currentTheme } from "./composables/useTheme";
 import { initEditorCss } from "./composables/useEditorCss";
 import {
@@ -107,16 +106,23 @@ const {
   effectiveVisible: sidebarEffectiveVisible,
 } = useSidebar();
 
-/* CR-19：底栏默认隐藏，鼠标进入窗口底部 30px 区域时浮现（对齐 Typora footer）。
-   用 mousemove 监听 clientY，避免与 grid 定位的 hotzone 争抢事件。 */
+/* CR-115：底栏默认常显；偏好「自动隐藏状态栏」开启时，才用 mousemove 监听
+   clientY 实现 Typora 式底部浮现（用缓存视窗高度，避免每次读 getBoundingClientRect）。 */
+const statusAutoHide = ref(localStorage.getItem("xinfeimd-statusbar-autohide") === "1");
 const statusHover = ref(false);
 function onPointerMove(e: MouseEvent): void {
-  /* CR-21：用缓存的视窗高度判断，避免每次 mousemove 读 getBoundingClientRect 触发布局。 */
+  if (!statusAutoHide.value) return;
   statusHover.value = window.innerHeight - e.clientY <= 30;
 }
 function onPointerLeave(): void {
   statusHover.value = false;
 }
+function onStatusbarPrefChange(): void {
+  statusAutoHide.value = localStorage.getItem("xinfeimd-statusbar-autohide") === "1";
+  if (!statusAutoHide.value) statusHover.value = false;
+}
+window.addEventListener("xinfeimd:statusbar-change", onStatusbarPrefChange);
+onBeforeUnmount(() => window.removeEventListener("xinfeimd:statusbar-change", onStatusbarPrefChange));
 const sourceText = ref(initial);
 
 /* CR-36 偏好设置中心：模态开关，入口为文件菜单与侧栏底栏「设置」。 */
@@ -127,7 +133,6 @@ const templateOpen = ref(false);
 /* P-08 / P-12：文件菜单入口。 */
 const statsOpen = ref(false);
 /* P-11：远程仓库只读拉取。 */
-const remoteOpen = ref(false);
 /* CR-108：链接关系 / 看板从侧栏移出，改由「视图」菜单打开独立弹窗。 */
 const linksOpen = ref(false);
 const kanbanOpen = ref(false);
@@ -329,19 +334,6 @@ watch([fileName, dirty], ([name, isDirty]) => {
   void getCurrentWindow().setTitle(`${isDirty ? "* " : ""}${name}`);
 }, { immediate: true });
 
-/* CR-45：Git diff 状态栏常驻统计 + 浮层。计算收归 useGitDiff 共享 store，
-   App 层只在文本/文档路径变化时 notify（内部防抖 1s）；
-   非 Git 仓库时 stats 为 null，状态栏字段不渲染（零占用）。 */
-const gitPopupOpen = ref(false);
-const { stats: gitStats, notify: gitNotify } = useGitDiff();
-function toggleGitDiff(): void {
-  gitPopupOpen.value = !gitPopupOpen.value;
-}
-watch(
-  [currentDoc, () => documentManager.filePath.value],
-  ([text, path]) => gitNotify(text, path),
-);
-
 /* ===== CR-81 / P0：原生菜单勾选态 =====
    勾选真值只在前端（localStorage / 视图状态），每次变更经 set_menu_checked
    回写原生 CheckMenuItem；挂载后先做一次全量对齐。非 Tauri 环境直接跳过。 */
@@ -358,7 +350,6 @@ function syncViewMenuChecks(): void {
   /* 大纲/文件树互斥：侧栏收起时两项都不勾，避免“看不见的当前视图”。 */
   setMenuCheck("view-outline", sidebarEffectiveVisible.value && sidebarView.value === "outline");
   setMenuCheck("view-files", sidebarEffectiveVisible.value && sidebarView.value === "files");
-  setMenuCheck("view-git-diff", gitPopupOpen.value);
   setMenuCheck("view-focus", focus.value);
   setMenuCheck("view-typewriter", typewriter.value);
   setMenuCheck("view-fullscreen", fullscreen.value);
@@ -384,7 +375,7 @@ function syncMenuChecks(): void {
   syncThemeMenuChecks();
 }
 watch(
-  [sidebarVisible, sidebarNarrow, sidebarView, gitPopupOpen, focus, typewriter, fullscreen, source],
+  [sidebarVisible, sidebarNarrow, sidebarView, focus, typewriter, fullscreen, source],
   syncViewMenuChecks
 );
 watch(currentTheme, syncThemeMenuChecks);
@@ -394,9 +385,6 @@ function getEditorView() {
   return editorRef.value?.getView() ?? null;
 }
 
-function replaceMarkdown(from: number, to: number, markdown: string): { ok: boolean; error?: string } {
-  return editorRef.value?.replaceMarkdown(from, to, markdown) ?? { ok: false, error: "编辑器未就绪" };
-}
 const commands = useEditorCommands(getEditorView);
 
 /* UI-L03 / UI-K04 / UI-W01 / UI-K11：查找替换条与快速打开均为编辑区浮层，
@@ -443,27 +431,6 @@ function revealMatch(needle: string, attempt = 0, occurrence = 0): void {
       .scrollIntoView()
   );
   view.focus();
-}
-
-async function onOpenRagSource(path: string, line: number, snippet: string): Promise<void> {
-  try {
-    const content = await invoke<string>("read_text_file", { path });
-    await onOpenFile(path, content);
-    /* 打开文件后编辑器内容替换是异步的；等两拍再定位，避免在旧文档里找行号。 */
-    await nextTick();
-    await nextTick();
-    const lines = content.split(/\r?\n/);
-    const target = (lines[line - 1] || snippet.split("\n").find((item) => item.trim()) || "")
-      .replace(/^[#>\-*\s\d.、]+/, "")
-      .trim();
-    if (target) {
-      /* 同一行文本可能重复出现；按来源行之前的出现次数选对应序号，避免总落到第一处。 */
-      const occurrence = lines.slice(0, line - 1).join("\n").split(target).length - 1;
-      revealMatch(target.slice(0, 60), 0, Math.max(0, occurrence));
-    }
-  } catch (error) {
-    console.warn("打开 RAG 来源失败", path, error);
-  }
 }
 
 async function onOpenFile(path: string, content: string, match?: string): Promise<void> {
@@ -740,16 +707,6 @@ async function openDailyNote(): Promise<void> {
   }
 }
 
-/* P-11：克隆成功即切到文件树并加载该目录，不自动推送。 */
-function onRemoteCloned(path: string): void {
-  remoteOpen.value = false;
-  localStorage.setItem("xinfeimd-workspace-root", path);
-  localStorage.setItem("xinfeimd-quick-open-root", path);
-  setSidebarView("files");
-  window.dispatchEvent(new CustomEvent("xinfeimd:folder-open", { detail: path }));
-  showNotice("已拉取远程仓库");
-}
-
 /* CR-108：从链接弹窗打开目标文档后收起弹窗，避免遮住正文。 */
 function onLinkPanelOpen(path: string, content: string): void {
   linksOpen.value = false;
@@ -786,9 +743,6 @@ function dispatchMenu(id: string): void {
       break;
     case "file-writing-stats":
       statsOpen.value = true;
-      break;
-    case "file-clone-remote":
-      remoteOpen.value = true;
       break;
     /* CR-37：导出 HTML 与覆盖上次导出（T-014）。 */
     case "file-export-html":
@@ -982,12 +936,6 @@ function dispatchMenu(id: string): void {
     case "view-kanban":
       kanbanOpen.value = true;
       break;
-    /* CR-45：Git diff 改为状态栏浮层开关（CR-44 的侧栏第三标签已移除）；
-       view-git-diff 来自视图菜单/Ctrl+Shift+G，toggle-git-diff 来自状态栏字段 */
-    case "view-git-diff":
-    case "toggle-git-diff":
-      toggleGitDiff();
-      break;
     case "view-focus":
       view.toggleFocus();
       break;
@@ -1121,13 +1069,6 @@ function onGlobalKeydown(event: KeyboardEvent): void {
     return;
   }
 
-  /* CR-45：Git diff 浮层 Ctrl+Shift+G（无原生加速器，D-27 单一归属）。 */
-  if (mod && event.shiftKey && key === "g") {
-    event.preventDefault();
-    toggleGitDiff();
-    return;
-  }
-
   /* T-030：IME 组词期不拦截；浮层打开时交给浮层自己处理方向键。 */
   if (!event.isComposing && event.altKey && !mod &&
       (key === "arrowup" || key === "arrowdown") &&
@@ -1154,8 +1095,6 @@ function onGlobalKeydown(event: KeyboardEvent): void {
     else if (aboutOpen.value) aboutOpen.value = false;
     /* P-12：写作统计 Esc 关闭。 */
     else if (statsOpen.value) statsOpen.value = false;
-    /* P-11：远程拉取 Esc 关闭。 */
-    else if (remoteOpen.value) remoteOpen.value = false;
     /* CR-108：链接关系 / 看板弹窗 Esc 关闭。 */
     else if (linksOpen.value) linksOpen.value = false;
     else if (kanbanOpen.value) kanbanOpen.value = false;
@@ -1438,7 +1377,7 @@ const zoomStyle = computed(() => String(zoom.value));
 <template>
   <main
     class="app"
-    :class="{ 'is-focus': focus, 'is-typewriter': typewriter, 'status-hover': statusHover }"
+    :class="{ 'is-focus': focus, 'is-typewriter': typewriter, 'status-hover': statusHover, 'status-autohide': statusAutoHide }"
     @mousemove="onPointerMove"
     @mouseleave="onPointerLeave"
   >
@@ -1447,10 +1386,7 @@ const zoomStyle = computed(() => String(zoom.value));
          文件名与脏标记由状态栏呈现，DOM 顶部零占用。 -->
     <Sidebar
       :get-editor-view="getEditorView"
-      :replace-markdown="replaceMarkdown"
-      :current-doc-path="filePath"
       @open-file="onOpenFile"
-      @open-rag-source="onOpenRagSource"
       @command="dispatchMenu"
     />
     <div class="workspace">
@@ -1569,27 +1505,29 @@ const zoomStyle = computed(() => String(zoom.value));
     />
     <QuickOpen :model="quickOpen" @close="quickOpen.close()" />
     <PreferencesModal
+      v-if="prefsOpen"
       :open="prefsOpen"
       @close="prefsOpen = false"
       @readonly-change="readOnly = $event"
       @toolbar-change="onToolbarChange"
       @restore-defaults="view.zoomReset()"
     />
-    <AboutModal :open="aboutOpen" @close="aboutOpen = false" />
+    <AboutModal v-if="aboutOpen" :open="aboutOpen" @close="aboutOpen = false" />
     <WritingStatsPanel
+      v-if="statsOpen"
       :open="statsOpen"
       :content="currentDoc"
       :doc-path="filePath"
       @close="statsOpen = false"
     />
-    <RemoteCloneDialog :open="remoteOpen" @close="remoteOpen = false" @cloned="onRemoteCloned" />
-    <PanelDialog :open="linksOpen" title="链接关系" :width="820" @close="linksOpen = false">
+    <PanelDialog v-if="linksOpen" :open="linksOpen" title="链接关系" :width="820" @close="linksOpen = false">
       <LinkPanel :doc-path="filePath" @open-file="onLinkPanelOpen" />
     </PanelDialog>
-    <PanelDialog :open="kanbanOpen" title="看板" :width="960" @close="kanbanOpen = false">
+    <PanelDialog v-if="kanbanOpen" :open="kanbanOpen" title="看板" :width="960" @close="kanbanOpen = false">
       <KanbanPanel :content="currentDoc" @change="replaceWholeDoc" />
     </PanelDialog>
     <TemplatePicker
+      v-if="templateOpen"
       :open="templateOpen"
       @close="templateOpen = false"
       @insert="insertTemplate"
@@ -1613,17 +1551,8 @@ const zoomStyle = computed(() => String(zoom.value));
       :cursor-offset="cursorOffset"
       :notice="statusNotice"
       :plugin-note="pluginStatusText"
-      :git="gitStats"
-      :git-active="gitPopupOpen"
       @command="dispatchMenu"
     />
-    <!-- CR-45：Git diff 浮层，状态栏字段 / Ctrl+Shift+G 开关，点外部收起 -->
-      <GitDiffPopup
-        v-if="gitPopupOpen"
-        :text="currentDoc"
-        :path="documentManager.filePath.value"
-        @close="gitPopupOpen = false"
-      />
       <!-- CR-58 / E-02：外部变更三选一。发现冲突才出现，三个动作各自显式，不静默覆盖。 -->
       <ConflictDialog
         :visible="conflictOpen"

@@ -14,10 +14,21 @@ public class NativeMenu {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetMenuStringW(IntPtr hMenu, uint uIDItem, StringBuilder lpString, int nMaxCount, uint uFlag);
   [DllImport("user32.dll")] public static extern uint GetMenuState(IntPtr hMenu, uint uId, uint uFlags);
   [DllImport("user32.dll")] public static extern uint GetMenuDefaultItem(IntPtr hMenu, uint fByPos, uint gmdiFlags);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+  public static extern bool GetMenuItemInfoW(IntPtr hMenu, uint uItem, bool fByPosition, ref MENUITEMINFO lpmii);
   public const uint MF_BYPOSITION = 0x400;
   public const uint MF_GRAYED = 0x1;
   public const uint MF_DISABLED = 0x2;
   public const uint MF_SEPARATOR = 0x800;
+  public const uint MFT_SEPARATOR = 0x800;
+  public const uint MFS_GRAYED = 0x3;
+
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+  public struct MENUITEMINFO {
+    public uint cbSize; public uint fMask; public uint fType; public uint fState;
+    public uint wID; public IntPtr hSubMenu; public IntPtr hbmpChecked; public IntPtr hbmpUnchecked;
+    public UIntPtr dwItemData; public IntPtr dwTypeData; public uint cch; public IntPtr hbmpItem;
+  }
 
   static string Text(IntPtr h, uint i) {
     var sb = new StringBuilder(512);
@@ -25,9 +36,14 @@ public class NativeMenu {
     return n > 0 ? sb.ToString() : "";
   }
   static string StateSuffix(IntPtr h, uint i) {
-    uint st = GetMenuState(h, i, MF_BYPOSITION);
-    if ((st & MF_SEPARATOR) == MF_SEPARATOR) return "  [分隔线]";
-    bool dis = ((st & MF_GRAYED) == MF_GRAYED) || ((st & MF_DISABLED) == MF_DISABLED);
+    var mii = new MENUITEMINFO();
+    mii.cbSize = (uint)Marshal.SizeOf(typeof(MENUITEMINFO));
+    mii.fMask = 0x1 | 0x100; /* MIIM_STATE | MIIM_FTYPE */
+    if (!GetMenuItemInfoW(h, i, true, ref mii)) return "";
+    /* MIIM_FTYPE 才可靠：GetMenuState 对 popup 项返回 0xFFFFFFFF 或含垃圾位，
+       会把 Submenu 误标成 [分隔线]。 */
+    if ((mii.fType & MFT_SEPARATOR) == MFT_SEPARATOR) return "  [分隔线]";
+    bool dis = (mii.fState & MFS_GRAYED) == MFS_GRAYED;
     return dis ? "  [禁用]" : "";
   }
   public static string Dump(IntPtr top) {

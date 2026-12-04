@@ -1908,7 +1908,7 @@ fn build_menu<R: tauri::Runtime>(
        避免一次按键触发「原生加速器 + 前端监听」两次。菜单项保留为鼠标可达入口。 */
     let e_paste_plain = MenuItem::with_id(app, "edit-paste-plain", "粘贴为纯文本", true, None::<&str>)?;
     let e_copy_md = MenuItem::with_id(app, "edit-copy-markdown", "复制为 Markdown", true, None::<&str>)?;
-    let e_copy_html = MenuItem::with_id(app, "edit-copy-html", "复制为 HTML", true, None::<&str>)?;
+    /* CR-116：原生菜单去掉「复制为 HTML」以压缩项数，右键菜单（DOM）仍保留同一命令入口。 */
     let e_template = MenuItem::with_id(app, "edit-insert-template", "插入模板…", true, None::<&str>)?;
     let e_sel_line = MenuItem::with_id(app, "edit-select-line", "选择当前行", true, None::<&str>)?;
     let e_sel_word = MenuItem::with_id(app, "edit-select-word", "选择当前词", true, None::<&str>)?;
@@ -1947,7 +1947,6 @@ fn build_menu<R: tauri::Runtime>(
             &e_paste,
             &e_paste_plain,
             &e_copy_md,
-            &e_copy_html,
             &PredefinedMenuItem::separator(app)?,
             &e_template,
             &e_del,
@@ -2090,6 +2089,10 @@ fn build_menu<R: tauri::Runtime>(
     let v_reset = MenuItem::with_id(app, "view-zoom-reset", "实际大小", true, None::<&str>)?;
     let zoom_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![&v_in, &v_out, &v_reset];
     let zoom_menu = Submenu::with_items(app, "缩放(&Z)", true, &zoom_items)?;
+    /* CR-116：主题由独立顶层菜单并入「视图」末尾（仍为 2 层，不进子菜单第三层）。
+       CR-81 / P0：两项互斥勾选，当前主题由前端同步勾选。 */
+    let t_light = CheckMenuItem::with_id(app, "theme-light", "浅色(&L)", true, false, None::<&str>)?;
+    let t_dark = CheckMenuItem::with_id(app, "theme-dark", "深色(&D)", true, false, None::<&str>)?;
     let view = Submenu::with_items(
         app,
         "视图(&V)",
@@ -2109,15 +2112,14 @@ fn build_menu<R: tauri::Runtime>(
             &v_source,
             &PredefinedMenuItem::separator(app)?,
             &zoom_menu,
+            &PredefinedMenuItem::separator(app)?,
+            &t_light,
+            &t_dark,
         ],
     )?;
 
-    /* ============ 主题(&T) ============ */
-    // 主题列表后续从用户主题目录动态生成；先放两个自研占位项。
-    // CR-81 / P0：两项改为互斥勾选项，当前主题由前端同步勾选。
-    let t_light = CheckMenuItem::with_id(app, "theme-light", "浅色(&L)", true, false, None::<&str>)?;
-    let t_dark = CheckMenuItem::with_id(app, "theme-dark", "深色(&D)", true, false, None::<&str>)?;
-    let theme = Submenu::with_items(app, "主题(&T)", true, &[&t_light, &t_dark])?;
+    /* ============ 主题 ============
+       CR-116：主题项（浅色 / 深色）已并入「视图」菜单末尾，不再单独占一个顶层菜单。 */
 
     /* ============ 帮助(&H) ============ */
     /* CR-77：不用系统预定义 about——metadata 为空时 Windows 上点击无反应，
@@ -2127,8 +2129,5 @@ fn build_menu<R: tauri::Runtime>(
     let h_docs = MenuItem::with_id(app, "help-docs", "使用文档(&D)", true, Some("F1"))?;
     let help = Submenu::with_items(app, "帮助(&H)", true, &[&h_about, &h_docs])?;
 
-    Menu::with_items(
-        app,
-        &[&file, &edit, &para, &format, &view, &theme, &help],
-    )
+    Menu::with_items(app, &[&file, &edit, &para, &format, &view, &help])
 }

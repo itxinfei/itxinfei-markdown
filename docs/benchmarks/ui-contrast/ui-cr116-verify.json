@@ -1,0 +1,66 @@
+{
+  "schema": "xinfeimd.ui-verification/1",
+  "produced_at": "2026-12-04T09:17:32.388Z",
+  "producer": "ci",
+  "cr": "CR-116",
+  "records": [
+    {
+      "id": "CR116-01",
+      "desc": "顶层菜单由 7 减到 6（主题并入视图）",
+      "measured": 6,
+      "threshold": "6",
+      "pass": true
+    },
+    {
+      "id": "CR116-02",
+      "desc": "叶子菜单项降到 85 以内",
+      "measured": 83,
+      "threshold": "<= 85",
+      "pass": true
+    },
+    {
+      "id": "CR116-03",
+      "desc": "编辑菜单不再有「复制为 HTML」",
+      "measured": "已移除",
+      "threshold": "已移除",
+      "pass": true
+    },
+    {
+      "id": "CR116-04",
+      "desc": "视图菜单末尾含 浅色 / 深色",
+      "measured": "是",
+      "threshold": "是",
+      "pass": true
+    },
+    {
+      "id": "CR116-05",
+      "desc": "四组归并子菜单仍存在",
+      "measured": "打开(&O)/导出(&X)/选择(&S)/告警块(&A)/缩放(&Z)",
+      "threshold": "含 打开/选择/告警块/缩放",
+      "pass": true
+    },
+    {
+      "id": "CR116-06",
+      "desc": "状态栏仍默认常显（未回退）",
+      "measured": "1",
+      "threshold": "1",
+      "pass": true
+    }
+  ],
+  "summary": "6/6",
+  "verdict": "PASS",
+  "menu": {
+    "topLevel": 6,
+    "leafCount": 83,
+    "submenuNames": [
+      "打开(&O)",
+      "导出(&X)",
+      "选择(&S)",
+      "告警块(&A)",
+      "缩放(&Z)"
+    ]
+  },
+  "evidence": [
+    "docs/benchmarks/ui-contrast/ui-cr116-menus-status.png"
+  ]
+}

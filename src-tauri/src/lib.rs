@@ -21,7 +21,7 @@ mod spike;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Read;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicUsize;
 use std::sync::Mutex;
 use tauri::Emitter;
@@ -171,18 +171,11 @@ pub fn run() {
             trash_file_entry,
             read_text_file,
             path_exists,
-            git_clone_remote,
             open_folder_tree_at,
             read_image_data_url,
             open_external,
             save_image_file,
             upload_image,
-            git_head_text,
-            git_status,
-            git_stage,
-            git_commit,
-            git_pull,
-            git_push,
             pick_file_path,
             import_theme_css,
             pick_save_path,
@@ -273,10 +266,6 @@ pub fn run() {
                 }
                 "view-files" => {
                     emit_to_focused(app, "sidebar-command", "view-files");
-                }
-                // CR-44：Git diff 视图（无原生加速器，Ctrl+Shift+G 由前端接管，D-27）
-                "view-git-diff" => {
-                    emit_to_focused(app, "sidebar-command", "view-git-diff");
                 }
                 "file-new" => {
                     emit_to_focused(app, "file-command", "new");
@@ -404,99 +393,6 @@ fn path_exists(path: String) -> bool {
     std::path::Path::new(path.trim()).is_file()
 }
 
-/* P-11：只读克隆公开/私有仓库。鉴权完全交给系统 Git 凭据管理器，
-   应用不接收、不保存任何 token；不提供 push。 */
-#[derive(serde::Serialize)]
-struct GitCloneReport {
-    path: String,
-    name: String,
-    head: String,
-}
-
-fn repo_name_from_url(url: &str) -> Result<String, String> {
-    let text = url.trim().trim_end_matches('/');
-    let tail = text.rsplit(['/', ':']).next().unwrap_or("");
-    let name = tail.trim_end_matches(".git");
-    if name.is_empty() || name == "." || name == ".." || name.contains('\\') || name.contains('/') {
-        return Err("无法从 URL 解析仓库名".into());
-    }
-    Ok(name.to_string())
-}
-
-fn validate_clone_url(url: &str) -> Result<(), String> {
-    let text = url.trim();
-    if text.is_empty() || text.len() > 500 {
-        return Err("仓库地址为空或过长".into());
-    }
-    /* 拒绝把账号密码写进 URL；私有仓库走系统凭据管理器。 */
-    if let Some(scheme_end) = text.find("://") {
-        let authority = &text[scheme_end + 3..];
-        let host_end = authority.find('/').unwrap_or(authority.len());
-        if authority[..host_end].contains('@') {
-            return Err("地址不能包含账号密码，请使用系统 Git 凭据".into());
-        }
-    }
-    let allowed = text.starts_with("https://")
-        || text.starts_with("http://")
-        || text.starts_with("ssh://")
-        || text.starts_with("git@");
-    if !allowed {
-        return Err("仅支持 https/http/ssh 或 git@ 地址".into());
-    }
-    Ok(())
-}
-
-#[tauri::command]
-fn git_clone_remote(url: String, dest_dir: String) -> Result<GitCloneReport, String> {
-    validate_clone_url(&url)?;
-    let parent = std::path::Path::new(dest_dir.trim());
-    if !parent.is_dir() {
-        return Err("目标目录不存在".into());
-    }
-    let name = repo_name_from_url(&url)?;
-    let target = parent.join(&name);
-    if target.exists() {
-        return Err(format!("目标已存在：{}", target.to_string_lossy()));
-    }
-
-    let mut command = std::process::Command::new("git");
-    command
-        .arg("clone")
-        .arg("--depth")
-        .arg("1")
-        .arg("--single-branch")
-        .arg("--")
-        .arg(url.trim())
-        .arg(&target)
-        .env("GIT_TERMINAL_PROMPT", "0");
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x08000000);
-    }
-    let output = command.output().map_err(|error| format!("启动 git 失败: {}", error))?;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        return Err(format!("克隆失败：{}{}", stdout.trim(), stderr.trim()));
-    }
-    let head = std::process::Command::new("git")
-        .arg("-C")
-        .arg(&target)
-        .arg("rev-parse")
-        .arg("--short")
-        .arg("HEAD")
-        .output()
-        .ok()
-        .filter(|value| value.status.success())
-        .map(|value| String::from_utf8_lossy(&value.stdout).trim().to_string())
-        .unwrap_or_default();
-    Ok(GitCloneReport {
-        path: target.to_string_lossy().to_string(),
-        name,
-        head,
-    })
-}
 
 /* P-11：克隆完成后直接以该目录建立文件树，无需再弹目录选择。 */
 #[tauri::command]
@@ -974,385 +870,6 @@ fn run_custom_export(
 
 /* ============ 文件打开 / 保存命令 ============ */
 
-/* CR-44 Git diff 视图：只读执行一条 git 子命令（设计硬规则：仅允许 rev-parse /
-   show 两条只读子命令，零写操作；不触碰 .git 目录，一切经 git 子命令）。
-   - 显式 -c core.quotepath=false（预验证实测：默认行为因环境而异，中文路径会被八进制转义）；
-   - 3 秒超时（预验证口径），超时 kill 进程；
-   - stdout 只按 UTF-8 文本返回，非 UTF-8（二进制）按 binary 错误分类。 */
-fn run_git(dir: &Path, args: &[&str]) -> Result<String, String> {
-    use std::process::{Command, Stdio};
-    use std::time::{Duration, Instant};
-
-    let mut child = Command::new("git")
-        .arg("-c")
-        .arg("core.quotepath=false")
-        .arg("-C")
-        .arg(dir)
-        .args(args)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|_| "no-git".to_string())?;
-
-    let deadline = Instant::now() + Duration::from_millis(3000);
-    let status;
-    loop {
-        match child.try_wait() {
-            Ok(Some(s)) => {
-                status = Some(s);
-                break;
-            }
-            Ok(None) => {
-                if Instant::now() >= deadline {
-                    let _ = child.kill();
-                    return Err("timeout".into());
-                }
-                std::thread::sleep(Duration::from_millis(20));
-            }
-            Err(_) => return Err("spawn-failed".into()),
-        }
-    }
-    let status = status.expect("loop exits only with status");
-    let mut stdout = String::new();
-    if let Some(mut pipe) = child.stdout.take() {
-        pipe.read_to_string(&mut stdout).map_err(|_| "binary".to_string())?;
-    }
-    if !status.success() {
-        return Err(format!("exit-{}", status.code().unwrap_or(-1)));
-    }
-    Ok(stdout)
-}
-
-/* CR-44：当前文档 vs 最近一次提交（HEAD）的旧文本。
-   分类错误（no-git / not-repo / not-in-repo / binary / timeout / invoke-failed）
-   均以结构化结果返回，前端据此呈现空态，不报错、不 panic。 */
-#[derive(Serialize)]
-struct GitHeadResult {
-    repo_root: Option<String>,
-    tracked: bool,
-    text: Option<String>,
-    error: Option<String>,
-}
-
-#[tauri::command]
-fn git_head_text(doc_path: String) -> Result<GitHeadResult, String> {
-    let failed = |error: &str| GitHeadResult {
-        repo_root: None,
-        tracked: false,
-        text: None,
-        error: Some(error.to_string()),
-    };
-    let path = PathBuf::from(doc_path.trim());
-    if doc_path.trim().is_empty() || !path.is_file() {
-        return Ok(failed("not-file"));
-    }
-    let doc_dir = match path.parent() {
-        Some(dir) => dir.to_path_buf(),
-        None => return Ok(failed("not-file")),
-    };
-
-    /* 1. 是否在 Git 仓库内 */
-    let root_output = match run_git(&doc_dir, &["rev-parse", "--show-toplevel"]) {
-        Ok(output) => output,
-        Err(e) if e == "no-git" || e == "timeout" || e == "binary" => return Ok(failed(&e)),
-        Err(_) => return Ok(failed("not-repo")), /* exit-128 = not a git repository */
-    };
-    let root = PathBuf::from(root_output.trim());
-    let canonical_doc = match path.canonicalize() {
-        Ok(p) => p,
-        Err(_) => return Ok(failed("not-file")),
-    };
-    let canonical_root = match root.canonicalize() {
-        Ok(p) => p,
-        Err(_) => return Ok(failed("not-repo")),
-    };
-
-    /* 2. relpath 计算并做前缀校验（防路径穿越：必须仍在 repo_root 内） */
-    let rel = match canonical_doc.strip_prefix(&canonical_root) {
-        Ok(rel) => rel,
-        Err(_) => return Ok(failed("not-in-repo")),
-    };
-    let relpath = rel
-        .components()
-        .map(|c| c.as_os_str().to_string_lossy().to_string())
-        .collect::<Vec<_>>()
-        .join("/");
-    if relpath.is_empty() || relpath.contains("..") {
-        return Ok(failed("not-in-repo"));
-    }
-
-    /* 3. 取 HEAD 版本文本；未跟踪或仓库无 HEAD → tracked=false（旧文本视为空） */
-    match run_git(&canonical_root, &["show", &format!("HEAD:{relpath}")]) {
-        Ok(text) => Ok(GitHeadResult {
-            repo_root: Some(canonical_root.to_string_lossy().to_string()),
-            tracked: true,
-            text: Some(text),
-            error: None,
-        }),
-        Err(e) if e.starts_with("exit-") => Ok(GitHeadResult {
-            repo_root: Some(canonical_root.to_string_lossy().to_string()),
-            tracked: false,
-            text: None,
-            error: None,
-        }),
-        Err(e) => Ok(failed(&e)),
-    }
-}
-
-
-/* ============ P-03 Git 面板：status / stage / commit / pull / push ============
-   安全口径：
-   - 一切经 git 子命令，不直接读写 .git，不拼接 shell；
-   - 写操作超时 30s，超时 kill；路径先做仓库根校验与相对路径穿越校验；
-   - commit 只提交已暂存内容，不自动 stage；pull 固定 --ff-only，冲突/分叉时
-     明确失败，不静默覆盖工作区；
-   - 不修改任何未跟踪文件内容。 */
-
-#[derive(Serialize)]
-struct GitStatusEntry {
-    path: String,
-    code: String,
-    staged: bool,
-    untracked: bool,
-}
-
-#[derive(Serialize)]
-struct GitRepoStatus {
-    repo_root: Option<String>,
-    branch: Option<String>,
-    upstream: Option<String>,
-    ahead: u32,
-    behind: u32,
-    entries: Vec<GitStatusEntry>,
-    staged_count: u32,
-    error: Option<String>,
-}
-
-impl GitRepoStatus {
-    fn failed(error: &str) -> Self {
-        Self {
-            repo_root: None,
-            branch: None,
-            upstream: None,
-            ahead: 0,
-            behind: 0,
-            entries: Vec::new(),
-            staged_count: 0,
-            error: Some(error.to_string()),
-        }
-    }
-}
-
-fn git_repo_root(doc_path: &str) -> Result<PathBuf, String> {
-    let path = PathBuf::from(doc_path.trim());
-    if doc_path.trim().is_empty() || !path.is_file() {
-        return Err("not-file".into());
-    }
-    let doc_dir = path.parent().ok_or_else(|| "not-file".to_string())?;
-    let root = run_git(doc_dir, &["rev-parse", "--show-toplevel"])
-        .map_err(|error| match error.as_str() {
-            "no-git" | "timeout" | "binary" => error,
-            _ => "not-repo".into(),
-        })?;
-    PathBuf::from(root.trim())
-        .canonicalize()
-        .map_err(|_| "not-repo".to_string())
-}
-
-fn git_repo_from_arg(repo_root: &str) -> Result<PathBuf, String> {
-    let root = PathBuf::from(repo_root.trim());
-    if repo_root.trim().is_empty() || !root.is_dir() {
-        return Err("not-repo".into());
-    }
-    root.canonicalize().map_err(|_| "not-repo".to_string())
-}
-
-fn valid_repo_relative(path: &str) -> Result<(), String> {
-    if path.trim().is_empty() {
-        return Err("empty-path".into());
-    }
-    let candidate = Path::new(path);
-    if candidate.is_absolute() {
-        return Err("absolute-path".into());
-    }
-    for component in candidate.components() {
-        match component {
-            Component::Normal(_) | Component::CurDir => {}
-            _ => return Err("path-escape".into()),
-        }
-    }
-    Ok(())
-}
-
-fn run_git_action(dir: &Path, args: &[&str]) -> Result<String, String> {
-    use std::process::{Command, Stdio};
-    use std::time::{Duration, Instant};
-
-    let mut child = Command::new("git")
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .arg("-c")
-        .arg("core.quotepath=false")
-        .arg("-C")
-        .arg(dir)
-        .args(args)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|_| "no-git".to_string())?;
-
-    let deadline = Instant::now() + Duration::from_secs(30);
-    let status;
-    loop {
-        match child.try_wait() {
-            Ok(Some(s)) => {
-                status = Some(s);
-                break;
-            }
-            Ok(None) => {
-                if Instant::now() >= deadline {
-                    let _ = child.kill();
-                    return Err("timeout".into());
-                }
-                std::thread::sleep(Duration::from_millis(30));
-            }
-            Err(_) => return Err("spawn-failed".into()),
-        }
-    }
-    let status = status.expect("loop exits only with status");
-    let mut stdout = String::new();
-    let mut stderr = String::new();
-    if let Some(mut pipe) = child.stdout.take() {
-        pipe.read_to_string(&mut stdout).map_err(|_| "binary".to_string())?;
-    }
-    if let Some(mut pipe) = child.stderr.take() {
-        pipe.read_to_string(&mut stderr).map_err(|_| "binary".to_string())?;
-    }
-    let message = stderr.trim();
-    if !status.success() {
-        return Err(if message.is_empty() {
-            format!("git-exit-{}", status.code().unwrap_or(-1))
-        } else {
-            message.to_string()
-        });
-    }
-    if stdout.trim().is_empty() {
-        Ok(message.to_string())
-    } else {
-        Ok(stdout.trim().to_string())
-    }
-}
-
-#[tauri::command]
-fn git_status(doc_path: String) -> Result<GitRepoStatus, String> {
-    let root = match git_repo_root(&doc_path) {
-        Ok(root) => root,
-        Err(error) => return Ok(GitRepoStatus::failed(&error)),
-    };
-    let branch = run_git(&root, &["rev-parse", "--abbrev-ref", "HEAD"])
-        .ok()
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty());
-    let upstream = run_git(&root, &["rev-parse", "--abbrev-ref", "@{upstream}"])
-        .ok()
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty());
-    let (ahead, behind) = if upstream.is_some() {
-        run_git(
-            &root,
-            &["rev-list", "--left-right", "--count", "HEAD...@{upstream}"],
-        )
-        .ok()
-        .and_then(|value| {
-            let parts: Vec<&str> = value.split_whitespace().collect();
-            if parts.len() == 2 {
-                Some((
-                    parts[0].parse::<u32>().unwrap_or(0),
-                    parts[1].parse::<u32>().unwrap_or(0),
-                ))
-            } else {
-                None
-            }
-        })
-        .unwrap_or((0, 0))
-    } else {
-        (0, 0)
-    };
-    let status_text = match run_git(&root, &["status", "--porcelain"]) {
-        Ok(value) => value,
-        Err(error) => return Ok(GitRepoStatus::failed(&error)),
-    };
-    let mut entries = Vec::new();
-    for line in status_text.lines().filter(|line| !line.trim().is_empty()) {
-        let code: String = line.chars().take(2).collect();
-        let path: String = line.chars().skip(3).collect();
-        if path.trim().is_empty() {
-            continue;
-        }
-        let untracked = code.starts_with("??");
-        let staged = code
-            .chars()
-            .next()
-            .map(|ch| ch != ' ' && ch != '?')
-            .unwrap_or(false);
-        entries.push(GitStatusEntry {
-            path,
-            code,
-            staged,
-            untracked,
-        });
-    }
-    let staged_count = entries.iter().filter(|entry| entry.staged).count() as u32;
-    Ok(GitRepoStatus {
-        repo_root: Some(root.to_string_lossy().to_string()),
-        branch,
-        upstream,
-        ahead,
-        behind,
-        entries,
-        staged_count,
-        error: None,
-    })
-}
-
-#[tauri::command]
-fn git_stage(repo_root: String, paths: Vec<String>) -> Result<String, String> {
-    if paths.is_empty() {
-        return Err("empty-path".into());
-    }
-    let root = git_repo_from_arg(&repo_root)?;
-    let mut git_args = vec!["add".to_string(), "-A".to_string(), "--".to_string()];
-    for path in &paths {
-        valid_repo_relative(path)?;
-        git_args.push(path.clone());
-    }
-    let args: Vec<&str> = git_args.iter().map(String::as_str).collect();
-    run_git_action(&root, &args)
-}
-
-#[tauri::command]
-fn git_commit(repo_root: String, message: String) -> Result<String, String> {
-    let text = message.trim();
-    if text.is_empty() {
-        return Err("empty-message".into());
-    }
-    let root = git_repo_from_arg(&repo_root)?;
-    let message_arg = format!("--message={text}");
-    run_git_action(&root, &["commit", &message_arg])
-}
-
-#[tauri::command]
-fn git_pull(repo_root: String) -> Result<String, String> {
-    let root = git_repo_from_arg(&repo_root)?;
-    run_git_action(&root, &["pull", "--ff-only"])
-}
-
-#[tauri::command]
-fn git_push(repo_root: String) -> Result<String, String> {
-    let root = git_repo_from_arg(&repo_root)?;
-    run_git_action(&root, &["push"])
-}
-
-
 /* 弹出原生文件选择器（仅 .md），用户取消时返回 None。 */
 #[tauri::command]
 fn pick_file_path() -> Result<Option<String>, String> {
@@ -1770,17 +1287,8 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+Shift+O"),
     )?;
-    /* P-11：只读克隆远程仓库，鉴权走系统 Git 凭据。
-       CR-115：与「打开文件夹」同类，收进「打开(&O)」子菜单，文件菜单顶层不再占两项。 */
-    let f_clone = MenuItem::with_id(
-        app,
-        "file-clone-remote",
-        "从远程仓库拉取…",
-        true,
-        None::<&str>,
-    )?;
-    let open_items: Vec<&dyn tauri::menu::IsMenuItem<R>> =
-        vec![&f_open, &f_open_folder, &f_clone];
+    /* CR-117：Git 相关功能整体移除，「从远程仓库拉取」不再提供。 */
+    let open_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![&f_open, &f_open_folder];
     let open_menu = Submenu::with_items(app, "打开(&O)", true, &open_items)?;
     let f_quick = MenuItem::with_id(
         app,
@@ -2069,8 +1577,7 @@ fn build_menu<R: tauri::Runtime>(
     /* CR-108：链接关系与看板移出侧栏顶部标签，改为「视图」菜单打开的独立弹窗。 */
     let v_links = MenuItem::with_id(app, "view-links", "链接关系(&L)…", true, None::<&str>)?;
     let v_kanban = MenuItem::with_id(app, "view-kanban", "看板(&K)…", true, None::<&str>)?;
-    /* CR-44：Git Diff（无加速器，快捷键 Ctrl+Shift+G 由前端接管——D-27 单一归属）。 */
-    let v_git = CheckMenuItem::with_id(app, "view-git-diff", "Git 变更对比(&D)", true, false, None::<&str>)?;
+    /* CR-117：Git 变更对比已整体移除（用户「不要 git 相关的功能」），视图菜单不再有该项。 */
     let v_focus = CheckMenuItem::with_id(app, "view-focus", "专注模式(&F)", true, false, Some("F8"))?;
     let v_type = CheckMenuItem::with_id(app, "view-typewriter", "打字机模式(&P)", true, false, Some("F9"))?;
     let v_full = CheckMenuItem::with_id(app, "view-fullscreen", "全屏(&G)", true, false, Some("F11"))?;
@@ -2103,7 +1610,6 @@ fn build_menu<R: tauri::Runtime>(
             &v_files,
             &v_links,
             &v_kanban,
-            &v_git,
             &PredefinedMenuItem::separator(app)?,
             &v_focus,
             &v_type,

@@ -1,0 +1,66 @@
+{
+  "schema": "xinfeimd.ui-verification/1",
+  "produced_at": "2026-12-04T10:03:30.403Z",
+  "producer": "ci",
+  "cr": "CR-117",
+  "records": [
+    {
+      "id": "CR117-01",
+      "desc": "原生菜单仍为 6 个顶层",
+      "measured": 6,
+      "threshold": "6",
+      "pass": true
+    },
+    {
+      "id": "CR117-02",
+      "desc": "叶子菜单项降到 82 以内",
+      "measured": 81,
+      "threshold": "<= 82",
+      "pass": true
+    },
+    {
+      "id": "CR117-03",
+      "desc": "菜单无 Git 相关项",
+      "measured": "已移除",
+      "threshold": "已移除",
+      "pass": true
+    },
+    {
+      "id": "CR117-04",
+      "desc": "菜单无「从远程仓库拉取」",
+      "measured": "已移除",
+      "threshold": "已移除",
+      "pass": true
+    },
+    {
+      "id": "CR117-05",
+      "desc": "状态栏无 Git 字段",
+      "measured": 0,
+      "threshold": "0",
+      "pass": true
+    },
+    {
+      "id": "CR117-06",
+      "desc": "构建产物不含 git 命令名",
+      "measured": "无",
+      "threshold": "无",
+      "pass": true
+    },
+    {
+      "id": "CR117-07",
+      "desc": "编辑器正常渲染",
+      "measured": 1,
+      "threshold": ">= 1",
+      "pass": true
+    }
+  ],
+  "summary": "7/7",
+  "verdict": "PASS",
+  "menu": {
+    "topLevel": 6,
+    "leafCount": 81
+  },
+  "evidence": [
+    "docs/benchmarks/ui-contrast/ui-cr117-clean.png"
+  ]
+}

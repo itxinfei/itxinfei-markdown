@@ -32,6 +32,7 @@
 
 ### 移除
 
+- Git 相关功能整体移除（CR-117，用户 2026-12-04「不要 git 相关的功能」）：删除 Git 变更对比浮层与面板（`GitDiffPopup.vue` / `GitDiffPanel.vue` / `useGitDiff.ts` / `useGitRepo.ts`）、远程仓库拉取（`RemoteCloneDialog.vue`）、状态栏 Git 统计字段与 Ctrl+Shift+G、视图菜单「Git 变更对比」与文件菜单「从远程仓库拉取」；Rust 删除 `git_clone_remote` / `git_head_text` / `git_status` / `git_stage` / `git_commit` / `git_pull` / `git_push` 七个命令及相关内部函数与结构体（lib.rs 2122→1650 行）；同步删除 3 个验证脚本与 8 份证据。真机 7/7 PASS。
 - AI 能力域整体删除（CR-112，用户 2026-12-03 指令「AI 功能删除，相关的文档也删除」）：侧栏 AI 第三视图与 `AiPanel.vue` / `useAi.ts`、Rust `ai` 模块与 7 个 `ai_*` 命令、`keyring` / `reqwest` / `futures-util` / `tokio` 依赖全部移除；PRD 4.11 / 4.12 两节、UI-F10 / UI-K06 的 AI 条款、功能清单 L3 口径、7 份 AI 证据与 14 张 AI 截图/JSON 同步删除。`rag_search` 底层检索保留但无 UI 入口。
 
 ### 优化

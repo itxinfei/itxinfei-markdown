@@ -120,13 +120,13 @@ function emitContentChanged(fromInput = false): void {
 let cachedView: EditorView | null = null;
 let contentObserver: MutationObserver | null = null;
 
-/* F-21 / CR-96：拼写检查走 WebView2 系统能力，中文不参与。
-   - 默认开启，偏好键 xinfeimd-spellcheck=0 可关；
-   - 只加 spellcheck/lang 属性，不注入自定义词典，也不读取正文外发；
-   - lang=en-US：系统词典只检英文，CJK 文本按浏览器规则跳过。 */
+/* F-21 / CR-96：英文拼写检查走离线词表装饰。
+   - CR-114 起默认关闭，偏好键 xinfeimd-spellcheck=1 才开启；
+   - 只做视图装饰，不注入自定义词典，也不读取正文外发；
+   - 原生拼写一律关闭，避免与技术词误判叠加双重下划线。 */
 const SPELLCHECK_EVENT = "xinfeimd:spellcheck-change";
 function applySpellcheck(view: EditorView): void {
-  const enabled = localStorage.getItem("xinfeimd-spellcheck") !== "0";
+  const enabled = localStorage.getItem("xinfeimd-spellcheck") === "1";
   /* 本机 WebView2 未安装英文词典时原生拼写检查不产生标记；
      这里关闭原生，统一由 CR-96 离线词表装饰负责，避免双重下划线。 */
   view.dom.setAttribute("spellcheck", "false");

@@ -11,6 +11,9 @@ mod rag;
 mod drafts;
 #[cfg(windows)]
 mod crashguard;
+/* CR-114：WebView2 内置能力开关（拼写检查、默认右键菜单）。 */
+#[cfg(windows)]
+mod web_settings;
 /* CR-61：S-06 恢复时延 spike，仅 debug 构建编译，release 零字节。 */
 #[cfg(debug_assertions)]
 mod spike;
@@ -240,6 +243,9 @@ pub fn run() {
                CR-61 spike 已证明 runtime 不会自己重载页面。 */
             #[cfg(windows)]
             crashguard::install(app.handle().clone(), app_data.clone());
+            /* CR-114：关闭 WebView2 默认右键菜单（与自定义菜单重入）。 */
+            #[cfg(windows)]
+            web_settings::apply(app.handle());
             /* CR-61：S-06 时延 spike（仅 debug；不设 XINFEIMD_SPIKE_WATCHDOG 时零执行）。 */
             #[cfg(debug_assertions)]
             spike::start_watchdog(app.handle().clone());

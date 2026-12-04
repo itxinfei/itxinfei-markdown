@@ -54,10 +54,11 @@ const cssPreset = ref<CssPreset>(getCssPreset());
 const userCss = ref(getUserCss());
 const themeName = ref(getImportedThemeName());
 const autosave = ref(localStorage.getItem("xinfeimd-autosave") !== "0");
-/* F-21 / CR-96：系统拼写检查默认开启，中文不参与。 */
-const spellcheck = ref(localStorage.getItem("xinfeimd-spellcheck") !== "0");
-/* P-10：中文拼写/标点默认开启；自定义词表一行一条「错词=建议」。 */
-const cncheck = ref(localStorage.getItem("xinfeimd-cncheck") !== "0");
+/* CR-114：英文拼写检查默认关闭——技术文档里品牌名/API 名几乎全被误判，
+   满屏红波浪线是界面噪音的最大来源；需要时在偏好里显式开启。 */
+const spellcheck = ref(localStorage.getItem("xinfeimd-spellcheck") === "1");
+/* P-10：中文拼写/标点检查同样默认关闭；自定义词表一行一条「错词=建议」。 */
+const cncheck = ref(localStorage.getItem("xinfeimd-cncheck") === "1");
 const cnExtra = ref(localStorage.getItem("xinfeimd-cncheck-extra") || "");
 const crashDraft = ref(localStorage.getItem(DRAFT_ENABLED_KEY) !== "0");
 const wheelZoom = ref(localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0");
@@ -141,8 +142,8 @@ watch(
       userCss.value = getUserCss();
       themeName.value = getImportedThemeName();
       autosave.value = localStorage.getItem("xinfeimd-autosave") !== "0";
-      spellcheck.value = localStorage.getItem("xinfeimd-spellcheck") !== "0";
-      cncheck.value = localStorage.getItem("xinfeimd-cncheck") !== "0";
+      spellcheck.value = localStorage.getItem("xinfeimd-spellcheck") === "1";
+      cncheck.value = localStorage.getItem("xinfeimd-cncheck") === "1";
       cnExtra.value = localStorage.getItem("xinfeimd-cncheck-extra") || "";
       wheelZoom.value = localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0";
       defaultView.value = activeView.value === "files" ? "files" : "outline";
@@ -200,8 +201,9 @@ function restoreDefaults(): void {
   userCss.value = "";
   themeName.value = "";
   autosave.value = true;
-  spellcheck.value = true;
-  cncheck.value = true;
+  /* CR-114：拼写/中文检查的默认态是关闭。 */
+  spellcheck.value = false;
+  cncheck.value = false;
   cnExtra.value = "";
   crashDraft.value = true;
   wheelZoom.value = true;
@@ -282,18 +284,19 @@ function toggleAutosave(): void {
   else localStorage.setItem("xinfeimd-autosave", "0");
 }
 
-/* F-21：拼写检查只切系统属性，不扫描正文、不外发文本。 */
+/* CR-114：拼写检查默认关闭，只切视图装饰，不扫描正文、不外发文本。
+   开启写 "1"，关闭移除键（缺省即关闭）。 */
 function toggleSpellcheck(): void {
   spellcheck.value = !spellcheck.value;
-  if (spellcheck.value) localStorage.removeItem("xinfeimd-spellcheck");
-  else localStorage.setItem("xinfeimd-spellcheck", "0");
+  if (spellcheck.value) localStorage.setItem("xinfeimd-spellcheck", "1");
+  else localStorage.removeItem("xinfeimd-spellcheck");
   window.dispatchEvent(new CustomEvent("xinfeimd:spellcheck-change"));
 }
 
 function toggleCncheck(): void {
   cncheck.value = !cncheck.value;
-  if (cncheck.value) localStorage.removeItem("xinfeimd-cncheck");
-  else localStorage.setItem("xinfeimd-cncheck", "0");
+  if (cncheck.value) localStorage.setItem("xinfeimd-cncheck", "1");
+  else localStorage.removeItem("xinfeimd-cncheck");
   window.dispatchEvent(new CustomEvent("xinfeimd:cncheck-change"));
 }
 

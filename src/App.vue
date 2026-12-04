@@ -109,16 +109,23 @@ const {
   effectiveVisible: sidebarEffectiveVisible,
 } = useSidebar();
 
-/* CR-19：底栏默认隐藏，鼠标进入窗口底部 30px 区域时浮现（对齐 Typora footer）。
-   用 mousemove 监听 clientY，避免与 grid 定位的 hotzone 争抢事件。 */
+/* CR-115：底栏默认常显；偏好「自动隐藏状态栏」开启时，才用 mousemove 监听
+   clientY 实现 Typora 式底部浮现（用缓存视窗高度，避免每次读 getBoundingClientRect）。 */
+const statusAutoHide = ref(localStorage.getItem("xinfeimd-statusbar-autohide") === "1");
 const statusHover = ref(false);
 function onPointerMove(e: MouseEvent): void {
-  /* CR-21：用缓存的视窗高度判断，避免每次 mousemove 读 getBoundingClientRect 触发布局。 */
+  if (!statusAutoHide.value) return;
   statusHover.value = window.innerHeight - e.clientY <= 30;
 }
 function onPointerLeave(): void {
   statusHover.value = false;
 }
+function onStatusbarPrefChange(): void {
+  statusAutoHide.value = localStorage.getItem("xinfeimd-statusbar-autohide") === "1";
+  if (!statusAutoHide.value) statusHover.value = false;
+}
+window.addEventListener("xinfeimd:statusbar-change", onStatusbarPrefChange);
+onBeforeUnmount(() => window.removeEventListener("xinfeimd:statusbar-change", onStatusbarPrefChange));
 const sourceText = ref(initial);
 
 /* CR-36 偏好设置中心：模态开关，入口为文件菜单与侧栏底栏「设置」。 */
@@ -1416,7 +1423,7 @@ const zoomStyle = computed(() => String(zoom.value));
 <template>
   <main
     class="app"
-    :class="{ 'is-focus': focus, 'is-typewriter': typewriter, 'status-hover': statusHover }"
+    :class="{ 'is-focus': focus, 'is-typewriter': typewriter, 'status-hover': statusHover, 'status-autohide': statusAutoHide }"
     @mousemove="onPointerMove"
     @mouseleave="onPointerLeave"
   >

@@ -1760,13 +1760,6 @@ fn build_menu<R: tauri::Runtime>(
 ) -> tauri::Result<Menu<R>> {
     /* ============ 文件(&F) ============ */
     let f_new = MenuItem::with_id(app, "file-new", "新建(&N)", true, Some("CmdOrCtrl+N"))?;
-    let f_new_win = MenuItem::with_id(
-        app,
-        "file-new-window",
-        "新建窗口(&W)",
-        true,
-        Some("CmdOrCtrl+Shift+N"),
-    )?;
     let f_open = MenuItem::with_id(app, "file-open", "打开(&O)…", true, Some("CmdOrCtrl+O"))?;
     /* CR-33：「打开文件夹」唯一入口放在文件菜单（Typora 同款），
        侧栏头部不再放图标，面板空状态的文字按钮保留。 */
@@ -1777,6 +1770,18 @@ fn build_menu<R: tauri::Runtime>(
         true,
         Some("CmdOrCtrl+Shift+O"),
     )?;
+    /* P-11：只读克隆远程仓库，鉴权走系统 Git 凭据。
+       CR-115：与「打开文件夹」同类，收进「打开(&O)」子菜单，文件菜单顶层不再占两项。 */
+    let f_clone = MenuItem::with_id(
+        app,
+        "file-clone-remote",
+        "从远程仓库拉取…",
+        true,
+        None::<&str>,
+    )?;
+    let open_items: Vec<&dyn tauri::menu::IsMenuItem<R>> =
+        vec![&f_open, &f_open_folder, &f_clone];
+    let open_menu = Submenu::with_items(app, "打开(&O)", true, &open_items)?;
     let f_quick = MenuItem::with_id(
         app,
         "file-quick-open",
@@ -1847,24 +1852,14 @@ fn build_menu<R: tauri::Runtime>(
         true,
         None::<&str>,
     )?;
-    /* P-11：只读克隆远程仓库，鉴权走系统 Git 凭据。 */
-    let f_clone = MenuItem::with_id(
-        app,
-        "file-clone-remote",
-        "从远程仓库拉取…",
-        true,
-        None::<&str>,
-    )?;
+    /* P-11：只读克隆远程仓库，鉴权走系统 Git 凭据（CR-115 起挂在「打开」子菜单下）。 */
     let file = Submenu::with_items(
         app,
         "文件(&F)",
         true,
         &[
             &f_new,
-            &f_new_win,
-            &f_open,
-            &f_open_folder,
-            &f_clone,
+            &open_menu,
             &f_quick,
             &f_reopen,
             &f_import,
@@ -1924,6 +1919,21 @@ fn build_menu<R: tauri::Runtime>(
     let e_goto_end = MenuItem::with_id(app, "edit-goto-end", "跳到文档末尾", true, None::<&str>)?;
     /* T-027：跳到选区（Ctrl+J 由前端监听处理，无原生加速器）。 */
     let e_jump_sel = MenuItem::with_id(app, "edit-jump-selection", "跳到选区", true, None::<&str>)?;
+    /* CR-115：选择 / 跳转类 8 项收进「选择(&S)」子菜单，编辑菜单顶层从 26 项降到 18 项。
+       子项 id 不变，前端处理逻辑不动。 */
+    let sel_sep = PredefinedMenuItem::separator(app)?;
+    let sel_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![
+        &e_sel_line,
+        &e_sel_word,
+        &e_sel_para,
+        &e_sel_mark,
+        &e_del_word,
+        &sel_sep,
+        &e_goto_start,
+        &e_goto_end,
+        &e_jump_sel,
+    ];
+    let sel_menu = Submenu::with_items(app, "选择(&S)", true, &sel_items)?;
     let edit = Submenu::with_items(
         app,
         "编辑(&E)",
@@ -1943,18 +1953,10 @@ fn build_menu<R: tauri::Runtime>(
             &e_del,
             &PredefinedMenuItem::separator(app)?,
             &e_all,
-            &e_sel_line,
-            &e_sel_word,
-            &e_sel_mark,
-            &e_del_word,
-            &e_sel_para,
+            &sel_menu,
             &PredefinedMenuItem::separator(app)?,
             &e_find,
             &e_replace,
-            &PredefinedMenuItem::separator(app)?,
-            &e_goto_start,
-            &e_goto_end,
-            &e_jump_sel,
         ],
     )?;
 
@@ -1975,13 +1977,23 @@ fn build_menu<R: tauri::Runtime>(
     let p_alert_caution = MenuItem::with_id(app, "para-alert-caution", "告警块：Caution", true, None::<&str>)?;
     let p_code = MenuItem::with_id(app, "para-code", "代码块(&C)", true, None::<&str>)?;
     let p_math = MenuItem::with_id(app, "para-math", "公式块(&M)", true, None::<&str>)?;
-    /* P-09：一键插入 Mermaid mindmap 模板，仍是标准 fenced code。 */
+    /* P-09：一键插入 Mermaid mindmap 模板（CR-115 起不再占段落菜单顶层，
+       该模板本质是一段标准 fenced code，与「代码块」同源，保留 id 供右键菜单复用）。 */
     let p_mindmap = MenuItem::with_id(app, "para-mindmap", "思维导图(&D)", true, None::<&str>)?;
     let p_ul = MenuItem::with_id(app, "para-ul", "无序列表(&U)", true, None::<&str>)?;
     let p_ol = MenuItem::with_id(app, "para-ol", "有序列表(&O)", true, None::<&str>)?;
     let p_task = MenuItem::with_id(app, "para-task", "任务列表(&K)", true, None::<&str>)?;
     let p_indent = MenuItem::with_id(app, "para-indent", "增加缩进(&I)", true, None::<&str>)?;
     let p_outdent = MenuItem::with_id(app, "para-outdent", "减少缩进(&D)", true, None::<&str>)?;
+    /* CR-115：五种 GitHub Alert 收进「告警块(&A)」子菜单，段落菜单顶层少 4 项。 */
+    let alert_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![
+        &p_alert_note,
+        &p_alert_tip,
+        &p_alert_important,
+        &p_alert_warning,
+        &p_alert_caution,
+    ];
+    let alert_menu = Submenu::with_items(app, "告警块(&A)", true, &alert_items)?;
     let para = Submenu::with_items(
         app,
         "段落(&P)",
@@ -1996,11 +2008,7 @@ fn build_menu<R: tauri::Runtime>(
             &p_h6,
             &PredefinedMenuItem::separator(app)?,
             &p_quote,
-            &p_alert_note,
-            &p_alert_tip,
-            &p_alert_important,
-            &p_alert_warning,
-            &p_alert_caution,
+            &alert_menu,
             &p_code,
             &p_math,
             &p_mindmap,
@@ -2076,10 +2084,12 @@ fn build_menu<R: tauri::Runtime>(
         Some("CmdOrCtrl+/"),
     )?;
     /* T-054：缩放键位由前端全局监听处理（D-27 单一归属，避免双触发）；
-       原生菜单只放无加速器入口供鼠标可达。 */
+       原生菜单只放无加速器入口供鼠标可达。CR-115：三项收进「缩放(&Z)」子菜单。 */
     let v_in = MenuItem::with_id(app, "view-zoom-in", "放大", true, None::<&str>)?;
     let v_out = MenuItem::with_id(app, "view-zoom-out", "缩小", true, None::<&str>)?;
     let v_reset = MenuItem::with_id(app, "view-zoom-reset", "实际大小", true, None::<&str>)?;
+    let zoom_items: Vec<&dyn tauri::menu::IsMenuItem<R>> = vec![&v_in, &v_out, &v_reset];
+    let zoom_menu = Submenu::with_items(app, "缩放(&Z)", true, &zoom_items)?;
     let view = Submenu::with_items(
         app,
         "视图(&V)",
@@ -2098,9 +2108,7 @@ fn build_menu<R: tauri::Runtime>(
             &PredefinedMenuItem::separator(app)?,
             &v_source,
             &PredefinedMenuItem::separator(app)?,
-            &v_in,
-            &v_out,
-            &v_reset,
+            &zoom_menu,
         ],
     )?;
 

@@ -1,0 +1,66 @@
+{
+  "schema": "xinfeimd.ui-verification/1",
+  "produced_at": "2026-12-04T09:05:08.017Z",
+  "producer": "ci",
+  "cr": "CR-115",
+  "records": [
+    {
+      "id": "CR115-01",
+      "desc": "状态栏默认可见",
+      "measured": "1",
+      "threshold": "1",
+      "pass": true
+    },
+    {
+      "id": "CR115-02",
+      "desc": "状态栏显示字数与行列",
+      "measured": "无标题 UTF-8 · LF · Markdown · 105 词 · 1:1 ",
+      "threshold": "含「词」与「光标」",
+      "pass": true
+    },
+    {
+      "id": "CR115-03",
+      "desc": "自动隐藏开关即时生效",
+      "measured": "0->1",
+      "threshold": "0 -> 1",
+      "pass": true
+    },
+    {
+      "id": "CR115-04",
+      "desc": "原生菜单仍为 7 个顶层",
+      "measured": 7,
+      "threshold": "7",
+      "pass": true
+    },
+    {
+      "id": "CR115-05",
+      "desc": "叶子菜单项精简到 90 以内",
+      "measured": 84,
+      "threshold": "<= 90",
+      "pass": true
+    },
+    {
+      "id": "CR115-06",
+      "desc": "四组归并子菜单存在",
+      "measured": "打开(&O)/导出(&X)/选择(&S)/告警块(&A)/缩放(&Z)",
+      "threshold": "含 打开/选择/告警块/缩放",
+      "pass": true
+    }
+  ],
+  "summary": "6/6",
+  "verdict": "PASS",
+  "menu": {
+    "topLevel": 7,
+    "leafCount": 84,
+    "submenuNames": [
+      "打开(&O)",
+      "导出(&X)",
+      "选择(&S)",
+      "告警块(&A)",
+      "缩放(&Z)"
+    ]
+  },
+  "evidence": [
+    "docs/benchmarks/ui-contrast/ui-cr115-menus-status.png"
+  ]
+}

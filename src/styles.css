@@ -71,17 +71,22 @@ body {
 }
 
 /* 底栏仅属右侧编辑区底部，不跨到侧栏之下（CR-16 / UI-L01）。
-   CR-19：默认隐藏、鼠标移到底部边缘时浮现（对齐 Typora footer{display:none}+show-footer）。 */
+   CR-115：默认常显（用户 2026-12-04「状态栏默认显示」）——字数/行列号是常用信息，
+   默认藏起来会被当成功能缺失。偏好「自动隐藏状态栏」开启时恢复 Typora 式悬浮浮现。 */
 .status-bar {
   grid-column: 2;
   grid-row: 2;
-  opacity: 0;
-  pointer-events: none;
+  opacity: 1;
+  pointer-events: auto;
   transition: opacity 0.16s ease;
   z-index: 6;
 }
-.app.status-hover .status-bar,
-.status-bar:focus-within {
+.app.status-autohide .status-bar {
+  opacity: 0;
+  pointer-events: none;
+}
+.app.status-autohide.status-hover .status-bar,
+.app.status-autohide .status-bar:focus-within {
   opacity: 1;
   pointer-events: auto;
 }

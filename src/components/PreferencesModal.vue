@@ -60,6 +60,8 @@ const spellcheck = ref(localStorage.getItem("xinfeimd-spellcheck") === "1");
 /* P-10：中文拼写/标点检查同样默认关闭；自定义词表一行一条「错词=建议」。 */
 const cncheck = ref(localStorage.getItem("xinfeimd-cncheck") === "1");
 const cnExtra = ref(localStorage.getItem("xinfeimd-cncheck-extra") || "");
+/* CR-115：状态栏自动隐藏（默认关 = 常显）。 */
+const statusAutoHide = ref(localStorage.getItem("xinfeimd-statusbar-autohide") === "1");
 const crashDraft = ref(localStorage.getItem(DRAFT_ENABLED_KEY) !== "0");
 const wheelZoom = ref(localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0");
 const defaultView = ref<"files" | "outline">(activeView.value === "files" ? "files" : "outline");
@@ -145,6 +147,7 @@ watch(
       spellcheck.value = localStorage.getItem("xinfeimd-spellcheck") === "1";
       cncheck.value = localStorage.getItem("xinfeimd-cncheck") === "1";
       cnExtra.value = localStorage.getItem("xinfeimd-cncheck-extra") || "";
+      statusAutoHide.value = localStorage.getItem("xinfeimd-statusbar-autohide") === "1";
       wheelZoom.value = localStorage.getItem("xinfeimd-ctrl-wheel-zoom") !== "0";
       defaultView.value = activeView.value === "files" ? "files" : "outline";
       exportDirMode.value =
@@ -204,6 +207,7 @@ function restoreDefaults(): void {
   /* CR-114：拼写/中文检查的默认态是关闭。 */
   spellcheck.value = false;
   cncheck.value = false;
+  statusAutoHide.value = false;
   cnExtra.value = "";
   crashDraft.value = true;
   wheelZoom.value = true;
@@ -224,6 +228,7 @@ function restoreDefaults(): void {
   /* 无记录即默认的键：直接删记录，让读侧回到定义处默认值。 */
   for (const key of [
     "xinfeimd-selection-toolbar", "xinfeimd-spellcheck", "xinfeimd-cncheck", "xinfeimd-cncheck-extra",
+    "xinfeimd-statusbar-autohide",
     "xinfeimd-autosave", DRAFT_ENABLED_KEY,
     "xinfeimd-ctrl-wheel-zoom", "xinfeimd-export-dir", "xinfeimd-export-custom-dir",
     "xinfeimd-export-after", "xinfeimd-frontmatter-export", "xinfeimd-image-root",
@@ -236,6 +241,7 @@ function restoreDefaults(): void {
   writeCustomExports([]);
   emit("readonly-change", false);
   emit("toolbar-change", true);
+  window.dispatchEvent(new CustomEvent("xinfeimd:statusbar-change"));
 }
 
 function toggleSelectionToolbar(): void {
@@ -298,6 +304,14 @@ function toggleCncheck(): void {
   if (cncheck.value) localStorage.setItem("xinfeimd-cncheck", "1");
   else localStorage.removeItem("xinfeimd-cncheck");
   window.dispatchEvent(new CustomEvent("xinfeimd:cncheck-change"));
+}
+
+/* CR-115：状态栏自动隐藏开关，即时生效（App 监听事件切 class）。 */
+function toggleStatusAutoHide(): void {
+  statusAutoHide.value = !statusAutoHide.value;
+  if (statusAutoHide.value) localStorage.setItem("xinfeimd-statusbar-autohide", "1");
+  else localStorage.removeItem("xinfeimd-statusbar-autohide");
+  window.dispatchEvent(new CustomEvent("xinfeimd:statusbar-change"));
 }
 
 function onCnExtraInput(event: Event): void {
@@ -573,6 +587,16 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
             <span class="prefs-knob"></span>
           </button>
           <p class="prefs-hint prefs-hint-wrap">开启后仅选中文字时显示单行格式按钮；默认开启，可在此关闭。</p>
+        </section>
+
+        <!-- CR-115：状态栏默认常显；此开关改为「自动隐藏」，开启后鼠标移到底部边缘才浮现 -->
+        <section v-show="tab === 'appearance'" class="prefs-group prefs-group--row">
+          <h3 class="prefs-label">状态栏</h3>
+          <button class="prefs-switch" data-pref="statusbar-autohide" :class="{ on: statusAutoHide }" type="button" role="switch" :aria-checked="statusAutoHide" @click="toggleStatusAutoHide">
+            <span class="prefs-switch-text">自动隐藏状态栏</span>
+            <span class="prefs-knob"></span>
+          </button>
+          <p class="prefs-hint prefs-hint-wrap">默认常显字数、行列号与编码；开启后鼠标移到底部边缘才浮现（Typora 式）。</p>
         </section>
 
         <section v-show="tab === 'editor'" class="prefs-group prefs-group--row">

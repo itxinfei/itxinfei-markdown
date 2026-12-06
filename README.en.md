@@ -133,3 +133,12 @@ Nothing from L2 or L3 goes in before L1 is done (C-03).
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 Author: itxinfei (心飞为你飞)
+
+## Contact
+
+Questions, bug reports, cooperation and commercial licensing — reach me directly:
+
+- Email: [747011882@qq.com](mailto:747011882@qq.com)
+- QQ: 747011882 · QQ group: [661543188](https://qm.qq.com/cgi-bin/qm/qr?k=gNgch-wCkfUu-QbI7DZSudrax2BN7vY0)
+- WeChat official account: 心飞为你飞
+- Gitee: [gitee.com/itxinfei](https://gitee.com/itxinfei) · GitHub: [github.com/itxinfei](https://github.com/itxinfei)

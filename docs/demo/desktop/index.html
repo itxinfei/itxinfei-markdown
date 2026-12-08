@@ -8,8 +8,9 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="../assets/demo.css">
 <style id="demo-login-gate-style">
-  .demo-gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:#f5f7fb;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
-  .demo-gate-card{width:100%;max-width:368px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:26px 24px;box-shadow:0 18px 44px -30px rgba(15,23,42,.35);box-sizing:border-box}
+  .demo-gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.14);-webkit-backdrop-filter:blur(2px) saturate(104%);backdrop-filter:blur(2px) saturate(104%);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  .demo-gate.is-boot{background:#f5f7fb;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .demo-gate-card{width:100%;max-width:368px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:26px 24px;box-shadow:0 24px 60px rgba(8,14,24,.30),0 2px 6px rgba(8,14,24,.10);box-sizing:border-box}
   .demo-gate-brand{display:flex;align-items:center;gap:10px;color:var(--demo-brand);font-weight:700;font-size:15px}
   .demo-gate-brand i{display:inline-flex;width:32px;height:32px;border-radius:9px;background:var(--demo-brand);color:#fff;align-items:center;justify-content:center;font-style:normal;font-size:11px;letter-spacing:.02em}
   .demo-gate h1{margin:18px 0 6px;font-size:21px;line-height:1.32;color:#0f172a}
@@ -22,12 +23,14 @@
   .demo-gate button:active{transform:scale(.985)}
   .demo-gate .err{min-height:18px;margin-top:8px;color:#dc2626;font-size:12px}
   .demo-gate .note{margin-top:12px;color:#94a3b8;font-size:12px;line-height:1.7}
+
+  @media (max-width:480px){.demo-gate{padding:12px 12px 0;align-items:flex-end}.demo-gate-card{margin:0;max-height:calc(100vh - 24px);overflow-y:auto;padding:20px 18px 16px}}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script id="demo-data" type="application/json">{"mode":"desktop","layout":"editor","project":"xfmd","name":"心飞 Markdown","glyph":"MD","brand":"#B5713C","title":"心飞 Markdown · 桌面端","subtitle":"本地优先 · 实时预览","docs":[{"name":"项目周报 12-02.md","time":"11:20","html":"\u003ch3>项目周报 · 2026-12-02\u003c/h3>\u003cp>本周完成登录模块联调、权限表补齐与演示站统一模板，下周进入回归测试。\u003c/p>\u003cul>\u003cli>登录模块：接口联调完成，前端已合入\u003c/li>\u003cli>权限：角色表补齐 18 个，菜单校验上线\u003c/li>\u003cli>演示站：12 个项目统一模板，双平台部署\u003c/li>\u003c/ul>\u003cp>风险：xfdj 原型入库仍受 pre-commit 限制，需另定发布路径。\u003c/p>\u003cdiv class=\"md-code\">## 下周计划\n- 回归测试 12-03 起\n- 压测 12-05\n- 发布评审 12-08\u003c/div>"},{"name":"接口说明.md","time":"昨天","html":"\u003ch3>接口说明 · v1.2\u003c/h3>\u003cp>统一响应结构，错误码按模块分段，分页参数固定 page/size。\u003c/p>\u003cdiv class=\"md-code\">GET /api/v1/orders?page=1&amp;size=20\nAuthorization: Bearer &lt;token&gt;\u003c/div>\u003cp>返回字段：code / message / data / traceId。\u003c/p>"},{"name":"部署清单.md","time":"11-30","html":"\u003ch3>部署清单\u003c/h3>\u003cul>\u003cli>MySQL 8.4.13 · 主从已就绪\u003c/li>\u003cli>Redis 8.10.3 · 哨兵模式\u003c/li>\u003cli>Nacos 3.3.1 · 三节点\u003c/li>\u003cli>RustFS · S3 兼容对象存储\u003c/li>\u003c/ul>\u003cp>发布顺序：配置中心 → 网关 → 业务服务 → 前端静态站。\u003c/p>"},{"name":"待办.md","time":"11-28","html":"\u003ch3>待办\u003c/h3>\u003cul>\u003cli>补齐 11 个项目演示页（进行中）\u003c/li>\u003cli>xfwl 客户端「进行中的订单」卡住，待查\u003c/li>\u003cli>xfdj 原型发布路径待定\u003c/li>\u003cli>官网演示入口逐个复查\u003c/li>\u003c/ul>"}]}</script>
-<div class="demo-gate" id="demo-login-gate" style="--demo-brand:#B5713C">
+<div class="demo-gate is-boot" id="demo-login-gate" style="--demo-brand:#B5713C">
   <div class="demo-gate-card">
     <div class="demo-gate-brand"><i>MD</i>心飞 Markdown · 桌面端</div>
     <h1>登录演示环境</h1>
@@ -63,8 +66,23 @@
   }
   document.getElementById('demo-gate-btn').addEventListener('click', login);
   gate.addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
-  if (sessionStorage.getItem(KEY) === '1') { gate.style.display = 'none'; load(); }
+  load();
+  if (sessionStorage.getItem(KEY) === '1') { gate.style.display = 'none'; }
 })();
 </script>
-</body>
-</html>
+<script>
+(function () {
+  var gate = document.getElementById('demo-login-gate');
+  if (!gate) return;
+  var start = Date.now();
+  var timer = setInterval(function () {
+    var app = document.getElementById('app');
+    if ((app && app.childElementCount > 0) || Date.now() - start > 4000) {
+      clearInterval(timer);
+      gate.classList.remove('is-boot');
+    }
+  }, 60);
+})();
+</script>
+
+</body></html>

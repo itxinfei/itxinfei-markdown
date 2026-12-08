@@ -4,8 +4,11 @@
   if (!raw) return;
   var d = JSON.parse(raw.textContent);
   var root = document.getElementById('app');
-  var brand = d.brand || '#2F80ED';
+  // 品牌色取值真源：各站 DESIGN.md §2。未注入时回落官网品牌红，不再用旧蓝 #2F80ED。
+  // brandOn 是品牌底上的文字色：亮色品牌（xfwm 金、xfdj 翠绿）必须传深字，否则白字对比度不达 AA。
+  var brand = d.brand || '#CC0029';
   document.documentElement.style.setProperty('--brand', brand);
+  if (d.brandOn) document.documentElement.style.setProperty('--brand-on', d.brandOn);
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -95,6 +98,35 @@
       Array.prototype.forEach.call(root.querySelectorAll('.nav-item'), function (el) {
         el.addEventListener('click', function () { cur = +el.dataset.i; paint(); });
       });
+    }
+
+    // 需要登录的演示（data.login 存在时先出登录页，账号预填，进后台先校验）
+    if (d.login) {
+      var lu = d.login.user || 'admin';
+      var lp = d.login.pass || '123456';
+      root.innerHTML = '<div class="login-wrap"><div class="login-card">' +
+        '<div class="login-brand">' + glyph() + '<div class="min0"><div class="brand-name">' + esc(d.name) + '</div>' +
+        '<div class="brand-sub">' + esc(d.subtitle || '演示环境') + '</div></div></div>' +
+        '<h1 class="login-title">' + esc(d.login.title || '账号登录') + '</h1>' +
+        '<p class="login-sub">' + esc(d.login.hint || '演示账号已预填，直接点「立即登录」。数据为演示虚构，改动只存在你的浏览器里。') + '</p>' +
+        '<label class="login-label">账号<input class="input" id="lgUser" autocomplete="username" value="' + esc(lu) + '"></label>' +
+        '<label class="login-label">密码<input class="input" id="lgPass" type="password" autocomplete="current-password" value="' + esc(lp) + '"></label>' +
+        '<div class="login-msg" id="lgMsg"></div>' +
+        '<button class="login-btn" id="lgBtn" type="button">立即登录</button>' +
+        '<div class="login-foot">演示环境 · 心飞软件</div>' +
+        '</div></div>';
+      var lmsg = root.querySelector('#lgMsg');
+      function submitLogin() {
+        var u = root.querySelector('#lgUser').value.trim();
+        var p = root.querySelector('#lgPass').value;
+        if (u === lu && p === lp) { paint(); return; }
+        lmsg.textContent = '账号或密码不对，演示账号为 ' + lu + ' / ' + lp;
+      }
+      root.querySelector('#lgBtn').addEventListener('click', submitLogin);
+      root.querySelector('#lgPass').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') submitLogin();
+      });
+      return;
     }
     paint();
   }
@@ -368,8 +400,67 @@
     }
   }
 
+  function renderStore() {
+    var goods = d.goods || [];
+    var cats = d.cats || [];
+    var nav = d.nav || [];
+    var cards = goods.map(function (g) {
+      return '<div class="store-card">' +
+        (g.tag ? '<span class="store-tag">' + esc(g.tag) + '</span>' : '<span class="store-tag is-empty">&nbsp;</span>') +
+        '<div class="store-pic">' + esc(g.pic || '商品图') + '</div>' +
+        '<div class="store-title">' + esc(g.name) + '</div>' +
+        '<div class="store-spec">' + esc(g.spec || '') + '</div>' +
+        '<div class="store-price"><b>¥' + esc(g.price) + '</b>' + (g.old ? '<i>¥' + esc(g.old) + '</i>' : '') + '</div>' +
+        '<div class="store-foot"><span class="store-sales">已售 ' + esc(g.sales || '0') + '</span>' +
+        '<button type="button" class="store-add' + (g.off ? ' is-off' : '') + '"' + (g.off ? ' disabled' : '') + '>' + (g.off ? '已售罄' : '加入购物车') + '</button></div>' +
+        '</div>';
+    }).join('');
+
+    root.innerHTML = '<div class="store-shell">' +
+      '<div class="store-top"><div class="store-top-in">' +
+        '<div class="store-logo">' + glyph('') + '<span class="store-name">' + esc(d.name) + '</span></div>' +
+        '<div class="store-search"><input placeholder="' + esc(d.searchHint || '搜商品、品牌') + '" aria-label="搜索商品"><button type="button">搜索</button></div>' +
+        '<div class="store-cart">购物车 <b class="cart-count">' + (d.cartCount || 3) + '</b> 件</div>' +
+      '</div></div>' +
+      '<div class="store-nav"><div class="store-nav-in">' + nav.map(function (n, i) {
+        return '<a href="javascript:void(0)"' + (i === 0 ? ' class="is-on"' : '') + '>' + esc(n) + '</a>';
+      }).join('') + '</div></div>' +
+      '<div class="store-main">' +
+        '<aside class="store-cats"><h3>全部商品分类</h3>' + cats.map(function (c) {
+          return '<div class="store-cat">' + esc(c.name) + (c.subs ? '<span>' + esc(c.subs) + '</span>' : '') + '</div>';
+        }).join('') + '</aside>' +
+        '<div class="store-right">' +
+          '<div class="store-banner"><div><h2>' + esc((d.banner && d.banner.title) || '') + '</h2><p>' + esc((d.banner && d.banner.sub) || '') + '</p></div>' +
+            '<span>' + esc((d.banner && d.banner.cta) || '查看活动') + '</span></div>' +
+          '<div class="store-grid" id="storeGrid">' + cards + '</div>' +
+          '<div class="store-page"><span>' + esc(d.pageText || ('共 ' + goods.length + ' 件商品')) + '</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="watermark">演示环境 · 心飞软件</div>' +
+    '</div>';
+
+    var count = root.querySelector('.cart-count');
+    var n = d.cartCount || 3;
+    Array.prototype.forEach.call(root.querySelectorAll('.store-add'), function (btn) {
+      if (btn.disabled) return;
+      var label = btn.textContent;
+      btn.addEventListener('click', function () {
+        n += 1;
+        if (count) count.textContent = n;
+        btn.textContent = '已加入';
+        btn.classList.add('is-off');
+        setTimeout(function () { btn.textContent = label; btn.classList.remove('is-off'); }, 1400);
+      });
+    });
+    root.querySelector('.store-search button').addEventListener('click', function () {
+      var input = root.querySelector('.store-search input');
+      if (input) input.value = input.value || '华为';
+    });
+  }
+
   document.body.className = 'mode-' + (d.mode || 'admin');
   if (d.mode === 'mobile') renderMobile();
   else if (d.mode === 'desktop') renderDesktop();
+  else if (d.mode === 'store') renderStore();
   else renderAdmin();
 })();

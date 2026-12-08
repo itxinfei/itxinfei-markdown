@@ -1,8 +1,25 @@
 # Cloudflare Pages 路径前缀映射（GitHub Pages 自带 /xfmd/，CF 站点根无前缀）
 # 顺序敏感：以下两条必须在其他规则之前，首条命中即生效。
-/xfmd        /xfmd/        301
-
 /xfmd/       /            200
+
+/xfmd        /xfmd/      301
 /xfmd/*      /:splat       200
 
 
+
+
+# ---- 内部资料（不对外发布，误投时兜底）----
+/彻底优化方案.md    /index.html   302
+/大模型开发契约.md    /index.html   302
+/环境搭建.md    /index.html   302
+/阶段0-骨架验证报告.md    /index.html   302
+/开源同类编辑器优势调研.md    /index.html   302
+/稳定性与内存优化方案.md    /index.html   302
+/需求差距分析.md    /index.html   302
+/需求审查报告-第二轮.md    /index.html   302
+/需求审查报告.md    /index.html   302
+/GitDiff功能设计.md    /index.html   302
+/PRD.md    /index.html   302
+/Typora功能清单.md    /index.html   302
+/UI骨架验证.md    /index.html   302
+/UI设计规范.md    /index.html   302

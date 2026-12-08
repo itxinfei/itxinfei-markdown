@@ -81,3 +81,19 @@
 # Astro 构建产物
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# 门禁脚本与二维码不带内容哈希，禁止长缓存
+# Cloudflare Pages：多条规则命中时 Cache-Control 以逗号拼接会冲突，必须 ! Cache-Control 先摘再设，
+# 且窄规则放在上面按扩展名长缓存的规则之后
+/xfmd/demo/assets/gate/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+/demo/assets/gate/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+/xfmd/demo/assets/gate/*.jpg
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+/demo/assets/gate/*.jpg
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate

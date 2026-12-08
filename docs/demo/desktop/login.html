@@ -34,12 +34,12 @@ body{background:var(--bg)}
 .dlg__card h1{margin:0;font-size:23px;font-weight:700;letter-spacing:-.015em}
 .dlg__hint{margin:9px 0 0;font-size:13px;color:var(--ink-3);line-height:1.6}
 form{margin-top:26px;display:grid;gap:15px}
-.field{display:grid;gap:6px}
-.field label{font-size:12.5px;font-weight:600;color:var(--ink-2)}
-.field input{height:44px;padding:0 13px;border:1px solid color-mix(in srgb,var(--ink) 14%,#fff);border-radius:var(--radius-md);
+.dlg__field{display:grid;gap:6px}
+.dlg__field label{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.dlg__field input{height:44px;padding:0 13px;border:1px solid color-mix(in srgb,var(--ink) 14%,#fff);border-radius:var(--radius-md);
   background:color-mix(in srgb,var(--ink) 2%,#fff);font:inherit;font-size:14px;color:var(--ink);
   box-shadow:0 1px 2px rgba(15,23,42,.04);transition:border-color .18s,box-shadow .18s,background .18s}
-.field input:focus{outline:none;border-color:color-mix(in srgb,var(--brand) 58%,#fff);
+.dlg__field input:focus{outline:none;border-color:color-mix(in srgb,var(--brand) 58%,#fff);
   box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 15%,transparent)}
 .dlg__btn{height:46px;border:0;border-radius:var(--radius-md);background:var(--brand);color:var(--brand-on);
   font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:transform .16s var(--ease),filter .16s}
@@ -77,11 +77,11 @@ form{margin-top:26px;display:grid;gap:15px}
       <h1>欢迎回来</h1>
       <p class="dlg__hint">登录后进入 心飞 Markdown。演示账号已预填，直接点击登录即可。</p>
       <form id="login-form" novalidate>
-        <div class="field">
+        <div class="dlg__field">
           <label for="account">账号</label>
           <input id="account" name="account" type="text" autocomplete="username" value="admin" placeholder="请输入账号">
         </div>
-        <div class="field">
+        <div class="dlg__field">
           <label for="password">密码</label>
           <input id="password" name="password" type="password" autocomplete="current-password" value="123456" placeholder="请输入密码">
         </div>

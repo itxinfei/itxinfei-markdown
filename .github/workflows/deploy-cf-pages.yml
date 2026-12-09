@@ -5,6 +5,11 @@ name: Deploy to Cloudflare Pages
 on:
   push:
     branches: [master]
+    # 只在站点产物目录（docs/）变化时才构建。
+    # Pages 免费额度 500 构建/月：此前任何 push 都会重建，而站点内容只是 docs/，
+    # 后端/单测/管理端等无关改动重建出的是完全相同的产物，纯耗额度。
+    paths:
+      - 'docs/**'
   workflow_dispatch:
 
 concurrency:
@@ -26,7 +31,27 @@ jobs:
         with:
           node-version: "24.16.0"
 
+      - name: 校验该提交是否已部署
+        id: dedupe
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          SHA=$(git rev-parse HEAD)
+          SHORT="${SHA:0:7}"
+          LATEST=$(npx --yes wrangler@4.169.1 pages deployment list --project-name=itxinfei-xfmd --json 2>/dev/null \
+            | jq -r 'if type == "array" and (.[0].Source // null) != null then .[0].Source else empty end' 2>/dev/null || true)
+          if [ -n "$LATEST" ] && [ "${LATEST:0:7}" = "$SHORT" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "[跳过] 提交 $SHORT 已部署过（最近一次部署 $LATEST），不再重复消耗 Pages 构建额度"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "[部署] 提交 $SHORT 未部署（最近一次部署 $LATEST）"
+          fi
+
       - name: Deploy to Cloudflare Pages
+        if: steps.dedupe.outputs.skip != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -76,7 +76,7 @@ form{margin-top:26px;display:grid;gap:15px}
     <div class="dlg__card">
       <h1>欢迎回来</h1>
       <p class="dlg__hint">登录后进入 心飞 Markdown。演示账号已预填，直接点击登录即可。</p>
-      <form id="login-form" novalidate>
+      <form id="login-form" novalidate data-demo-captcha>
         <div class="dlg__field">
           <label for="account">账号</label>
           <input id="account" name="account" type="text" autocomplete="username" value="admin" placeholder="请输入账号">
@@ -104,5 +104,6 @@ form{margin-top:26px;display:grid;gap:15px}
   });
 })();
 </script>
+<script src="../assets/demo-captcha.js" defer></script>
 </body>
 </html>

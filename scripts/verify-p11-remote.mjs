@@ -8,10 +8,10 @@ import { execFileSync } from "node:child_process";
 const PORT = Number(process.env.TAURI_CDP_PORT || 9333);
 const OUT = "docs/benchmarks/ui-contrast/ui-p11-remote.json";
 const SHOT = "docs/benchmarks/ui-contrast/ui-p11-remote.png";
-const URL = "https://gitee.com/itxinfei/xfmd.git";
+const URL = "https://gitee.com/itxinfei/itxinfei-markdown.git";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "xinfeimd-p11-"));
-const target = path.join(root, "xfmd");
+const target = path.join(root, "itxinfei-markdown");
 
 async function connect() {
   for (let i = 0; i < 100; i += 1) {
@@ -106,7 +106,7 @@ await sleep(400);
 const fileError = await ev(`document.querySelector('.clone-message')?.textContent || ''`);
 rec("P11-REJECT-FILE-URL", fileError.includes("仅支持"), fileError);
 
-await setInput("https://user:secret@gitee.com/itxinfei/xfmd.git");
+await setInput("https://user:secret@gitee.com/itxinfei/itxinfei-markdown.git");
 await ev(`document.querySelector('.clone-primary')?.click()`);
 await sleep(400);
 const credError = await ev(`document.querySelector('.clone-message')?.textContent || ''`);
@@ -132,7 +132,7 @@ const tree = await ev(`(() => ({
 rec("P11-CLONE-REAL", cloned && fs.existsSync(path.join(target, "README.md")), JSON.stringify({ cloned, target }));
 rec(
   "P11-TREE-LOADED",
-  !tree.dialog && tree.workspace === target && tree.root.includes("xfmd"),
+  !tree.dialog && tree.workspace === target && tree.root.includes("itxinfei-markdown"),
   JSON.stringify(tree),
 );
 

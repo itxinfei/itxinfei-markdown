@@ -14,8 +14,8 @@
 
 <p align="center">
   <b>Cloudflare</b>　
-  <a href="https://itxinfei-xfmd.pages.dev/xfmd/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei-xfmd.pages.dev/xfmd/demo/desktop/"><b>💻 桌面演示</b></a>
+  <a href="https://itxinfei-markdown.pages.dev/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-markdown.pages.dev/demo/desktop/"><b>💻 桌面演示</b></a>
 </p>
 
 <p align="center">

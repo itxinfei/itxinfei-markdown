@@ -19,8 +19,8 @@
 </p>
 
 <p align="center">
-  <a href="https://gitee.com/itxinfei/xfmd/stargazers"><img src="https://gitee.com/itxinfei/xfmd/badge/star.svg?theme=gvp" alt="star"></a>
-  <a href="https://gitee.com/itxinfei/xfmd/members"><img src="https://gitee.com/itxinfei/xfmd/badge/fork.svg?theme=gvp" alt="fork"></a>
+  <a href="https://gitee.com/itxinfei/itxinfei-markdown/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-markdown/badge/star.svg?theme=gvp" alt="star"></a>
+  <a href="https://gitee.com/itxinfei/itxinfei-markdown/members"><img src="https://gitee.com/itxinfei/itxinfei-markdown/badge/fork.svg?theme=gvp" alt="fork"></a>
   <img src="https://img.shields.io/badge/version-v0.1.0-brightgreen.svg" alt="version">
   <img src="https://img.shields.io/badge/status-L1%20开发中-yellow.svg" alt="status">
   <img src="https://img.shields.io/badge/local--first-离线优先-important.svg" alt="local first">
@@ -49,7 +49,7 @@
   <a href="#三现在做到哪了">功能进度</a> ·
   <a href="#六快速开始">快速开始</a> ·
   <a href="#七常见问题">常见问题</a> ·
-  <a href="https://gitee.com/itxinfei/xfmd/releases">版本发布</a>
+  <a href="https://gitee.com/itxinfei/itxinfei-markdown/releases">版本发布</a>
 </p>
 
 ---

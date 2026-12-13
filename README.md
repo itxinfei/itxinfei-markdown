@@ -8,8 +8,8 @@
 
 <p align="center">
   <b>GitHub Pages</b>　
-  <a href="https://itxinfei.github.io/xfmd/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei.github.io/xfmd/demo/desktop/"><b>💻 桌面演示</b></a>
+  <a href="https://itxinfei.github.io/itxinfei-markdown/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei.github.io/itxinfei-markdown/demo/desktop/"><b>💻 桌面演示</b></a>
 </p>
 
 <p align="center">

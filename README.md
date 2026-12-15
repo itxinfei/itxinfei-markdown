@@ -150,6 +150,21 @@ src-tauri/src/           本地能力：文件读写、原子落盘、窗口与�
 
 这套东西解决的是 AI 开发最容易失控的地方——自己宣布自己做完了。门禁不过，说什么都没用。
 
+## 界面预览
+
+下面四张图来自 `docs/benchmarks/audit/`，是开发过程中真实跑起来的桌面端截图，不是设计稿。
+
+<table align="center">
+  <tr>
+    <td align="center" width="50%"><img src="docs/benchmarks/audit/02-doc-opened.png" width="96%" alt="文档编辑"><br><sub>文档编辑：标题 / 列表 / 引用 / 代码块 / 表格</sub></td>
+    <td align="center" width="50%"><img src="docs/benchmarks/audit/09-quick-open.png" width="96%" alt="快速打开"><br><sub>快速打开：按文件名搜索当前文件夹</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/benchmarks/audit/10-prefs-0.png" width="96%" alt="偏好设置"><br><sub>偏好设置</sub></td>
+    <td align="center" width="50%"><img src="docs/benchmarks/audit/15-dark-editor.png" width="96%" alt="深色模式"><br><sub>深色模式编辑区</sub></td>
+  </tr>
+</table>
+
 ## 六、快速开始
 
 1. 准备环境：Node 20+、pnpm、Rust stable 工具链、Windows 上的 MSVC 构建工具

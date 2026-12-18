@@ -5,6 +5,8 @@
   "type": "module",
   "license": "Apache-2.0",
   "scripts": {
+    "ui:check": "node scripts/ui-style.mjs",
+    "ui:baseline": "node scripts/ui-style.mjs --update-baseline",
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
@@ -33,6 +35,11 @@
     "vue": "3.5.46"
   },
   "devDependencies": {
+    "stylelint-declaration-strict-value": "^1.13.0",
+    "stylelint": "^16.26.1",
+    "postcss-html": "^2.0.1",
+    "postcss-less": "^9.0.0",
+    "postcss-scss": "^4.0.9",
     "@tauri-apps/cli": "^2.12.4",
     "@vitejs/plugin-vue": "6.1.1",
     "typescript": "6.0.3",

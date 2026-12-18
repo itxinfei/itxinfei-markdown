@@ -99,3 +99,7 @@ dist-demo/
 
 # 站点根 robots.txt 必须入库（Actions 从 git 取产物，未入库会线上 404）
 !/docs/robots.txt
+
+# 商业交付文档需入库（2026-12-18）
+!/docs/paid/
+!/docs/paid/**

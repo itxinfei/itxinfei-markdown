@@ -243,3 +243,10 @@ Apache-2.0，见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
 - 微信公众号：心飞为你飞 · 扫码关注
   <img src="docs/心飞为你飞.jpg" alt="心飞为你飞 公众号二维码" width="160">
 - Gitee：[gitee.com/itxinfei](https://gitee.com/itxinfei) · GitHub：[github.com/itxinfei](https://github.com/itxinfei)
+
+## 商业交付说明
+
+本仓以 Apache-2.0 协议开源，可自由修改与商用。本仓不属于可上线业务系统，交付形态与定价方式见说明：
+
+- [在线查看说明](docs/paid/商业交付说明-markdown.md)　|　[下载 Word 版](docs/paid/商业交付说明-markdown.docx)
+- 咨询：itxinfei@gmail.com

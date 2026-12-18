@@ -21,3 +21,5 @@ Windows 桌面端 Markdown 编辑器，Tauri 2 加 Vue 3 加 Milkdown 实现。
 邮箱：itxinfei@gmail.com　　仓库：gitee.com/itxinfei/itxinfei-markdown
 
 说明：本文只说明交付边界，不构成报价。
+
+本说明不含独立报价；文中涉及的模块价格均为模板参考价，不是最终报价，实际以客户需求与工作量核算后书面确认为准。

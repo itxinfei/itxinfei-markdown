@@ -103,3 +103,8 @@ dist-demo/
 # 商业交付文档需入库（2026-12-18）
 !/docs/paid/
 !/docs/paid/**
+
+# --- 本机环境变量（.env.production / .env.development 仍需提交）---
+.env
+.env.local
+.env.*.local

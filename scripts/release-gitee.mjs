@@ -28,7 +28,7 @@ import { promisify } from "node:util";
 import net from "node:net";
 
 const execFileAsync = promisify(execFile);
-const REPO = "itxinfei/xfmd";
+const REPO = "itxinfei/itxinfei-markdown";
 const API = "https://gitee.com/api/v5";
 
 const args = new Set(process.argv.slice(2));

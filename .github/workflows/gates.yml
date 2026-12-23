@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: '24.16.0'
       - name: 启用 pnpm
-        run: corepack enable && corepack prepare pnpm@10 --activate
+        run: corepack enable && corepack prepare pnpm@12.23.0 --activate
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
       - name: 类型检查与生产构建

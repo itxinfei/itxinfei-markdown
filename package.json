@@ -1,6 +1,7 @@
 {
   "name": "itxinfei-markdown",
   "version": "0.2.0",
+  "packageManager": "pnpm@12.23.0",
   "description": "A lightweight, local-first Markdown editor built with Tauri and Milkdown",
   "type": "module",
   "license": "Apache-2.0",

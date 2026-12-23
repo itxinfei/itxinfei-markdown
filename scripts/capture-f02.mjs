@@ -321,7 +321,7 @@ await ev(`(() => {
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
   ctx.strokeStyle = '#d8d8d8'; ctx.lineWidth = 1;
-  ctx.font = "600 15px 'Microsoft YaHei', sans-serif";
+  ctx.font = "600 15px 'Noto Sans SC', 'Noto Sans SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif";
   ctx.fillStyle = '#333333';
   const labels = ['默认', 'hover', 'active', 'focus', 'disabled', '选中'];
   for (let col = 0; col < 6; col += 1) {
@@ -341,9 +341,9 @@ for (let r = 0; r < rows.length; r += 1) {
     const label = ${JSON.stringify(rows[r].name)};
     ctx.save();
     ctx.fillStyle = '#333333';
-    ctx.font = "600 15px 'Microsoft YaHei', sans-serif";
+    ctx.font = "600 15px 'Noto Sans SC', 'Noto Sans SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif";
     ctx.fillText(label, 16, ${headerH + r * cellH + 56});
-    ctx.font = "12px 'Microsoft YaHei', sans-serif";
+    ctx.font = "12px 'Noto Sans SC', 'Noto Sans SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif";
     ctx.fillStyle = '#777777';
     ctx.fillText(${JSON.stringify(rows[r].slug)}, 16, ${headerH + r * cellH + 78});
     ctx.beginPath(); ctx.moveTo(0, ${headerH + r * cellH}); ctx.lineTo(${canvasW}, ${headerH + r * cellH}); ctx.strokeStyle = '#e5e5e5'; ctx.stroke();
@@ -372,14 +372,14 @@ for (let r = 0; r < rows.length; r += 1) {
         ctx.fillStyle = '#f4f4f4';
         ctx.fillRect(${cellLeft + 12}, ${cellTop + 8}, ${cellW - 24}, ${cellH - 34});
         ctx.fillStyle = '#999999';
-        ctx.font = "13px 'Microsoft YaHei', sans-serif";
+        ctx.font = "13px 'Noto Sans SC', 'Noto Sans SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif";
         ctx.fillText('无选中语义', ${cellLeft + 150}, ${cellTop + 56});
         return true;
       })()`);
     }
     await ev(`(() => {
       const ctx = window.__f02ctx;
-      ctx.font = "12px 'Microsoft YaHei', sans-serif";
+      ctx.font = "12px 'Noto Sans SC', 'Noto Sans SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif";
       ctx.fillStyle = ${state.defined ? "'#2f7d46'" : "'#b42318'"};
       const text = ${state.defined ? JSON.stringify(state.state === "selected" ? "已定义" : "已定义") : JSON.stringify(state.note || "无视觉定义")};
       ctx.fillText(text, ${cellLeft + 14}, ${cellTop + cellH - 10});

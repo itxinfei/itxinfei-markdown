@@ -47,6 +47,6 @@
   --space-6: 32px;
 
   /* 字体：写真实字族，不写字体文件名 */
-  --font-sans: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-sans: 'Noto Sans SC', "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
   --font-num: ui-monospace, "SF Mono", Consolas, monospace;
 }

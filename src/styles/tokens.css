@@ -50,7 +50,7 @@
   --ui-filelist-summary-lh: 18px; /* [已校准 0.9.98] 同上 line-height:18px */
 
   /* 1.2 字体与排版（[已校准 0.9.98]：github.css / night.css / base-control.css；[目标]：无实测来源） */
-  --font-ui: "Open Sans", "Clear Sans", "Helvetica Neue", Helvetica, "Segoe UI",
+  --font-ui: 'Noto Sans SC', "Open Sans", "Clear Sans", "Helvetica Neue", Helvetica, "Segoe UI"
     "PingFang SC", "Microsoft YaHei", Arial, sans-serif;  /* [已校准 0.9.98] github.css body 栈 */
   --font-content: var(--font-ui);                       /* [已校准 0.9.98] */
   --font-mono: Monaco, Consolas, "Andale Mono", "DejaVu Sans Mono", monospace;  /* [已校准 0.9.98] night.css */

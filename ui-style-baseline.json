@@ -1,0 +1,59 @@
+{
+  "note": "样式存量基线（7.7）。基线内放行，新增即失败；清一页下调一次，不要用它洗新违规。",
+  "fingerprint": "文件|规则|该行声明文本",
+  "generatedAt": "2026-12-24T10:17:56.075Z",
+  "total": 51,
+  "metrics": {
+    "inlineStyle": {
+      "files": 8,
+      "occurrences": 9
+    },
+    "tableTags": {
+      "files": 0,
+      "occurrences": 0
+    }
+  },
+  "counts": {
+    "src/components/FileTreeNode.vue|scale-unlimited/declaration-strict-value|margin-right: 4px;": 1,
+    "src/components/FileTreeNode.vue|scale-unlimited/declaration-strict-value|padding-right: 8px;": 1,
+    "src/components/FileTreePanel.vue|scale-unlimited/declaration-strict-value|margin: var(--sp-panel-pad-y) 8px 0;": 1,
+    "src/components/FileTreePanel.vue|scale-unlimited/declaration-strict-value|padding: 16px 12px;": 1,
+    "src/components/FileTreePanel.vue|scale-unlimited/declaration-strict-value|padding: 4px 12px;": 1,
+    "src/components/FileTreePanel.vue|scale-unlimited/declaration-strict-value|padding: var(--sp-row-pad-y) 8px var(--sp-btn-pad-x);": 1,
+    "src/components/OutlinePanel.vue|scale-unlimited/declaration-strict-value|padding-right: 8px;": 1,
+    "src/components/OutlinePanel.vue|scale-unlimited/declaration-strict-value|padding: 16px 12px;": 1,
+    "src/components/OutlinePanel.vue|scale-unlimited/declaration-strict-value|padding: var(--sp-panel-pad-y) 8px var(--sp-btn-pad-x);": 1,
+    "src/components/PreferencesModal.vue|scale-unlimited/declaration-strict-value|gap: 8px;": 4,
+    "src/components/PreferencesModal.vue|scale-unlimited/declaration-strict-value|margin-top: 4px;": 1,
+    "src/components/PreferencesModal.vue|scale-unlimited/declaration-strict-value|margin-top: 8px;": 1,
+    "src/components/PreferencesModal.vue|scale-unlimited/declaration-strict-value|padding: 0 8px;": 1,
+    "src/components/PreferencesModal.vue|scale-unlimited/declaration-strict-value|padding: 4px 8px;": 1,
+    "src/components/PreferencesModal.vue|scale-unlimited/declaration-strict-value|padding: 8px;": 1,
+    "src/components/PreferencesModal.vue|scale-unlimited/declaration-strict-value|row-gap: 8px;": 1,
+    "src/components/Sidebar.vue|scale-unlimited/declaration-strict-value|border-radius: 2px;": 1,
+    "src/components/Sidebar.vue|scale-unlimited/declaration-strict-value|padding: 0 8px;": 1,
+    "src/components/StatusBar.vue|scale-unlimited/declaration-strict-value|padding: 0 12px;": 1,
+    "src/components/TabBar.vue|scale-unlimited/declaration-strict-value|font-size: 11px;": 1,
+    "src/components/TabBar.vue|scale-unlimited/declaration-strict-value|font-size: 12px;": 5,
+    "src/components/TabBar.vue|scale-unlimited/declaration-strict-value|gap: 4px;": 3,
+    "src/components/TabBar.vue|scale-unlimited/declaration-strict-value|margin-right: 4px;": 1,
+    "src/components/TabBar.vue|scale-unlimited/declaration-strict-value|margin-right: 8px;": 1,
+    "src/components/TabBar.vue|scale-unlimited/declaration-strict-value|padding: 0 4px 0 8px;": 1,
+    "src/components/TabBar.vue|scale-unlimited/declaration-strict-value|padding: 0 8px;": 2,
+    "src/components/TabBar.vue|scale-unlimited/declaration-strict-value|padding: 4px 8px;": 1,
+    "src/components/TabBar.vue|scale-unlimited/declaration-strict-value|padding: 4px;": 1,
+    "src/styles.css|declaration-no-important|background: var(--bg-app) !important;": 1,
+    "src/styles.css|declaration-no-important|color: var(--fg-primary) !important;": 1,
+    "src/styles.css|declaration-no-important|cursor: col-resize !important;": 1,
+    "src/styles.css|declaration-no-important|display: block !important;": 1,
+    "src/styles.css|declaration-no-important|display: none !important;": 1,
+    "src/styles.css|declaration-no-important|height: auto !important;": 1,
+    "src/styles.css|declaration-no-important|max-width: none !important;": 1,
+    "src/styles.css|declaration-no-important|outline: none !important;": 1,
+    "src/styles.css|declaration-no-important|overflow: visible !important;": 1,
+    "src/styles.css|declaration-no-important|padding: 0 !important;": 1,
+    "src/styles.css|declaration-no-important|user-select: none !important;": 1,
+    "src/styles.css|declaration-no-important|zoom: 1 !important;": 1,
+    "src/styles.css|scale-unlimited/declaration-strict-value|@page { margin: 20mm; }": 1
+  }
+}

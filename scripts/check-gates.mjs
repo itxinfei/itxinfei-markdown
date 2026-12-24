@@ -34,7 +34,11 @@ const REPORT_PATH = path.join(GATES_DIR, 'last-run.json');
 const P = (...parts) => path.join(ROOT, ...parts);
 const rel = (abs) => path.relative(ROOT, abs).replace(/\\/g, '/');
 const read = (abs) => (fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8') : null);
-const sha = (abs) => crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+// CR-118：Windows 检出可能把 LF 变成 CRLF，按 LF 归一后再取 sha256，
+// 避免仅换行差异被误判为需求基线漂移；换行以外的任何字节变化仍会被检出。
+const sha = (abs) => crypto.createHash('sha256')
+  .update(fs.readFileSync(abs, 'utf8').replace(/\r\n/g, '\n'))
+  .digest('hex');
 
 /** 只读基线：任何改动都必须走 CR（C-01 / C-19） */
 const BASELINE_FILES = [

@@ -5,8 +5,8 @@
  *   基线内放行、新增即失败；同时盯内联 style= 与直写表格标签的数量只降不升。
  *
  * 用法：
- *   npm run ui:check               检查（有新增就退出码 1）
- *   npm run ui:baseline            首次生成 / 清完一页后下调基线
+ *   pnpm ui:check               检查（有新增就退出码 1）
+ *   pnpm ui:baseline            首次生成 / 清完一页后下调基线
  *
  * 注意：基线是债务清单，不是许可证。清掉一页才允许下调一次，
  *       不要用它把新写的裸值洗成存量。
@@ -206,7 +206,7 @@ function collectViolations() {
         if (!existsSync(path.join(ROOT, 'node_modules', 'postcss-scss'))) {
           console.error(
             `发现 ${scssFiles.length} 个 .scss，但没装 postcss-scss，无法解析。\n` +
-              '先执行：npm i -D postcss-scss（pnpm/yarn 同理），再重跑 npm run ui:check。'
+              '先执行：npm i -D postcss-scss（pnpm/yarn 同理），再重跑 pnpm ui:check。'
           );
           process.exit(2);
         }
@@ -275,6 +275,11 @@ function main() {
   const currentTotal = [...counts.values()].reduce((a, b) => a + b, 0);
   const baseline = loadBaseline();
 
+  if (!baseline && !UPDATE) {
+    console.error(`基线文件不存在：${BASELINE_FILE}`);
+    console.error('拒绝自动生成基线：请人工确认存量后运行 pnpm ui:baseline，并将 ui-style-baseline.json 纳入版本库（CR-118）。');
+    process.exit(2);
+  }
   if (!baseline || UPDATE) {
     const obj = writeBaseline(counts, metrics);
     console.log(`已写入基线：${path.basename(BASELINE_FILE)}`);

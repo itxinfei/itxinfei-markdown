@@ -2,6 +2,28 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)，版本号遵循语义化版本。
 
+## v0.3.1（2026-12-25）
+
+### 修复
+
+- fix: 演示数据旧代号 xfdj/xfwl 改为 itxinfei-onsite/logistics
+- fix: 清理旧代号，修复 Gitee 发布地址与 og-card 本机路径
+
+### 文档与维护
+
+- docs: 官网与演示链接切换到 Cloudflare Pages
+- chore: 补齐开源协作基建（CODEOWNERS / dependabot / 行为准则）
+- chore(ui): 门禁修复与文档同步（CR-118/CR-119），删除遗留 tokens.css 并入库 UI 基线
+- docs(readme): 开头点明克隆后跑不起来是正常的，避免重复提问
+- style: 去重重复的 Noto Sans SC 画布字体声明
+- style: 字体栈统一 Noto Sans SC 优先，清理商业字体声明
+- style: 全站字体改用免费可商用的思源黑体（Noto Sans SC），清除商业字体声明
+- chore: 升级 pnpm 12.23.0 并重生成 lockfile
+- docs: 同步官网最新构建产物
+- chore: 前端依赖去 ^/~，钉精确版本
+- chore: .gitignore 补充 .env 本地配置忽略规则
+
+
 ## 未发布
 
 ### 新增

@@ -9,8 +9,8 @@
 
 <p align="center">
   <b>GitHub Pages</b>　
-  <a href="https://itxinfei.github.io/itxinfei-markdown/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei.github.io/itxinfei-markdown/demo/desktop/"><b>💻 桌面演示</b></a>
+  <a href="https://itxinfei-markdown.pages.dev/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-markdown.pages.dev/demo/desktop/"><b>💻 桌面演示</b></a>
 </p>
 
 <p align="center">
@@ -105,7 +105,7 @@
 
 在线静态演示（访问码 `itxinfei`）：
 
-- [桌面演示（GitHub Pages）](https://itxinfei.github.io/itxinfei-markdown/demo/desktop/) · [Cloudflare 镜像](https://itxinfei-markdown.pages.dev/demo/desktop/)
+- [桌面演示（GitHub Pages）](https://itxinfei-markdown.pages.dev/demo/desktop/) · [Cloudflare 镜像](https://itxinfei-markdown.pages.dev/demo/desktop/)
 
 > 在线演示为静态页面，仅展示界面形态；完整编辑、文件与 AI 能力需在本地按「快速启动」构建运行桌面应用。
 
@@ -190,11 +190,11 @@ pnpm gates        # 九阶段门禁：doc / ui / ui-evidence / stage1 / merge / 
 
 ### 5. 在线演示
 
-访问 [GitHub Pages 桌面演示](https://itxinfei.github.io/itxinfei-markdown/demo/desktop/) 或 [Cloudflare 镜像](https://itxinfei-markdown.pages.dev/demo/desktop/)，输入访问码 `itxinfei` 查看静态演示；在线页面不包含完整本地编辑与 AI 能力。
+访问 [GitHub Pages 桌面演示](https://itxinfei-markdown.pages.dev/demo/desktop/) 或 [Cloudflare 镜像](https://itxinfei-markdown.pages.dev/demo/desktop/)，输入访问码 `itxinfei` 查看静态演示；在线页面不包含完整本地编辑与 AI 能力。
 
 ## 文档与资源
 
-- [项目官网（GitHub Pages）](https://itxinfei.github.io/itxinfei-markdown/) · [Cloudflare 镜像](https://itxinfei-markdown.pages.dev/)
+- [项目官网（GitHub Pages）](https://itxinfei-markdown.pages.dev/) · [Cloudflare 镜像](https://itxinfei-markdown.pages.dev/)
 - [docs/demo/desktop/](docs/demo/desktop/)：静态桌面演示；[docs/images/screens/](docs/images/screens/)：4 张桌面实拍截图。
 - [docs/Typora功能清单.md](docs/Typora功能清单.md)：L1 验收基线（77 条 `T-xxx`）。
 - [docs/大模型开发契约.md](docs/大模型开发契约.md)：22 条开发硬约束（C-01～C-22）。

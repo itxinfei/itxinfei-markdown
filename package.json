@@ -44,7 +44,7 @@
     "@tauri-apps/cli": "2.12.4",
     "@vitejs/plugin-vue": "6.1.1",
     "typescript": "6.0.3",
-    "vite": "8.4.1",
+    "vite": "8.4.5",
     "vue-tsc": "3.3.14"
   },
   "engines": {

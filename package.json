@@ -25,7 +25,7 @@
   "dependencies": {
     "@milkdown/kit": "7.23.0",
     "@milkdown/theme-nord": "7.23.0",
-    "@milkdown/vue": "7.23.0",
+    "@milkdown/vue": "7.26.1",
     "@tauri-apps/api": "2.12.4",
     "an-array-of-english-words": "2.0.0",
     "diff": "9.0.0",
